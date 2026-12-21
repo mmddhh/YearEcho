@@ -92,12 +92,7 @@ public final class SparklerHand {
 			return;
 		}
 		HeldEffects.viewPoint(tip);
-		if (sparkler) {
-			FirstPersonParticleManager.syncEmitter(player, arm, ModParticleEffects.SPARKLER_STAR, tip, 0.64F);
-			return;
-		}
-		FirstPersonParticleManager.syncEmitter(player, arm, ModParticleEffects.INCENSE_FLAME, tip, 0.4F);
-		FirstPersonParticleManager.syncEmitter(player, arm, ModParticleEffects.INCENSE_SMOKE, tip, 0.4F);
+		FirstPersonParticleManager.emitTip(player, arm, tip, sparkler);
 	}
 
 	static void renderArm(RenderHandEvent event, LocalPlayer player, int side, double x, double y, double z,

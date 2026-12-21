@@ -1,0 +1,69 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "yearecho:firework/hand_ignition_spark",
+      "basic_render_parameters": {
+        "material": "particles_add",
+        "texture": "yearecho:common/ignition_spark"
+      }
+    },
+    "components": {
+      "minecraft:emitter_local_space": {
+        "position": true,
+        "rotation": true
+      },
+      "minecraft:emitter_rate_instant": {
+        "num_particles": 3
+      },
+      "minecraft:emitter_lifetime_once": {
+        "active_time": 0.05
+      },
+      "minecraft:emitter_shape_point": {
+        "direction": [
+          "math.random(-1,1)",
+          "math.random(0.2,1.2)",
+          "math.random(-1,1)"
+        ]
+      },
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": "math.random(0.35, 0.75)"
+      },
+      "minecraft:particle_initial_speed": "math.random(2.5, 4.5)",
+      "minecraft:particle_motion_dynamic": {
+        "linear_acceleration": [
+          0,
+          -10,
+          0
+        ]
+      },
+      "minecraft:particle_appearance_billboard": {
+        "size": [
+          "(0.22-(variable.particle_age / variable.particle_lifetime) * (0.14 + variable.particle_random_1 * 0.06)) * (1.0 - variable.yearecho_size_reduction)",
+          "(0.22-(variable.particle_age / variable.particle_lifetime) * (0.14 + variable.particle_random_1 * 0.06)) * (1.0 - variable.yearecho_size_reduction)"
+        ],
+        "facing_camera_mode": "lookat_direction",
+        "uv": {
+          "texture_width": 1,
+          "texture_height": 1,
+          "uv": [
+            0,
+            0
+          ],
+          "uv_size": [
+            1,
+            1
+          ]
+        }
+      },
+      "minecraft:particle_appearance_tinting": {
+        "color": [
+          "0.5+0.5*(1.0 - variable.particle_age / variable.particle_lifetime)",
+          "(1.0 - variable.particle_age / variable.particle_lifetime)*(1.0 - variable.particle_age / variable.particle_lifetime)",
+          0,
+          "0.1+(1.0 - variable.particle_age / variable.particle_lifetime)*0.9"
+        ]
+      }
+    }
+  }
+}

@@ -167,8 +167,11 @@ public class FirecrackerEffects {
 			return;
 		}
 		if (entity instanceof ItemEntity drop && entity.tickCount % 2 == 0) {
-			if (lit(drop.getItem()) || SparklerItem.isLit(drop.getItem())) {
-				FuseSound.sustain(drop, drop.position(), SparklerItem.isLit(drop.getItem()));
+			if (SparklerItem.isLit(drop.getItem())) {
+				FuseSound.sustain(drop, drop.position(), true);
+				IgnitionSparks.emitSparkler(level, drop.position().add(0, 0.20, 0));
+			} else if (lit(drop.getItem())) {
+				FuseSound.sustain(drop, drop.position(), false);
 				IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0));
 			}
 		} else if (entity instanceof Player player && !player.isSpectator() && entity.tickCount % 2 == 0) {
