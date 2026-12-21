@@ -76,6 +76,13 @@ public record GrainSnapshot(List<Bin> bins) {
 		return bins.isEmpty();
 	}
 
+	public GrainSnapshot withoutPaper() {
+		if (bins.stream().noneMatch(Bin::paper)) {
+			return this;
+		}
+		return new GrainSnapshot(bins.stream().filter(bin -> !bin.paper()).toList());
+	}
+
 	public boolean valid(boolean vessel) {
 		if (bins.size() > (vessel ? 128 : MAX_BINS)) {
 			return false;

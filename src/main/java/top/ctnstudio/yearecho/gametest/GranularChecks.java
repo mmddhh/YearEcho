@@ -6,6 +6,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -253,6 +254,9 @@ public final class GranularChecks {
 		helper.assertTrue(!new GrainSnapshot(List.of(new GrainSnapshot.Bin(4, Blocks.SAND.defaultBlockState(), 1))).valid(true), "Bad layer");
 		var archive = new RegionLedger();
 		var first = archive.update(42, 12, 0, cargo);
+		helper.assertTrue(first.snapshot().total() == 50, "Ground paper was archived");
+		var paperOnly = new GrainSnapshot(List.of(cargo.bins().getLast()));
+		helper.assertTrue(archive.update(44, 12, 0, paperOnly) == null, "Paper created a region");
 		helper.assertTrue(first.equals(archive.update(42, 14, 0, GrainSnapshot.EMPTY)), "Stale update overwrote a newer region");
 		var restored = RegionLedger.read(archive.save(new CompoundTag(), world.registryAccess()), world.registryAccess());
 		helper.assertTrue(restored.namespace().equals(archive.namespace()) && first.equals(restored.find(42, 15)), "Region lost on reload");
@@ -261,9 +265,18 @@ public final class GranularChecks {
 				new GrainSnapshot.Bin(1, Blocks.BLUE_CONCRETE_POWDER.defaultBlockState(), 8, 74), cargo.bins().getLast()));
 		helper.assertTrue(GrainSnapshot.load(mixed.save(), false).equals(mixed), "Lifetime lost on reload");
 		var generation = archive.namespace();
-		archive.update(43, 15, 0, mixed);
+		var region = archive.update(43, 15, 0, mixed);
+		helper.assertTrue(region.snapshot().total() == 15, "Mixed region retained paper");
+		var legacy = archive.save(new CompoundTag(), world.registryAccess());
+		var regions = legacy.getList("Regions", Tag.TAG_COMPOUND);
+		regions.getCompound(0).merge(paperOnly.save());
+		regions.getCompound(1).merge(mixed.save());
+		var migrated = RegionLedger.read(legacy, world.registryAccess());
+		helper.assertTrue(migrated.find(42, 16) == null && region.equals(migrated.find(43, 16)), "Legacy paper survived reload");
+		helper.assertTrue(migrated.update(43, 16, region.version(), paperOnly) == null && migrated.find(43, 16) == null,
+				"Paper-only update retained a region");
 		archive.clear(GrainClear.SNOW);
-		helper.assertTrue(!generation.equals(archive.namespace()) && archive.find(43, 16).snapshot().total() == 13, "Snow clear");
+		helper.assertTrue(!generation.equals(archive.namespace()) && archive.find(43, 16).snapshot().total() == 8, "Snow clear");
 		archive.clear(GrainClear.PAPER);
 		helper.assertTrue(archive.find(43, 16).snapshot().total() == 8, "Paper clear");
 		archive.clear(GrainClear.SAND);

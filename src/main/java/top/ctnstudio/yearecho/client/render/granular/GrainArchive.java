@@ -128,7 +128,7 @@ final class GrainArchive {
 		var center = player.chunkPosition();
 		for (var message : replies.values()) {
 			long key = message.key();
-			var entry = new RegionLedger.Entry(message.version(), message.tick(), message.snapshot());
+			var entry = new RegionLedger.Entry(message.version(), message.tick(), message.snapshot().withoutPaper());
 			var local = recent.get(key);
 			if (local != null && local.version() == entry.version() && local.tick() >= entry.tick()
 					&& now - local.tick() <= RegionLedger.LIFETIME) {
@@ -177,33 +177,26 @@ final class GrainArchive {
 			if (level.isOutsideBuildHeight(pos) || level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) {
 				continue;
 			}
-			if (bin.paper()) {
-				long left = (cell >>> 26) * 20L - Math.max(0, now - entry.tick());
-				if (left > 0) {
-					PaperDebris.restore(level, at, bin.amount(), (int) left);
-				}
-			} else {
-				long expires = entry.tick() + bin.remaining();
-				if (expires <= now) {
+			long expires = entry.tick() + bin.remaining();
+			if (expires <= now) {
+				continue;
+			}
+			int face = cell >>> 26;
+			if (face >= 1 && face <= 4 && GrainTool.isSnow(bin.state())) {
+				Vec3 normal = switch (face) {
+					case 1 -> new Vec3(1, 0, 0);
+					case 2 -> new Vec3(-1, 0, 0);
+					case 3 -> new Vec3(0, 0, 1);
+					default -> new Vec3(0, 0, -1);
+				};
+				var hit = level.clip(new ClipContext(at.add(normal.scale(.15)), at.subtract(normal.scale(.26)),
+						ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+				if (hit.getType() == HitResult.Type.BLOCK && Vec3.atLowerCornerOf(hit.getDirection().getNormal()).equals(normal)) {
+					world.snowPatch(hit.getLocation(), normal, bin.state(), bin.amount(), expires);
 					continue;
 				}
-				int face = cell >>> 26;
-				if (face >= 1 && face <= 4 && GrainTool.isSnow(bin.state())) {
-					Vec3 normal = switch (face) {
-						case 1 -> new Vec3(1, 0, 0);
-						case 2 -> new Vec3(-1, 0, 0);
-						case 3 -> new Vec3(0, 0, 1);
-						default -> new Vec3(0, 0, -1);
-					};
-					var hit = level.clip(new ClipContext(at.add(normal.scale(.15)), at.subtract(normal.scale(.26)),
-							ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
-					if (hit.getType() == HitResult.Type.BLOCK && Vec3.atLowerCornerOf(hit.getDirection().getNormal()).equals(normal)) {
-						world.snowPatch(hit.getLocation(), normal, bin.state(), bin.amount(), expires);
-						continue;
-					}
-				}
-				world.resume(at, bin.state(), bin.amount(), expires);
 			}
+			world.resume(at, bin.state(), bin.amount(), expires);
 		}
 	}
 
@@ -335,6 +328,9 @@ final class GrainArchive {
 				cargo.computeIfAbsent(v.id(), id -> new Histogram()).add(layer, state, weight, 0);
 				return true;
 			}
+			if (state.isAir()) {
+				return false;
+			}
 			long key = ChunkPos.asLong(Mth.floor(x) >> 4, Mth.floor(z) >> 4);
 			if (histogram == null || lastChunk != key) {
 				lastChunk = key;
@@ -344,10 +340,7 @@ final class GrainArchive {
 				retained.add(key);
 			}
 			int cell = (Mth.floor(x * 4) & 63) | ((Mth.floor(z * 4) & 63) << 6) | ((Mth.floor(y * 4) + 8192 & 16383) << 12);
-			// 最高 6 位用于记录纸屑的寿命或附着积雪的支撑面。
-			int detail = state.isAir() ? Math.clamp((life + 19) / 20, 1, 60) : face;
-			cell |= detail << 26;
-			histogram.add(cell, state, weight, state.isAir() ? 0 : life);
+			histogram.add(cell | (face << 26), state, weight, life);
 			return false;
 		}
 
