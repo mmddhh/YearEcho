@@ -66,11 +66,12 @@ public final class SparklerHand {
 		}
 		if (tube) {
 			float recoil = HeldEffects.recoil(player, arm, event.getPartialTick());
-			poses.translate(side * 0.48, 0.03 - event.getEquipProgress() * 0.45, -0.34 + 0.08 * recoil);
+			poses.translate(side * 0.54, -0.04 - event.getEquipProgress() * 0.45, -0.14 + 0.08 * recoil);
 			poses.mulPose(Axis.YP.rotationDegrees(side * 2));
 			poses.mulPose(Axis.XP.rotationDegrees(-61 + recoil * 3.5F));
 			poses.mulPose(Axis.ZP.rotationDegrees(side * -10));
 			renderArm(event, player, side, 0.035, 0.30, -0.135, 12, 24, 0.72F);
+			poses.translate(0, -0.14, 0);
 			poses.scale(0.66F, 0.92F, 0.66F);
 			SparklerModel.shoulderTube.draw(poses, event.getMultiBufferSource(), event.getPackedLight());
 			HeldEffects.tubeMouth(player, arm, poses, true);
