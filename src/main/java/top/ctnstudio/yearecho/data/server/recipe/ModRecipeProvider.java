@@ -1,14 +1,19 @@
 package top.ctnstudio.yearecho.data.server.recipe;
 
-import net.minecraft.world.level.ItemLike;
-import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.recipes.*;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import top.ctnstudio.yearecho.common.recipe.UnwaxingRecipe;
 import top.ctnstudio.yearecho.common.recipe.WaxingRecipe;
 import top.ctnstudio.yearecho.registry.YearEchoItems;

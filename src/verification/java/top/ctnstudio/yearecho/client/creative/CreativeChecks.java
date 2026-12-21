@@ -80,6 +80,8 @@ public final class CreativeChecks {
 	}
 
 	private static void check(boolean condition, String message) {
-		if (!condition) throw new AssertionError(message);
+		if (!condition) {
+			throw new AssertionError(message);
+		}
 	}
 }

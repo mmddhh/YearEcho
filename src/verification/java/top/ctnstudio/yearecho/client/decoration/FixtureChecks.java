@@ -1,22 +1,26 @@
 package top.ctnstudio.yearecho.client.decoration;
 
-import top.ctnstudio.yearecho.common.resource.FireworkLocators;
-import top.ctnstudio.yearecho.common.resource.ModGeoResources;
-import org.joml.Quaternionf;
-import javax.imageio.ImageIO;
-import net.minecraft.client.CameraType;
-import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
-import com.mojang.blaze3d.vertex.PoseStack;
-import org.joml.Vector3f;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.CameraType;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
+import top.ctnstudio.yearecho.common.resource.FireworkLocators;
+import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+
+import javax.imageio.ImageIO;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 
 public final class FixtureChecks {
 	private static final String ROOT = "/assets/" + YearEcho.MOD_ID + "/";
@@ -25,7 +29,7 @@ public final class FixtureChecks {
 		if (FireworkLocators.BURSTS.size() != 24 || FireworkLocators.BURSTS.stream().distinct().count() != 24) {
 			throw new AssertionError("Expected 24 distinct chain bursts");
 		}
-		var id = new java.util.UUID(42, 121);
+		var id = new UUID(42, 121);
 		for (String tube : List.of("normal", "large", "long")) {
 			String model = "firework_tube_" + tube;
 			int ports = switch (tube) {
@@ -33,7 +37,7 @@ public final class FixtureChecks {
 				case "large" -> 9;
 				default -> 6;
 			};
-			var used = new java.util.HashSet<net.minecraft.world.phys.Vec3>();
+			var used = new HashSet<Vec3>();
 			for (int shot = 0; shot < ports; shot++) {
 				var point = FireworkLocators.launch(model, id, shot);
 				if (!used.add(point) || point.equals(FireworkLocators.spark(model))) {
@@ -69,7 +73,10 @@ public final class FixtureChecks {
 			var geometry = read("fixtures/" + name + ".geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
 			for (var element : geometry.getAsJsonArray("bones")) {
 				var bone = element.getAsJsonObject();
-				if (!bone.has("cubes")) continue;
+				if (!bone.has("cubes")) {
+					continue;
+				}
+
 				String group = bone.get("name").getAsString();
 				String texture = group.matches("xiang[012]?") ? "incense" : name.equals("red_lantern") ? "lantern_round" : name;
 				if (FixtureChecks.class.getResource(ROOT + "textures/block/" + texture + ".png") == null) {
@@ -104,7 +111,10 @@ public final class FixtureChecks {
 				throw new AssertionError("Expected an independent GUI sprite: " + name);
 			}
 			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "textures/item/" + ModGeoResources.path(name) + ".png")) {
-				if (input == null) throw new AssertionError("Missing item texture: " + name);
+				if (input == null) {
+					throw new AssertionError("Missing item texture: " + name);
+				}
+
 				var image = ImageIO.read(input);
 				if (image == null || image.getWidth() != 16 || image.getHeight() != 16 || !image.getColorModel().hasAlpha()) {
 					throw new AssertionError("Expected 16x16 transparent icon: " + name);
@@ -131,7 +141,10 @@ public final class FixtureChecks {
 					&& origin.get(2).getAsDouble() == -width / 2 && size.get(0).getAsDouble() == width
 					&& size.get(1).getAsDouble() == YearEchoEntityTypes.FIRECRACKER_HEIGHT && size.get(2).getAsDouble() == width;
 		}
-		if (!foundBody) throw new AssertionError("Shared firecracker body does not match its collision bounds");
+		if (!foundBody) {
+			throw new AssertionError("Shared firecracker body does not match its collision bounds");
+		}
+
 		for (String name : List.of("firecracker/normal", "firecracker/match")) {
 			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "textures/geo/entity/" + name + ".png")) {
 				var image = input == null ? null : ImageIO.read(input);
@@ -179,7 +192,10 @@ public final class FixtureChecks {
 			for (int ticks = incense ? 300 : 1; ticks <= 300; ticks++) {
 				var poses = new PoseStack();
 				poses.mulPose(camera);
-				if (!incense) rod.shorten(poses, ticks);
+				if (!incense) {
+					rod.shorten(poses, ticks);
+				}
+
 				var matrix = poses.last().pose();
 				var joint = matrix.transformPosition(new Vector3f(radius, base, radius));
 				var end = matrix.transformPosition(new Vector3f(radius, top, radius));
@@ -218,8 +234,14 @@ public final class FixtureChecks {
 				var bone = element.getAsJsonObject();
 				String group = bone.get("name").getAsString();
 				new FixtureMesh(name).bake(model, group, 0);
-				if (group.equals("handle")) handle = !bone.getAsJsonArray("cubes").isEmpty();
-				if (!group.equals("root")) continue;
+				if (group.equals("handle")) {
+					handle = !bone.getAsJsonArray("cubes").isEmpty();
+				}
+
+				if (!group.equals("root")) {
+					continue;
+				}
+
 				for (var cube : bone.getAsJsonArray("cubes")) {
 					var part = cube.getAsJsonObject();
 					rim = Math.max(rim, part.getAsJsonArray("origin").get(1).getAsFloat()
@@ -233,7 +255,9 @@ public final class FixtureChecks {
 			if (bucket) {
 				BasinHeadwear.foldHandle(poses);
 				var grip = poses.last().pose().transformPosition(new Vector3f(0, 4.5F / 16, 0));
-				if (grip.z <= 4.5F / 16) throw new AssertionError("Bucket handle must clear the back of the head");
+				if (grip.z <= 4.5F / 16) {
+					throw new AssertionError("Bucket handle must clear the back of the head");
+				}
 			}
 		}
 	}
@@ -255,7 +279,10 @@ public final class FixtureChecks {
 
 	private static JsonObject read(String path) throws IOException {
 		try (var input = FixtureChecks.class.getResourceAsStream(ROOT + path + ".json")) {
-			if (input == null) throw new AssertionError("Missing model: " + path);
+			if (input == null) {
+				throw new AssertionError("Missing model: " + path);
+			}
+
 			return JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
 		}
 	}

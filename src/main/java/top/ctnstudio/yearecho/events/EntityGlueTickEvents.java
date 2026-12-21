@@ -13,7 +13,16 @@ import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PropRopeSolver;
 import top.ctnstudio.yearecho.server.physics.PropIslands;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
 public final class EntityGlueTickEvents {

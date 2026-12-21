@@ -43,7 +43,10 @@ final class MixinChecks {
 
 	private static ClassNode readClass(String name) throws IOException {
 		try (InputStream input = resource(name.replace('.', '/') + ".class")) {
-			if (input == null) throw new IOException("Missing class: " + name);
+			if (input == null) {
+				throw new IOException("Missing class: " + name);
+			}
+
 			ClassNode node = new ClassNode();
 			new ClassReader(input).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
 			return node;
@@ -55,7 +58,10 @@ final class MixinChecks {
 		AnnotationNode binding = mixin.invisibleAnnotations.stream()
 				.filter(annotation -> annotation.desc.endsWith("/Mixin;")).findFirst().orElseThrow();
 		List<?> targets = list(value(binding, "value"));
-		if (targets.isEmpty()) targets = list(value(binding, "targets"));
+		if (targets.isEmpty()) {
+			targets = list(value(binding, "targets"));
+		}
+
 		for (Object entry : targets) {
 			String name = entry instanceof Type type ? type.getClassName() : entry.toString();
 			if (optional && MixinChecks.class.getClassLoader().getResource(name.replace('.', '/') + ".class") == null) {
@@ -64,7 +70,10 @@ final class MixinChecks {
 			}
 			ClassNode target = readClass(name);
 			for (MethodNode handler : mixin.methods) {
-				if (handler.visibleAnnotations == null) continue;
+				if (handler.visibleAnnotations == null) {
+					continue;
+				}
+
 				for (AnnotationNode annotation : handler.visibleAnnotations) {
 					if (annotation.desc.endsWith("/Accessor;")) {
 						Object field = value(annotation, "value");
@@ -95,7 +104,10 @@ final class MixinChecks {
 			}
 		}
 		for (Object point : list(value(injection, "at"))) {
-			if (!(point instanceof AnnotationNode at) || !"INVOKE".equals(value(at, "value"))) continue;
+			if (!(point instanceof AnnotationNode at) || !"INVOKE".equals(value(at, "value"))) {
+				continue;
+			}
+
 			Object expected = value(at, "target");
 			boolean found = false;
 			for (MethodNode method : matches) {
@@ -105,19 +117,29 @@ final class MixinChecks {
 					}
 				}
 			}
-			if (!found) failures.add(label + ": missing invocation " + expected);
+			if (!found) {
+				failures.add(label + ": missing invocation " + expected);
+			}
 		}
 	}
 
 	private static List<?> list(Object value) {
-		if (value == null) return List.of();
+		if (value == null) {
+			return List.of();
+		}
+
 		return value instanceof List<?> entries ? entries : List.of(value);
 	}
 
 	private static Object value(AnnotationNode annotation, String key) {
-		if (annotation.values == null) return null;
+		if (annotation.values == null) {
+			return null;
+		}
+
 		for (int index = 0; index < annotation.values.size(); index += 2) {
-			if (annotation.values.get(index).equals(key)) return annotation.values.get(index + 1);
+			if (annotation.values.get(index).equals(key)) {
+				return annotation.values.get(index + 1);
+			}
 		}
 		return null;
 	}

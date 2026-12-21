@@ -1,10 +1,13 @@
 package top.ctnstudio.yearecho.common.entity.firecracker;
 
-import top.ctnstudio.yearecho.api.physics.BlastField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -19,11 +22,13 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -44,9 +49,12 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.physics.BodyMass;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
 import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
 import top.ctnstudio.yearecho.events.BasinProgressEvents;
 import top.ctnstudio.yearecho.events.EntityGlueTickEvents;
@@ -59,7 +67,13 @@ import top.ctnstudio.yearecho.util.entity.BasinHeadLandingUtil;
 import top.ctnstudio.yearecho.util.entity.PropInteractionUtil;
 import top.ctnstudio.yearecho.util.entity.TntBasinContact;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 @SuppressWarnings("deprecation")
 public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {

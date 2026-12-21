@@ -25,7 +25,9 @@ public final class GrainConfigChecks {
 		for (int detail = 1; detail <= 8; detail++) {
 			var options = new GrainOptions(detail, true, 0, 0, true);
 			if (options.enabled() != (detail > 1) || options.distance() != 8 * detail
-					|| options.limit() != 4096 * detail) throw new AssertionError("Preset " + detail);
+					|| options.limit() != 4096 * detail) {
+				throw new AssertionError("Preset " + detail);
+			}
 		}
 		var fixture = Files.createDirectories(Path.of("tmp", "grain-options").toAbsolutePath());
 		FMLPaths.loadAbsolutePaths(fixture);
@@ -51,7 +53,10 @@ public final class GrainConfigChecks {
 			if (GrainConfig.current().detail != 3) throw new AssertionError("Existing settings were not loaded");
 			var custom = new GrainOptions(7, false, 262144, 48, false);
 			save(custom);
-			if (GrainConfig.current().enabled() || GrainConfig.current().distance() != 48) throw new AssertionError("Not applied");
+			if (GrainConfig.current().enabled() || GrainConfig.current().distance() != 48) {
+				throw new AssertionError("Not applied");
+			}
+
 			try (var disk = CommentedFileConfig.builder(path).sync().build()) {
 				disk.load();
 				if (!GrainConfig.SPEC.isCorrect(disk) || disk.getInt("granular.detail") != 7

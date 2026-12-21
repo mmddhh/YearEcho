@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.decoration;
 
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +40,7 @@ public final class Ink {
 			byte[] compressed = new byte[PACKED];
 			int length = compressor.deflate(compressed);
 			if (compressor.finished() && length < PACKED) {
-				return "z:" + ENCODER.encodeToString(java.util.Arrays.copyOf(compressed, length));
+				return "z:" + ENCODER.encodeToString(Arrays.copyOf(compressed, length));
 			}
 			return "p:" + ENCODER.encodeToString(packed);
 		} finally {

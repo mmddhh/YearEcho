@@ -2,7 +2,11 @@ package top.ctnstudio.yearecho.client.render.granular;
 
 import net.minecraft.world.phys.Vec3;
 
-import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.*;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.BLAST;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.BODY;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.BRUSH;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.FOOT;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.VESSEL;
 
 /** Contact path for paper and clients without compute shaders. All values are in blocks per tick. */
 public class ToolParticle {

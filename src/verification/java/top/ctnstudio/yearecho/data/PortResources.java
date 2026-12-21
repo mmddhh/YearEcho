@@ -29,13 +29,19 @@ public final class PortResources {
 		try (var files = Files.walk(input)) {
 			for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
 				String path = input.relativize(file).toString().replace('\\', '/');
-				if (!path.endsWith(".json") || path.startsWith(".cache/")) continue;
+				if (!path.endsWith(".json") || path.startsWith(".cache/")) {
+					continue;
+				}
+
 				JsonObject data = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
 				writeForge(output.resolve("1.20.1"), path, data.deepCopy());
 				writeNeoForge(output.resolve("26.1.2"), path, data);
 			}
 		}
-		if (written.isEmpty()) throw new IOException("No generated resources in " + input);
+		if (written.isEmpty()) {
+			throw new IOException("No generated resources in " + input);
+		}
+
 		writeForgeCommonTags(output.resolve("1.20.1/data/c/tags/items"));
 		if (sync) {
 			removeStaleJson(output.resolve("1.20.1"));
@@ -47,10 +53,15 @@ public final class PortResources {
 		// Only prune generated JSON trees after both conversions have finished successfully.
 		for (String folder : new String[]{"assets", "data"}) {
 			Path tree = version.resolve(folder);
-			if (!Files.isDirectory(tree)) continue;
+			if (!Files.isDirectory(tree)) {
+				continue;
+			}
+
 			try (var files = Files.walk(tree)) {
 				for (Path path : files.filter(Files::isRegularFile).toList()) {
-					if (path.toString().endsWith(".json") && !written.contains(path)) Files.deleteIfExists(path);
+					if (path.toString().endsWith(".json") && !written.contains(path)) {
+						Files.deleteIfExists(path);
+					}
 				}
 			}
 		}
@@ -139,7 +150,10 @@ public final class PortResources {
 
 	private static void convertBlockDrops(JsonObject loot) {
 		loot.remove("random_sequence");
-		if (!loot.has("functions")) return;
+		if (!loot.has("functions")) {
+			return;
+		}
+
 		JsonArray functions = new JsonArray();
 		for (JsonElement entry : loot.remove("functions").getAsJsonArray()) {
 			JsonObject function = entry.getAsJsonObject();
@@ -147,8 +161,14 @@ public final class PortResources {
 				case "minecraft:copy_components" -> {
 					for (JsonElement component : function.getAsJsonArray("include")) {
 						String key = component.getAsString();
-						if (key.equals(MOD_ID + ":fuse") || key.equals(MOD_ID + ":honeycomb_waterproof")) continue;
-						if (!key.equals("minecraft:fireworks")) throw new IllegalArgumentException(key);
+						if (key.equals(MOD_ID + ":fuse") || key.equals(MOD_ID + ":honeycomb_waterproof")) {
+							continue;
+						}
+
+						if (!key.equals("minecraft:fireworks")) {
+							throw new IllegalArgumentException(key);
+						}
+
 						functions.add(JsonParser.parseString("""
 								{"function":"minecraft:copy_nbt","source":"block_entity",
 								 "ops":[{"source":"Fireworks","target":"Fireworks","op":"replace"}]}
@@ -168,7 +188,9 @@ public final class PortResources {
 				default -> functions.add(function);
 			}
 		}
-		if (functions.size() != 0) loot.add("functions", functions);
+		if (functions.size() != 0) {
+			loot.add("functions", functions);
+		}
 	}
 
 	private void writeNeoForge(Path output, String path, JsonObject data) throws IOException {
@@ -195,9 +217,14 @@ public final class PortResources {
 			if (!data.has("result") && data.get("type").getAsString().startsWith(MOD_ID + ":")) {
 				data.remove("category");
 			}
-			if (data.has("ingredients")) data.add("ingredients", ingredient(data.get("ingredients")));
+			if (data.has("ingredients")) {
+				data.add("ingredients", ingredient(data.get("ingredients")));
+			}
+
 			if (data.has("key")) {
-				for (var entry : data.getAsJsonObject("key").entrySet()) entry.setValue(ingredient(entry.getValue()));
+				for (var entry : data.getAsJsonObject("key").entrySet()) {
+					entry.setValue(ingredient(entry.getValue()));
+				}
 			}
 		} else if (path.contains("/advancement/") && data.has("display")) {
 			JsonObject display = data.getAsJsonObject("display");
@@ -232,15 +259,29 @@ public final class PortResources {
 			return entries;
 		}
 		JsonObject entry = value.getAsJsonObject();
-		if (entry.size() != 1) throw new IllegalArgumentException(entry.toString());
-		if (entry.has("item")) return entry.get("item");
-		if (entry.has("tag")) return new JsonPrimitive("#" + entry.get("tag").getAsString());
+		if (entry.size() != 1) {
+			throw new IllegalArgumentException(entry.toString());
+		}
+
+		if (entry.has("item")) {
+			return entry.get("item");
+		}
+
+		if (entry.has("tag")) {
+			return new JsonPrimitive("#" + entry.get("tag").getAsString());
+		}
+
 		throw new IllegalArgumentException(entry.toString());
 	}
 
 	private static JsonObject displayModel(String item) {
 		JsonObject fallback = itemModel(item);
-		if (!item.equals("firework_sparkler") && !item.equals("firework_sparkler_lit") && !item.equals("broom") && !item.equals("incense") && !item.equals("firecracker_large")) return fallback;
+		if (!item.equals("firework_sparkler") && !item.equals("firework_sparkler_lit")
+				&& !item.equals("broom") && !item.equals("incense")
+				&& !item.equals("firecracker_large")) {
+			return fallback;
+		}
+
 		JsonObject icon = itemModel(item);
 		icon.addProperty("model", MOD_ID + ":festival/gui/" + item.replaceFirst("^(firework|firecracker)_", "$1/"));
 		JsonObject gui = new JsonObject();

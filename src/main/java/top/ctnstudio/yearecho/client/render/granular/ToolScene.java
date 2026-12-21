@@ -12,20 +12,21 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.ClipContext;
-import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import top.ctnstudio.yearecho.client.decoration.BasinHeadwear;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainBlock;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainCell;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
@@ -36,7 +37,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.*;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.BRUSH;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.Box;
+import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.VESSEL;
 
 /** A single pose supplies the visible tool, the container walls and the opening used on hand changes. */
 final class ToolScene {
@@ -133,7 +136,7 @@ final class ToolScene {
 					|| !(level.getBlockEntity(pos) instanceof GrainCell cell)) continue;
 			var facing = cell.getBlockState().getValue(GrainBlock.FACING);
 			Quaternionf rotation = facing(facing.toYRot());
-			Vec3 center = pos.getBottomCenter().add(new Vec3(rotation.transform(0, 2.1f/16, -1f/16, new org.joml.Vector3f())));
+			Vec3 center = pos.getBottomCenter().add(new Vec3(rotation.transform(0, 2.1f/16, -1f/16, new Vector3f())));
 			vessels.put(cell.key(), new Vessel(cell.key(), center, rotation, true, ItemStack.EMPTY, GrainSync.PAN, pos.asLong(), cell.cargo()));
 		}
 		for (var entity : level.entitiesForRendering()) {

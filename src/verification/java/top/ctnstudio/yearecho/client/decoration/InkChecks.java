@@ -36,7 +36,12 @@ public final class InkChecks {
 			canvas.layer().size = 16;
 			canvas.layer().text = "福";
 			int count = 0;
-			for (byte pixel : Ink.decode(canvas.save(fonts))) if (pixel == -1) count++;
+			for (byte pixel : Ink.decode(canvas.save(fonts))) {
+				if (pixel == -1) {
+					count++;
+				}
+			}
+
 			check(count == 93, "Vanilla Unifont U+798F");
 		}
 	}
@@ -106,7 +111,10 @@ public final class InkChecks {
 		String words = text.save(fonts);
 		var tiles = Ink.tiles(words);
 		check(tiles.size() == 2 && !tiles.contains(""), "Multiline composition");
-		for (byte alpha : Ink.decode(tiles.get(0))) check((alpha & 255) <= 146, "Text opacity");
+		for (byte alpha : Ink.decode(tiles.get(0))) {
+			check((alpha & 255) <= 146, "Text opacity");
+		}
+
 		text.begin();
 		text.layer().rotation = 90;
 		text.layer().centerX += 8;
@@ -122,7 +130,10 @@ public final class InkChecks {
 		check(fonts.importFile(Path.of("invalid.txt")) < 0, "Invalid font import");
 		var localFont = Path.of(System.getProperty("java.home"), "lib", "fonts", "LucidaSansRegular.ttf");
 		String override = System.getenv("YEARECHO_TEST_FONT");
-		if (override != null) localFont = Path.of(override);
+		if (override != null) {
+			localFont = Path.of(override);
+		}
+
 		if (Files.isRegularFile(localFont)) {
 			int index = fonts.importFile(localFont);
 			check(index >= 3, "TTF import");
@@ -176,7 +187,10 @@ public final class InkChecks {
 					case "getResourceStack" -> stack;
 					case "open" -> {
 						byte[] bytes = files.get(args[0].toString());
-						if (bytes == null) throw new IOException("Missing asset");
+						if (bytes == null) {
+							throw new IOException("Missing asset");
+						}
+
 						yield new ByteArrayInputStream(bytes);
 					}
 					default -> throw new AssertionError(method);
@@ -187,6 +201,8 @@ public final class InkChecks {
 	}
 
 	private static void check(boolean result, String message) {
-		if (!result) throw new AssertionError(message);
+		if (!result) {
+			throw new AssertionError(message);
+		}
 	}
 }

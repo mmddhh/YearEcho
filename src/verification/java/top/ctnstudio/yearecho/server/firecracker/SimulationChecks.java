@@ -1,14 +1,15 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
-import top.ctnstudio.yearecho.client.decoration.FixtureChecks;
-import top.ctnstudio.yearecho.client.granular.GrainConfigChecks;
-import top.ctnstudio.yearecho.client.decoration.InkChecks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.client.creative.CreativeChecks;
+import top.ctnstudio.yearecho.client.decoration.FixtureChecks;
+import top.ctnstudio.yearecho.client.decoration.InkChecks;
+import top.ctnstudio.yearecho.client.granular.GrainConfigChecks;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,7 +19,7 @@ import java.util.Random;
 import java.util.Set;
 
 public final class SimulationChecks {
-	public static void main(String[] args) throws java.io.IOException {
+	public static void main(String[] args) throws IOException {
 		MixinChecks.run();
 		CreativeChecks.run();
 		InkChecks.run();
