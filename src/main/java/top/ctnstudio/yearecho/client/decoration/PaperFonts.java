@@ -262,41 +262,80 @@ final class PaperFonts {
 		return face;
 	}
 
-	int draw(Graphics2D graphics, int index, String text, int size) {
+	TextBounds draw(Graphics2D graphics, int index, String text, int size, boolean vertical, boolean autoWrap,
+					int maxWidth, int maxHeight) {
 		var face = face(index);
 		var fonts = new HashMap<Font, Font>();
-		String[] lines = text.split("\n", -1);
-		int spacing = Math.round(size * 1.15F);
-		int extent = (lines.length - 1) * spacing + size;
-		int top = -extent / 2;
-		for (String line : lines) {
-			int[] codes = line.codePoints().toArray();
-			int[] advances = new int[codes.length];
-			int total = 0;
-			for (int offset = 0; offset < codes.length; offset++) {
-				int code = codes[offset];
+		int[] codes = text.codePoints().toArray();
+		int[] advances = new int[codes.length];
+		int step = Math.round(size * 1.05F);
+		int gap = Math.round(size * (vertical ? 1.18F : 1.15F)) - size;
+		record Line(int start, int end, int width, int height) {}
+		var lines = new ArrayList<Line>();
+		int start = 0;
+		int width = vertical ? size : 0;
+		int height = size;
+		for (int i = 0; i < codes.length; i++) {
+			int code = codes[i];
+			if (code != '\n') {
 				var glyph = face.resolve(code);
-				advances[offset] = glyph.image != null ? Math.max(1, size * glyph.image.getWidth() / glyph.image.getHeight())
+				advances[i] = glyph.image != null ? Math.max(1, size * glyph.image.getWidth() / glyph.image.getHeight())
 						: graphics.getFontMetrics(fonts.computeIfAbsent(glyph.font, font -> font.deriveFont((float) size))).charWidth(code);
-				total += advances[offset];
 			}
-			extent = Math.max(extent, total);
-			int left = -total / 2;
-			for (int offset = 0; offset < codes.length; offset++) {
-				int code = codes[offset];
-				var glyph = face.resolve(code);
+			if (code == '\n' || autoWrap && i > start && (vertical ? height + step > maxHeight : width + advances[i] > maxWidth)) {
+				lines.add(new Line(start, i, width, height));
+				width = vertical ? size : 0;
+				height = size;
+				if (code == '\n') {
+					start = i + 1;
+					continue;
+				}
+				start = i;
+			}
+			width = vertical ? Math.max(width, advances[i]) : width + advances[i];
+			if (vertical && i > start) {
+				height += step;
+			}
+		}
+		lines.add(new Line(start, codes.length, width, height));
+		int totalWidth = 0;
+		int totalHeight = 0;
+		for (var line : lines) {
+			totalWidth = vertical ? totalWidth + line.width : Math.max(totalWidth, line.width);
+			totalHeight = vertical ? Math.max(totalHeight, line.height) : totalHeight + line.height;
+		}
+		if (vertical) {
+			totalWidth += gap * (lines.size() - 1);
+		} else {
+			totalHeight += gap * (lines.size() - 1);
+		}
+		int right = (totalWidth + 1) / 2;
+		int top = -totalHeight / 2;
+		for (var line : lines) {
+			int left = -line.width / 2;
+			for (int i = line.start; i < line.end; i++) {
+				int x = vertical ? right - (line.width + advances[i] + 1) / 2 : left;
+				int y = vertical ? top + (i - line.start) * step : top;
+				var glyph = face.resolve(codes[i]);
 				if (glyph.image != null) {
-					graphics.drawImage(glyph.image, left, top, advances[offset], size, null);
+					graphics.drawImage(glyph.image, x, y, advances[i], size, null);
 				} else {
 					graphics.setFont(fonts.get(glyph.font));
 					var metrics = graphics.getFontMetrics();
-					graphics.drawString(Character.toString(code), left, top + (size + metrics.getAscent() - metrics.getDescent()) / 2);
+					graphics.drawString(Character.toString(codes[i]), x, y + (size + metrics.getAscent() - metrics.getDescent()) / 2);
 				}
-				left += advances[offset];
+				left += advances[i];
 			}
-			top += spacing;
+			if (vertical) {
+				right -= line.width + gap;
+			} else {
+				top += line.height + gap;
+			}
 		}
-		return extent;
+		return new TextBounds(totalWidth, totalHeight);
+	}
+
+	record TextBounds(int width, int height) {
 	}
 
 	private interface Source {

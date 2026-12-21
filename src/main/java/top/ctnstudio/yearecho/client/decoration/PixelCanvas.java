@@ -25,7 +25,7 @@ final class PixelCanvas {
 	private State baseline;
 	private State state;
 	private boolean dirty = true;
-	private int textExtent;
+	private PaperFonts.TextBounds textBounds = new PaperFonts.TextBounds(0, 0);
 
 	PixelCanvas(List<String> tiles, boolean horizontal, boolean diamond) {
 		width = Ink.SIZE * (horizontal ? tiles.size() : 1);
@@ -113,8 +113,8 @@ final class PixelCanvas {
 		changed();
 	}
 
-	int textExtent() {
-		return textExtent;
+	PaperFonts.TextBounds textBounds() {
+		return textBounds;
 	}
 
 	byte[][] tiles(PaperFonts fonts) {
@@ -124,7 +124,9 @@ final class PixelCanvas {
 		for (int index = 0; index < colors.length; index++) {
 			colors[index] = state.ink[index] << 24;
 		}
-		if (!state.text.isEmpty()) {
+		if (state.text.isEmpty()) {
+			textBounds = new PaperFonts.TextBounds(0, 0);
+		} else {
 			var graphics = composite.createGraphics();
 			try {
 				graphics.translate(state.centerX, state.centerY);
@@ -132,7 +134,8 @@ final class PixelCanvas {
 				graphics.setComposite(AlphaComposite.SrcOver.derive(state.opacity / 100.0F));
 				graphics.setColor(Color.BLACK);
 				graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-				textExtent = fonts.draw(graphics, state.font, state.text, state.size);
+				textBounds = fonts.draw(graphics, state.font, state.text, state.size, state.vertical, state.autoWrap,
+						Math.max(state.size, width - 12), Math.max(state.size, height - 8));
 			} finally {
 				graphics.dispose();
 			}
@@ -176,6 +179,8 @@ final class PixelCanvas {
 		double centerX, centerY, rotation;
 		int size = 32;
 		int opacity = 100;
+		boolean vertical;
+		boolean autoWrap = true;
 
 		State(int width, int height) {
 			ink = new byte[width * height];
@@ -192,10 +197,13 @@ final class PixelCanvas {
 			rotation = original.rotation;
 			size = original.size;
 			opacity = original.opacity;
+			vertical = original.vertical;
+			autoWrap = original.autoWrap;
 		}
 
 		boolean same(State other) {
 			return text.equals(other.text) && font == other.font && centerX == other.centerX && centerY == other.centerY
+					&& vertical == other.vertical && autoWrap == other.autoWrap
 					&& rotation == other.rotation && size == other.size && opacity == other.opacity && Arrays.equals(ink, other.ink);
 		}
 	}

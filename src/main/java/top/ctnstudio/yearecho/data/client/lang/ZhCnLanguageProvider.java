@@ -277,6 +277,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.help", "左键书写 · 右键擦除 · 中键平移 · 滚轮缩放 · Ctrl+Z/Y");
 		add("screen.yearecho.paper.paint", "画笔");
 		add("screen.yearecho.paper.text", "文字");
+		add("screen.yearecho.paper.horizontal", "横排");
+		add("screen.yearecho.paper.vertical", "竖排");
+		add("screen.yearecho.paper.auto_wrap", "换行");
 		add("screen.yearecho.paper.text_help", "回车换行 · 左拖移动 · 拖角旋转 · 滚轮缩放");
 		add("screen.yearecho.paper.input", "输入文字");
 		add("screen.yearecho.paper.local_font", "选择本地字体…");

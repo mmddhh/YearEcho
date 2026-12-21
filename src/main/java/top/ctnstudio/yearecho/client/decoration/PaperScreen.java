@@ -125,16 +125,20 @@ public final class PaperScreen extends Screen {
 		FestivalWidgets.button(graphics, 6, 32, 48, 18, true, typing, mouseX >= 6 && mouseX < 54 && mouseY >= 32 && mouseY < 50);
 		graphics.drawCenteredString(font, Component.translatable(KEY + (typing ? "paint" : "text")), 30, 37, FestivalWidgets.WHITE);
 		int value = typing ? layer.opacity : brushWidth;
-		int thumb = width - 96 + Math.round(86 * (typing ? value / 100.0F : (value - 1.0F) / (Ink.MAX_WIDTH - 1)));
+		int trackX = sliderLeft();
+		int trackY = sliderTop();
+		int thumb = trackX + 4 + Math.round(86 * (typing ? value / 100.0F : (value - 1.0F) / (Ink.MAX_WIDTH - 1)));
 		var parameter = Component.translatable(KEY + (typing ? "opacity" : "width"), value);
-		graphics.drawString(font, parameter, width - 137 - font.width(parameter) / 2, 37, FestivalWidgets.INK, false);
-		FestivalWidgets.draw(graphics, Tile.TRACK, width - 100, 34, 94, 14);
-		FestivalWidgets.draw(graphics, sliding ? Tile.FOCUS : Tile.KNOB, thumb - 3, 34, 7, 14);
+		graphics.drawString(font, parameter, trackX - 6 - font.width(parameter), trackY + 3, FestivalWidgets.INK, false);
+		FestivalWidgets.draw(graphics, Tile.TRACK, trackX, trackY, 94, 14);
+		FestivalWidgets.draw(graphics, sliding ? Tile.FOCUS : Tile.KNOB, thumb - 3, trackY, 7, 14);
 		if (typing) {
-			int edge = inputLeft() - 4;
+			int edge = inputLeft() - 84;
 			FestivalWidgets.button(graphics, 58, 32, edge - 58, 18, true, choosing, mouseX >= 58 && mouseX < edge && mouseY >= 32 && mouseY < 50);
 			graphics.drawString(font, font.plainSubstrByWidth(fonts.name(layer.font), edge - 74), 62, 37, FestivalWidgets.WHITE);
 			graphics.drawString(font, choosing ? "^" : "v", edge - 10, 37, FestivalWidgets.WHITE);
+			textButton(graphics, edge + 4, layer.vertical ? "vertical" : "horizontal", layer.vertical, mouseX, mouseY);
+			textButton(graphics, edge + 44, "auto_wrap", layer.autoWrap, mouseX, mouseY);
 			drawInput(graphics);
 			graphics.drawString(font, layer.size + " px  " + (int) layer.rotation + "°", width - 92, height - 29, FestivalWidgets.INK, false);
 			if (choosing) {
@@ -159,17 +163,38 @@ public final class PaperScreen extends Screen {
 		graphics.drawString(font, instructions, (width - font.width(instructions)) / 2, height - 15, FestivalWidgets.INK, false);
 	}
 
+	private void textButton(GuiGraphics graphics, int x, String key, boolean active, int mouseX, int mouseY) {
+		FestivalWidgets.button(graphics, x, 32, 36, 18, true, active, mouseX >= x && mouseX < x + 36 && mouseY >= 32 && mouseY < 50);
+		graphics.drawCenteredString(font, Component.translatable(KEY + key), x + 18, 37, FestivalWidgets.WHITE);
+	}
+
+	private boolean compact() {
+		return typing && width < 460;
+	}
+
+	private int sliderLeft() {
+		return compact() ? 96 : width - 100;
+	}
+
+	private int sliderTop() {
+		return compact() ? height - 32 : 34;
+	}
+
+	private int inputRight() {
+		return compact() ? width - 6 : width - 196;
+	}
+
 	private int inputLeft() {
-		return Math.min(134, width - 228);
+		return Math.min(214, inputRight() - 76);
 	}
 
 	private String visiblePrefix(String input) {
-		return font.plainSubstrByWidth(input.substring(0, caret), width - 188 - inputLeft(), true);
+		return font.plainSubstrByWidth(input.substring(0, caret), inputRight() - 12 - inputLeft(), true);
 	}
 
 	private void drawInput(GuiGraphics graphics) {
 		int start = inputLeft();
-		int end = width - 176;
+		int end = inputRight();
 		FestivalWidgets.draw(graphics, Tile.TRACK, start, 32, end - start, 18);
 		String input = canvas.layer().text.replace('\n', '↵');
 		String before = visiblePrefix(input);
@@ -194,23 +219,25 @@ public final class PaperScreen extends Screen {
 	}
 
 	private TextFrame frame() {
-		return new TextFrame(canvas, left, top, scale, Math.min(width, height - TOP - FOOT));
+		return new TextFrame(canvas, left, top, scale, width, height - TOP - FOOT);
 	}
 
 	private void drawFrame(GuiGraphics graphics, int mouseX, int mouseY) {
 		TextFrame frame = frame();
-		int half = frame.half;
+		int w = frame.halfWidth;
+		int h = frame.halfHeight;
 		int color = rotating || frame.corner(mouseX, mouseY) ? 0xFFFFFFFF : 0xFFE6E6E6;
 		var pose = graphics.pose();
 		pose.pushPose();
 		pose.translate(frame.centerX, frame.centerY, 0);
 		pose.mulPose(Axis.ZP.rotation((float) frame.radians));
-		for (int side = -half; side <= half; side += half * 2) {
-			graphics.fill(-half, side, half + 1, side + 1, color);
-			graphics.fill(side, -half, side + 1, half + 1, color);
-			for (int corner = -half; corner <= half; corner += half * 2) {
-				graphics.fill(side - 4, corner - 4, side + 4, corner + 4, 0xFF161616);
-				graphics.fill(side - 3, corner - 3, side + 3, corner + 3, color);
+		for (int side = -1; side <= 1; side += 2) {
+			int x = side * w;
+			graphics.fill(-w, side * h, w + 1, side * h + 1, color);
+			graphics.fill(x, -h, x + 1, h + 1, color);
+			for (int y = -h; y <= h; y += h * 2) {
+				graphics.fill(x - 4, y - 4, x + 4, y + 4, 0xFF161616);
+				graphics.fill(x - 3, y - 3, x + 3, y + 3, color);
 			}
 		}
 		pose.popPose();
@@ -316,7 +343,7 @@ public final class PaperScreen extends Screen {
 	}
 
 	private void slide(double mouseX) {
-		double fraction = Math.max(0, Math.min(1, (mouseX - width + 96) / 86));
+		double fraction = Math.max(0, Math.min(1, (mouseX - sliderLeft() - 4) / 86));
 		if (typing) {
 			canvas.layer().opacity = (int) Math.round(fraction * 100);
 			canvas.changed();
@@ -349,23 +376,35 @@ public final class PaperScreen extends Screen {
 				return true;
 			}
 		}
+		if (button == 0 && mouseX >= sliderLeft() && mouseX < sliderLeft() + 94
+				&& mouseY >= sliderTop() && mouseY < sliderTop() + 14) {
+			sliding = true;
+			if (typing) {
+				canvas.begin();
+			}
+			slide(mouseX);
+			return true;
+		}
 		if (button == 0 && mouseY >= 30 && mouseY < TOP) {
 			if (mouseX >= 6 && mouseX < 54) {
 				typing = !typing;
 				if (typing) {
 					fonts.discover();
 				}
-			} else if (typing && mouseX >= inputLeft() && mouseX < width - 176) {
+			} else if (typing && mouseX >= inputLeft() && mouseX < inputRight()) {
 				placeCaret(mouseX);
-			} else if (typing && mouseX >= 58 && mouseX < inputLeft() - 4) {
+			} else if (typing && mouseX >= 58 && mouseX < inputLeft() - 84) {
 				choosing = true;
 				fontScroll = Math.min(canvas.layer().font, fonts.count() - fontRows());
-			} else if (mouseX >= width - 101) {
-				sliding = true;
-				if (typing) {
-					canvas.begin();
+			} else if (typing && mouseY >= 32 && mouseY < 50) {
+				var layer = canvas.layer();
+				canvas.begin();
+				if (mouseX >= inputLeft() - 80 && mouseX < inputLeft() - 44) {
+					layer.vertical = !layer.vertical;
+				} else if (mouseX >= inputLeft() - 40 && mouseX < inputLeft() - 4) {
+					layer.autoWrap = !layer.autoWrap;
 				}
-				slide(mouseX);
+				canvas.finish();
 			}
 			return true;
 		}

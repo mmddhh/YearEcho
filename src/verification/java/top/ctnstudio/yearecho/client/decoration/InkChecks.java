@@ -123,6 +123,52 @@ public final class InkChecks {
 		text.history(false);
 		check(text.save(fonts).equals(words), "Text transform undo");
 		check(new PixelCanvas(tiles, false, false).save(fonts).equals(words), "Reload flattened artwork");
+		var banner = new PixelCanvas(List.of("", "", ""), true, false);
+		banner.begin();
+		banner.layer().size = 20;
+		banner.layer().text = "ABCD";
+		banner.finish();
+		String horizontal = banner.save(fonts);
+		banner.begin();
+		banner.layer().vertical = true;
+		banner.finish();
+		String columns = banner.save(fonts);
+		check(banner.textBounds().height() == 41 && !columns.equals(horizontal), "Automatic vertical columns");
+		banner.begin();
+		banner.layer().autoWrap = false;
+		banner.finish();
+		check(!columns.equals(banner.save(fonts)) && banner.textBounds().height() == 83, "Disable column wrapping");
+		banner.history(false);
+		check(columns.equals(banner.save(fonts)), "Undo wrap");
+		banner.history(false);
+		check(horizontal.equals(banner.save(fonts)), "Undo vertical layout");
+		banner.history(true);
+		banner.history(true);
+		check(banner.layer().vertical && !banner.layer().autoWrap, "Redo layout options");
+		banner.layer().text = "AB\nCD";
+		banner.changed();
+		check(columns.equals(banner.save(fonts)), "Manual and automatic columns match");
+		banner.layer().text = "A\n ";
+		banner.changed();
+		var middle = banner.tiles(fonts)[1];
+		int balance = 0;
+		for (int i = 0; i < middle.length; i++) {
+			if (middle[i] != 0) {
+				balance += i % Ink.SIZE < Ink.SIZE / 2 ? -1 : 1;
+			}
+		}
+		check(balance > 0, "First column must be on the right");
+		banner.layer().text = "ABCD";
+		banner.layer().rotation = 90;
+		banner.changed();
+		banner.tiles(fonts);
+		var frame = new TextFrame(banner, 0, 0, Ink.SIZE, 320, 152);
+		check(frame.halfHeight > frame.halfWidth && frame.corner(frame.centerX - frame.halfHeight, frame.centerY + frame.halfWidth),
+				"Rotated rectangular text handles");
+		var square = new PixelCanvas(List.of(""), false, false);
+		square.layer().text = "WWWWWW";
+		square.tiles(fonts);
+		check(square.textBounds().height() > square.layer().size, "Automatic horizontal wrapping");
 		var diamond = new PixelCanvas(List.of(""), false, true);
 		diamond.line(0, 0, 32, 32, 2, false);
 		check(diamond.tiles(fonts)[0][0] == 0 && diamond.tiles(fonts)[0][32 * 64 + 32] == -1, "Diamond clipping");
@@ -168,9 +214,16 @@ public final class InkChecks {
 		var canvas = new PixelCanvas(List.of(""), true, false);
 		canvas.layer().font = 3;
 		canvas.layer().text = "😀福";
+		canvas.layer().autoWrap = false;
 		byte[] pixels = Ink.decode(canvas.save(fonts));
 		check(pixels[16 * 64] == -1 && pixels[47 * 64 + 31] == 0, "High priority bitmap after bad provider and cycle");
 		check(pixels[16 * 64 + 32] == -1 && pixels[47 * 64 + 63] == -1, "Lower priority unihex fallback");
+		canvas.layer().autoWrap = true;
+		canvas.changed();
+		pixels = Ink.decode(canvas.save(fonts));
+		check(canvas.textBounds().width() == 32 && canvas.textBounds().height() == 69
+				&& pixels[16] == -1 && pixels[31 * 64 + 16] == 0 && pixels[35 * 64 + 16] == -1,
+				"Wrap between complete bitmap and unihex code points");
 	}
 	private static PaperFonts pack(List<String> layers, Map<String, byte[]> files) {
 		var loader = InkChecks.class.getClassLoader();

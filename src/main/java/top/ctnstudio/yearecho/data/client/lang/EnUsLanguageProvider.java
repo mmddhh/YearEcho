@@ -277,6 +277,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.help", "Draw LMB · Erase RMB · Pan MMB · Zoom wheel · Ctrl+Z/Y");
 		add("screen.yearecho.paper.paint", "Draw");
 		add("screen.yearecho.paper.text", "Text");
+		add("screen.yearecho.paper.horizontal", "Horiz");
+		add("screen.yearecho.paper.vertical", "Vert");
+		add("screen.yearecho.paper.auto_wrap", "Wrap");
 		add("screen.yearecho.paper.text_help", "Enter: newline · Drag: move · Drag corners: rotate · Wheel: size");
 		add("screen.yearecho.paper.input", "Enter text");
 		add("screen.yearecho.paper.local_font", "Choose local font...");
