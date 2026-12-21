@@ -13,6 +13,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4x3f;
 import org.joml.Vector3f;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
@@ -47,8 +48,8 @@ public final class HeldEffects {
 			return;
 		}
 		if (stack.getItem() instanceof LighterItem) {
-			arm.xRot = -1.05F;
-			arm.yRot = (left ? -1 : 1) * 0.14F;
+			arm.xRot = -0.95F;
+			arm.yRot = (left ? -1 : 1) * 0.12F;
 			arm.zRot = 0;
 			return;
 		}
@@ -86,8 +87,12 @@ public final class HeldEffects {
 			return true;
 		}
 		if (stack.getItem() instanceof LighterItem) {
-			poses.translate(0, 0.28, 0.0625);
-			LighterModel.alignGrip(poses, arm == HumanoidArm.LEFT ? -1 : 1);
+			int side = arm == HumanoidArm.LEFT ? -1 : 1;
+			poses.translate(0, 0.12, -0.03);
+			poses.mulPose(Axis.XP.rotationDegrees(55.0F));
+			poses.mulPose(Axis.YP.rotationDegrees(side * -12.0F));
+			poses.scale(0.48F, 0.48F, 0.48F);
+			LighterModel.alignGrip(poses, side);
 			emit(player, arm, LighterModel.render(poses, buffers, light, 122.5F), Effect.LIGHTER);
 			return true;
 		}
@@ -205,6 +210,7 @@ public final class HeldEffects {
 			LAST_EMISSION.computeIfAbsent(player, ignored -> new long[]{-1, -1})[arm.ordinal()] = now;
 			ParticleEmitter emitter = LIGHTERS.computeIfAbsent(new Hand(player, arm), hand -> {
 				var flame = new ParticleEmitter(player.level(), position, ModParticleEffects.LIGHTER_FLAME);
+				flame.setLocalSpace(new Matrix4x3f().scaling(0.15F), false);
 				MolangParticleEngine.INSTANCE.addEmitter(flame);
 				return flame;
 			});
