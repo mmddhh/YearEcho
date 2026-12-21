@@ -3,6 +3,7 @@ package top.ctnstudio.yearecho.gametest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -161,6 +162,9 @@ public final class FestivalInteractionChecks {
 	}
 
 	private static void checkIgniter(GameTestHelper helper, Player player, BlockPos pos, ItemStack stack) {
+		if (stack.is(YearEchoItems.LIGHTER.get())) {
+			helper.assertTrue(stack.is(ItemTags.CREEPER_IGNITERS), "Lighter missing from creeper igniters");
+		}
 		var level = helper.getLevel();
 		player.setItemInHand(MAIN, stack);
 		level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());

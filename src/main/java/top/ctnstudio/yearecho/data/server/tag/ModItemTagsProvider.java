@@ -3,6 +3,7 @@ package top.ctnstudio.yearecho.data.server.tag;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -55,6 +56,7 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 		tag(YearEchoItemTags.WRITABLE_PAPERS).add(items(ModBlockTagsProvider.writablePapers()));
 		tag(YearEchoItemTags.PAPER_DECORATIONS).addTag(YearEchoItemTags.WRITABLE_PAPERS)
 				.add(YearEchoItems.FU.get(), YearEchoItems.PAPER_CUT.get());
+		tag(ItemTags.CREEPER_IGNITERS).add(YearEchoItems.LIGHTER.get());
 		tag(YearEchoItemTags.IGNITERS).add(Items.TORCH, Items.SOUL_TORCH, Items.FIRE_CHARGE, YearEchoItems.LIGHTER.get())
 				.addTag(Tags.Items.TOOLS_IGNITER);
 	}
