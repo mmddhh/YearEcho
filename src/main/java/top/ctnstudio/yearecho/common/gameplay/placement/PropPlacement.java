@@ -2,7 +2,6 @@ package top.ctnstudio.yearecho.common.gameplay.placement;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -101,15 +100,26 @@ public final class PropPlacement {
 		}
 		var activeFuse = FuseStackUtil.explosiveFuse(stack);
 		if (stack.has(YearEchoDataComponents.FUSE.get())) {
-			if (prop instanceof FireworkTubeEntity firework) firework.ignite(player.getUUID());
-			if (prop instanceof TwoStageFirecrackerEntity cracker) cracker.ignite(player.getUUID());
-			if (prop instanceof LargeFireworkTubeEntity rideable) rideable.ignite(player.getUUID());
-			if (prop instanceof FirecrackerChainEntity simple) simple.ignite(server, player.getUUID());
+			if (prop instanceof FireworkTubeEntity firework) {
+				firework.ignite(player.getUUID());
+			}
+			if (prop instanceof TwoStageFirecrackerEntity cracker) {
+				cracker.ignite(player.getUUID());
+			}
+			if (prop instanceof LargeFireworkTubeEntity rideable) {
+				rideable.ignite(player.getUUID());
+			}
+			if (prop instanceof FirecrackerChainEntity chain && activeFuse != null) {
+				chain.resume(server, activeFuse);
+			}
 		}
+		// 实体加入世界且未被事件移除后，才能扣除物品并移交点火记录。
 		if (!server.addFreshEntity(prop) || prop.isRemoved()) {
 			return InteractionResult.FAIL;
 		}
-		if (player.getAbilities().instabuild && stack.is(YearEchoItems.IRON_BASIN.get())) GrainTool.identify(stack, 0);
+		if (player.getAbilities().instabuild && loadedBasin(stack)) {
+			GrainTool.identify(stack, 0);
+		}
 		if (!player.getAbilities().instabuild || stack.has(YearEchoDataComponents.FUSE.get())) {
 			stack.shrink(1);
 		}
@@ -176,8 +186,10 @@ public final class PropPlacement {
 		Level level = player.level();
 		boolean slime = player.getOffhandItem().is(Tags.Items.SLIME_BALLS);
 		if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK && !player.isShiftKeyDown()
-				&& stack.is(YearEchoItemTags.FIRECRACKERS) && level.getBlockState(block.getBlockPos()).is(Blocks.DECORATED_POT)) return null;
-		if ((stack.getItem() instanceof FirecrackerItem || stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()))
+				&& stack.is(YearEchoItemTags.FIRECRACKERS) && level.getBlockState(block.getBlockPos()).is(Blocks.DECORATED_POT)) {
+			return null;
+		}
+		if ((FirecrackerItem.canLight(stack) || stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()))
 				&& !player.isShiftKeyDown() && !slime
 				&& (stack.has(YearEchoDataComponents.FUSE.get()) || FuseIgnitionUtil.canIgnite(stack, player.getOffhandItem()))) {
 			return null;
@@ -201,7 +213,12 @@ public final class PropPlacement {
 		if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult block) {
 			BlockPos pos = block.getBlockPos();
 			var state = level.getBlockState(pos);
-			if (stack.is(YearEchoItems.IRON_BASIN.get()) && state.is(YearEchoBlocks.TRASH_BIN.get())) return null;
+			if (!player.isShiftKeyDown() && state.is(YearEchoBlocks.PORCELAIN_PLATE.get())) {
+				return null;
+			}
+			if (stack.is(YearEchoItems.IRON_BASIN.get()) && state.is(YearEchoBlocks.TRASH_BIN.get())) {
+				return null;
+			}
 			if (stack.is(Items.BUCKET) && (state.getBlock() instanceof AbstractCauldronBlock || state.is(Blocks.POWDER_SNOW))) {
 				return null;
 			}
@@ -447,9 +464,7 @@ public final class PropPlacement {
 	public static boolean isPlaceable(ItemStack stack) {
 		return isBasin(stack)
 				|| stack.is(Items.FIREWORK_ROCKET)
-				|| stack.is(YearEchoItems.FIRECRACKER_LARGE.get())
-				|| stack.getItem() instanceof FirecrackerItem
-				|| stack.is(YearEchoItems.FIRECRACKER_CHAIN.get())
+				|| FirecrackerItem.canLight(stack)
 				|| stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get())
 				|| stack.is(YearEchoItems.FIREWORK_TUBE_NORMAL.get())
 				|| stack.is(YearEchoItems.FIRECRACKER_TWO_STAGE.get())
@@ -473,10 +488,8 @@ public final class PropPlacement {
 			}
 			return basin;
 		}
-		boolean large = stack.is(YearEchoItems.FIRECRACKER_LARGE.get());
-		if (large || stack.getItem() instanceof FirecrackerItem) {
-			var type = large ? YearEchoEntityTypes.FIRECRACKER_LARGE : YearEchoEntityTypes.FIRECRACKER_NORMAL;
-			ThrownFirecracker cracker = new ThrownFirecracker(type.get(), level);
+		if (FirecrackerItem.isThrowable(stack)) {
+			ThrownFirecracker cracker = new ThrownFirecracker(FirecrackerItem.projectileType(stack), level);
 			cracker.setOwner(player);
 			cracker.setItem(stack.copyWithCount(1));
 			return cracker;

@@ -1,13 +1,5 @@
 package top.ctnstudio.yearecho.common.entity.projectile.firecracker;
 
-import top.ctnstudio.yearecho.common.decoration.IncenseItem;
-import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
-import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
-import top.ctnstudio.yearecho.registry.YearEchoSounds;
-import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
-import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -26,8 +18,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -35,18 +27,24 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
-import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
+import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
+import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.entity.PropInteractionUtil;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerTrajectoryUtil;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
@@ -84,7 +82,8 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	public void setItem(ItemStack stack) {
 		var fuse = stack.get(YearEchoDataComponents.FUSE.get());
 		if (fuse != null && !isLit() && isAddedToLevel() && level() instanceof ServerLevel server
-				&& stack.is(YearEchoItems.FIRECRACKER_NORMAL.get()) && fuse.remaining(FuseState.now(server)) == fuse.duration()) {
+				&& stack.is(YearEchoItems.FIRECRACKER_NORMAL.get()) && fuse.duration() > 1
+				&& fuse.remaining(FuseState.now(server)) == fuse.duration()) {
 			FirecrackerExplosion.sendEffect(server, getBoundingBox().getCenter(), Style.PRIME);
 		}
 		entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? new ItemStack(YearEchoItems.FIRECRACKER_NORMAL.get()) : stack.copyWithCount(1));
@@ -147,7 +146,9 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
 	private void updateLaunchContact() {
 		int id = entityData.get(LAUNCHER);
-		if (id != -1 && !overlapsLauncher(level().getEntity(id))) entityData.set(LAUNCHER, -1);
+		if (id != -1 && !overlapsLauncher(level().getEntity(id))) {
+			entityData.set(LAUNCHER, -1);
+		}
 	}
 
 	public void shootFromRotation(Entity shooter, float xRot, float yRot, float roll, float velocity, float inaccuracy) {
@@ -178,9 +179,13 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	protected boolean onGroundContact(AABB bounds) {
-		if (!isAirborne() || !(level() instanceof ServerLevel server)) return false;
+		if (!isAirborne() || !(level() instanceof ServerLevel server)) {
+			return false;
+		}
 		var foot = new Vec3(bounds.getCenter().x, bounds.minY, bounds.getCenter().z);
-		if (!PotTransfer.atMouth(server, foot, getItem(), getOwner())) return false;
+		if (!PotTransfer.atMouth(server, foot, getItem(), getOwner())) {
+			return false;
+		}
 		discard();
 		return true;
 	}
@@ -207,13 +212,17 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public void tick() {
-		if (!level().isClientSide()) updateLaunchContact();
+		if (!level().isClientSide()) {
+			updateLaunchContact();
+		}
 		super.tick();
 	}
 
 	@Override
 	protected void afterPhysicsTick() {
-		if (!level().isClientSide()) updateLaunchContact();
+		if (!level().isClientSide()) {
+			updateLaunchContact();
+		}
 		if (!isRemoved() && level() instanceof ServerLevel server) {
 			if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
 				FuseState fuse = getItem().get(YearEchoDataComponents.FUSE.get());
@@ -258,7 +267,6 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				|| !fuse.isDue(FuseState.now(server))) {
 			return;
 		}
-
 		Vec3 position = position();
 		discard();
 		burst(server, position, fuse.owner());
@@ -284,14 +292,15 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
 		}
-
 		if (!isLit() && FuseIgnitionUtil.isIgniter(held)) {
 			if (level() instanceof ServerLevel server) {
 				ItemStack lit = getItem().copyWithCount(1);
 				lit.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), fuseDuration()));
 				setItem(lit);
 				ownerUuid = player.getUUID();
-				if (IncenseItem.isLit(held)) IncenseItem.litCracker(player);
+				if (IncenseItem.isLit(held)) {
+					IncenseItem.litCracker(player);
+				}
 				FuseIgnitionUtil.consumeIgniter(player, hand, held);
 				YearEchoSounds.ignite(server, this);
 				PyroProgress.lit(server, ownerUuid);
@@ -299,7 +308,6 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
 		}
-
 		if (!isLit() && PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
 			return InteractionResult.PASS;
 		}
@@ -324,11 +332,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		}
 		if (!isAirborne()) {
 			ItemStack item = getItem().copyWithCount(1);
-			FirecrackerBlock block = item.getItem() instanceof FirecrackerItem firecrackerItem
-					&& firecrackerItem.getBlock() instanceof FirecrackerBlock firecrackerBlock
-					? firecrackerBlock : YearEchoBlocks.FIRECRACKER_NORMAL.get();
 			PropInteractionUtil.breakByPlayer(this, player, item,
-					block.defaultBlockState().setValue(FirecrackerBlock.LIT, isLit()),
 					SoundEvents.BAMBOO_BREAK, 0.6F, 1.1F);
 		}
 		return true;

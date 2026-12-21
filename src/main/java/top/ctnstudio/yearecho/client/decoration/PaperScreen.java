@@ -1,7 +1,5 @@
 package top.ctnstudio.yearecho.client.decoration;
 
-import top.ctnstudio.yearecho.client.gui.FestivalWidgets.Tile;
-import top.ctnstudio.yearecho.client.gui.FestivalWidgets;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -15,6 +13,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import top.ctnstudio.yearecho.client.gui.FestivalWidgets.Tile;
+import top.ctnstudio.yearecho.client.gui.FestivalWidgets;
 import top.ctnstudio.yearecho.common.decoration.Ink;
 import top.ctnstudio.yearecho.common.decoration.PaperBlock;
 import top.ctnstudio.yearecho.common.decoration.PaperPayload;
@@ -28,14 +28,14 @@ import java.util.concurrent.CompletableFuture;
 
 public final class PaperScreen extends Screen {
 	private static final String KEY = "screen.yearecho.paper.";
-	private final BlockPos pos;
-	private final PaperRun run;
-	private final boolean horizontal;
-	private final ResourceLocation[] paper;
 	private static final int TOP = 54;
 	private static final int FOOT = 34;
 	private static final int MAX_TEXT = 256;
 	private static final int MAX_LINES = 24;
+	private final BlockPos pos;
+	private final PaperRun run;
+	private final boolean horizontal;
+	private final ResourceLocation[] paper;
 	private final PixelCanvas canvas;
 	private final PaperFonts fonts = new PaperFonts(Minecraft.getInstance().getResourceManager());
 	private final InkTextures.Preview[] previews;
@@ -68,6 +68,10 @@ public final class PaperScreen extends Screen {
 		}
 	}
 
+	private static void blit(GuiGraphics graphics, ResourceLocation image, int left, int top, int width, int height) {
+		graphics.blit(image, left, top, 0.0F, 0.0F, width, height, width, height);
+	}
+
 	@Override
 	protected void init() {
 		finishGesture();
@@ -98,11 +102,15 @@ public final class PaperScreen extends Screen {
 			int startY = (int) Math.round(top + row * scale);
 			int tileWidth = (int) Math.round(left + (column + 1) * scale) - startX;
 			int tileHeight = (int) Math.round(top + (row + 1) * scale) - startY;
-			if (startX + tileWidth < 0 || startX >= width || startY + tileHeight < TOP || startY >= height - FOOT) continue;
+			if (startX + tileWidth < 0 || startX >= width || startY + tileHeight < TOP || startY >= height - FOOT) {
+				continue;
+			}
 			blit(graphics, paper[index], startX, startY, tileWidth, tileHeight);
 			blit(graphics, previews[index].update(pixels[index]), startX, startY, tileWidth, tileHeight);
 		}
-		if (typing && !canvas.layer().text.isEmpty()) drawFrame(graphics, mouseX, mouseY);
+		if (typing && !canvas.layer().text.isEmpty()) {
+			drawFrame(graphics, mouseX, mouseY);
+		}
 		RenderSystem.disableBlend();
 		graphics.disableScissor();
 		FestivalWidgets.draw(graphics, Tile.PANEL, 0, 0, width, TOP);
@@ -173,7 +181,9 @@ public final class PaperScreen extends Screen {
 			String visible = font.plainSubstrByWidth(before + input.substring(caret), end - start - 8);
 			graphics.drawString(font, visible, start + 4, 37, -1);
 		}
-		if (!choosing) graphics.fill(cursor, 35, cursor + 1, 47, 0xFFE6E6E6);
+		if (!choosing) {
+			graphics.fill(cursor, 35, cursor + 1, 47, 0xFFE6E6E6);
+		}
 	}
 
 	private void placeCaret(double mouseX) {
@@ -211,7 +221,9 @@ public final class PaperScreen extends Screen {
 	}
 
 	private void chooseLocalFont() {
-		if (pickingFile) return;
+		if (pickingFile) {
+			return;
+		}
 		pickingFile = true;
 		String title = Component.translatable(KEY + "local_font").getString();
 		Minecraft client = Minecraft.getInstance();
@@ -223,15 +235,22 @@ public final class PaperScreen extends Screen {
 			}
 		}).whenCompleteAsync((file, error) -> {
 			pickingFile = false;
-			if (client.screen != this) return;
-			if (error != null) notice = "invalid_font";
-			else if (file != null) onFilesDrop(List.of(file));
+			if (client.screen != this) {
+				return;
+			}
+			if (error != null) {
+				notice = "invalid_font";
+			} else if (file != null) {
+				onFilesDrop(List.of(file));
+			}
 		}, client);
 	}
 
 	@Override
 	public void onFilesDrop(List<Path> files) {
-		if (files.isEmpty()) return;
+		if (files.isEmpty()) {
+			return;
+		}
 		finishGesture();
 		fonts.discover();
 		int index = fonts.importFile(files.get(0));
@@ -253,12 +272,10 @@ public final class PaperScreen extends Screen {
 
 	@Override
 	public void removed() {
-		for (var preview : previews) preview.release();
+		for (var preview : previews) {
+			preview.release();
+		}
 		super.removed();
-	}
-
-	private static void blit(GuiGraphics graphics, ResourceLocation image, int left, int top, int width, int height) {
-		graphics.blit(image, left, top, 0.0F, 0.0F, width, height, width, height);
 	}
 
 	private int buttonLeft(int index) {
@@ -303,18 +320,25 @@ public final class PaperScreen extends Screen {
 		if (typing) {
 			canvas.layer().opacity = (int) Math.round(fraction * 100);
 			canvas.changed();
-		} else brushWidth = 1 + (int) Math.round(fraction * (Ink.MAX_WIDTH - 1));
+		} else {
+			brushWidth = 1 + (int) Math.round(fraction * (Ink.MAX_WIDTH - 1));
+		}
 	}
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		if (dragging != -1 || sliding) return false;
+		if (dragging != -1 || sliding) {
+			return false;
+		}
 		notice = null;
 		if (choosing) {
 			int row = (int) ((mouseY - TOP) / 16);
 			if (button == 0 && mouseX >= 58 && mouseX < width - 58 && mouseY >= TOP && row <= fontRows()) {
-				if (row == 0) chooseLocalFont();
-				else selectFont(fontScroll + row - 1);
+				if (row == 0) {
+					chooseLocalFont();
+				} else {
+					selectFont(fontScroll + row - 1);
+				}
 			}
 			choosing = false;
 			return true;
@@ -328,7 +352,9 @@ public final class PaperScreen extends Screen {
 		if (button == 0 && mouseY >= 30 && mouseY < TOP) {
 			if (mouseX >= 6 && mouseX < 54) {
 				typing = !typing;
-				if (typing) fonts.discover();
+				if (typing) {
+					fonts.discover();
+				}
 			} else if (typing && mouseX >= inputLeft() && mouseX < width - 176) {
 				placeCaret(mouseX);
 			} else if (typing && mouseX >= 58 && mouseX < inputLeft() - 4) {
@@ -336,24 +362,34 @@ public final class PaperScreen extends Screen {
 				fontScroll = Math.min(canvas.layer().font, fonts.count() - fontRows());
 			} else if (mouseX >= width - 101) {
 				sliding = true;
-				if (typing) canvas.begin();
+				if (typing) {
+					canvas.begin();
+				}
 				slide(mouseX);
 			}
 			return true;
 		}
-		if (button < 0 || button > 2 || mouseY < TOP || mouseY >= height - FOOT) return false;
-		if (typing && button == 1) return false;
+		if (button < 0 || button > 2 || mouseY < TOP || mouseY >= height - FOOT) {
+			return false;
+		}
+		if (typing && button == 1) {
+			return false;
+		}
 		if (typing && button == 0 && !canvas.layer().text.isEmpty()) {
 			TextFrame frame = frame();
 			rotating = frame.corner(mouseX, mouseY);
-			if (rotating) rotationOffset = canvas.layer().rotation - frame.angle(mouseX, mouseY);
+			if (rotating) {
+				rotationOffset = canvas.layer().rotation - frame.angle(mouseX, mouseY);
+			}
 		}
 		dragging = button;
 		lastX = mouseX;
 		lastY = mouseY;
 		if (button != 2) {
 			canvas.begin();
-			if (!typing) paint(mouseX, mouseY);
+			if (!typing) {
+				paint(mouseX, mouseY);
+			}
 		}
 		return true;
 	}
@@ -370,7 +406,9 @@ public final class PaperScreen extends Screen {
 			slide(mouseX);
 			return true;
 		}
-		if (dragging != button) return false;
+		if (dragging != button) {
+			return false;
+		}
 		if (button == 2) {
 			left += deltaX;
 			top += deltaY;
@@ -378,14 +416,18 @@ public final class PaperScreen extends Screen {
 			var layer = canvas.layer();
 			if (rotating) {
 				TextFrame frame = frame();
-				if (Math.hypot(mouseX - frame.centerX, mouseY - frame.centerY) < 3) return true;
+				if (Math.hypot(mouseX - frame.centerX, mouseY - frame.centerY) < 3) {
+					return true;
+				}
 				layer.rotation = (frame.angle(mouseX, mouseY) + rotationOffset) % 360;
 			} else {
 				layer.centerX += deltaX * Ink.SIZE / scale;
 				layer.centerY += deltaY * Ink.SIZE / scale;
 			}
 			canvas.changed();
-		} else paint(mouseX, mouseY);
+		} else {
+			paint(mouseX, mouseY);
+		}
 		lastX = mouseX;
 		lastY = mouseY;
 		return true;
@@ -393,7 +435,9 @@ public final class PaperScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
-		if (sliding ? button != 0 : dragging != button) return false;
+		if (sliding ? button != 0 : dragging != button) {
+			return false;
+		}
 		finishGesture();
 		return true;
 	}
@@ -407,7 +451,9 @@ public final class PaperScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		if (dragging != -1 || sliding) return false;
+		if (dragging != -1 || sliding) {
+			return false;
+		}
 		if (choosing) {
 			fontScroll = Math.max(0, Math.min(fonts.count() - fontRows(), fontScroll - (int) Math.signum(scrollY)));
 		} else if (typing) {
@@ -426,7 +472,9 @@ public final class PaperScreen extends Screen {
 	}
 
 	private boolean insert(String value) {
-		if (!typing || choosing || dragging != -1 || sliding) return false;
+		if (!typing || choosing || dragging != -1 || sliding) {
+			return false;
+		}
 		var layer = canvas.layer();
 		String updated = layer.text.substring(0, caret) + value + layer.text.substring(caret);
 		if (updated.length() > MAX_TEXT || updated.chars().filter(code -> code == 10).count() >= MAX_LINES) {
@@ -448,14 +496,18 @@ public final class PaperScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (dragging != -1 || sliding) return true;
+		if (dragging != -1 || sliding) {
+			return true;
+		}
 		if (choosing && keyCode == GLFW.GLFW_KEY_ESCAPE) {
 			choosing = false;
 			return true;
 		}
 		if (typing && !choosing) {
 			var layer = canvas.layer();
-			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) return insert("\n");
+			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+				return insert("\n");
+			}
 			if (keyCode == GLFW.GLFW_KEY_LEFT && caret > 0) {
 				caret = layer.text.offsetByCodePoints(caret, -1);
 				return true;

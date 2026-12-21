@@ -49,13 +49,11 @@ public final class PropPlacementPreview {
 		if (hit == null || minecraft.options.hideGui || !canPreview(minecraft, player)) {
 			return;
 		}
-
 		ItemStack stack = player.getMainHandItem();
 		if (!PropPlacement.canPlace(player, stack)) {
 			clear();
 			return;
 		}
-
 		PhysicsPropEntity preview = cachedPreview;
 		if (preview == null || cachedPlayer != player || preview.level() != player.level()
 				|| !ItemStack.isSameItemSameComponents(cachedStack, stack)) {
@@ -69,7 +67,6 @@ public final class PropPlacementPreview {
 		if (valid == null) {
 			return;
 		}
-
 		Vec3 offset = preview.position().subtract(event.getCamera().getPosition());
 		PoseStack poses = event.getPoseStack();
 		var buffers = minecraft.renderBuffers().bufferSource();
@@ -90,7 +87,6 @@ public final class PropPlacementPreview {
 			} finally {
 				poses.popPose();
 			}
-
 			double pivot = EntityContactBoxes.pivotY(preview);
 			poses.translate(0.0, pivot, 0.0);
 			poses.mulPose(EntityContactBoxes.rotation(preview, partialTick));
@@ -99,7 +95,6 @@ public final class PropPlacementPreview {
 		} finally {
 			poses.popPose();
 		}
-
 		if (!valid) {
 			renderInvalidMarker(event, hit, buffers.getBuffer(RenderType.lines()));
 		}

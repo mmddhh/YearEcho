@@ -1,9 +1,5 @@
 package top.ctnstudio.yearecho.common.entity.festival;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,6 +16,11 @@ import net.minecraft.world.level.block.entity.CampfireBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 final class NianField {
 	private static final int RADIUS = 8;
 	private static final int SNOW_TICKS = 200;
@@ -30,19 +31,32 @@ final class NianField {
 	private BlockPos center = BlockPos.ZERO;
 	private int snowTicks;
 
+	private static boolean matches(BlockState state, int layers) {
+		return layers == 9 ? state.is(Blocks.POWDER_SNOW)
+				: state.is(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == layers;
+	}
+
 	void cook(ServerLevel level, BlockPos origin, int remaining) {
 		if (remaining % 20 == 0 || kitchens.isEmpty() && remaining % 10 == 0) {
 			kitchens.clear();
 			for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-8, -4, -8), origin.offset(8, 4, 8))) {
-				if (!level.hasChunkAt(pos) || !level.getBlockState(pos).hasBlockEntity()) continue;
+				if (!level.hasChunkAt(pos) || !level.getBlockState(pos).hasBlockEntity()) {
+					continue;
+				}
 				var block = level.getBlockEntity(pos);
-				if (block instanceof AbstractFurnaceBlockEntity || block instanceof CampfireBlockEntity) kitchens.add(pos.immutable());
+				if (block instanceof AbstractFurnaceBlockEntity || block instanceof CampfireBlockEntity) {
+					kitchens.add(pos.immutable());
+				}
 			}
 		}
 		for (BlockPos pos : kitchens) {
-			if (!level.hasChunkAt(pos) || !pos.closerThan(origin, 10)) continue;
+			if (!level.hasChunkAt(pos) || !pos.closerThan(origin, 10)) {
+				continue;
+			}
 			BlockState state = level.getBlockState(pos);
-			if (!state.hasProperty(BlockStateProperties.LIT) || !state.getValue(BlockStateProperties.LIT)) continue;
+			if (!state.hasProperty(BlockStateProperties.LIT) || !state.getValue(BlockStateProperties.LIT)) {
+				continue;
+			}
 			var block = level.getBlockEntity(pos);
 			if (block instanceof AbstractFurnaceBlockEntity furnace) {
 				AbstractFurnaceBlockEntity.serverTick(level, pos, state, furnace);
@@ -58,13 +72,17 @@ final class NianField {
 	}
 
 	void snow(ServerLevel level, BlockPos origin) {
-		if (snowTicks > 0 || !placed.isEmpty()) return;
+		if (snowTicks > 0 || !placed.isEmpty()) {
+			return;
+		}
 		center = origin;
 		snowTicks = SNOW_TICKS;
 		columns.clear();
 		for (BlockPos column : BlockPos.betweenClosed(origin.offset(-RADIUS, 0, -RADIUS), origin.offset(RADIUS, 0, RADIUS))) {
-			if (!level.hasChunkAt(column)) continue;
-			// Prefer the floor under the fight, even if there is a roof overhead.
+			if (!level.hasChunkAt(column)) {
+				continue;
+			}
+			// 优先选择战斗位置下方的地面，避免把上方屋顶当成落点。
 			for (int y : SURFACE_HEIGHTS) {
 				BlockPos pos = column.above(y).immutable();
 				BlockState state = level.getBlockState(pos);
@@ -77,7 +95,9 @@ final class NianField {
 					columns.add(pos);
 					break;
 				}
-				if (state.isAir() || !state.isFaceSturdy(level, pos, Direction.UP)) continue;
+				if (state.isAir() || !state.isFaceSturdy(level, pos, Direction.UP)) {
+					continue;
+				}
 				if (level.getBlockState(pos.above()).isAir()) {
 					columns.add(pos.above());
 					break;
@@ -96,7 +116,9 @@ final class NianField {
 		}
 		for (int i = 0; i < 24 && !columns.isEmpty(); i++) {
 			BlockPos pos = columns.get(level.getRandom().nextInt(columns.size()));
-			if (!level.hasChunkAt(pos)) continue;
+			if (!level.hasChunkAt(pos)) {
+				continue;
+			}
 			BlockState state = level.getBlockState(pos);
 			if (state.is(Blocks.NETHER_WART)) {
 				int age = state.getValue(NetherWartBlock.AGE);
@@ -108,7 +130,9 @@ final class NianField {
 					crop.performBonemeal(level, level.getRandom(), pos, state);
 				}
 			} else if (placed.getOrDefault(pos, 0) >= 8) {
-				if (matches(state, placed.get(pos))) accumulate(level, pos.above());
+				if (matches(state, placed.get(pos))) {
+					accumulate(level, pos.above());
+				}
 			} else {
 				accumulate(level, pos);
 			}
@@ -118,17 +142,18 @@ final class NianField {
 	private void accumulate(ServerLevel level, BlockPos pos) {
 		int layers = placed.getOrDefault(pos, 0);
 		BlockState state = level.getBlockState(pos);
-		if (layers >= 8 || (layers == 0 ? !state.isAir() : !matches(state, layers))) return;
+		if (layers >= 8 || (layers == 0 ? !state.isAir() : !matches(state, layers))) {
+			return;
+		}
 		int next = layers + 1;
-		if (next == 8 && level.getRandom().nextInt(100) < 66) next = 9;
+		if (next == 8 && level.getRandom().nextInt(100) < 66) {
+			next = 9;
+		}
 		BlockState snow = next == 9 ? Blocks.POWDER_SNOW.defaultBlockState()
 				: Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, next);
-		if (snow.canSurvive(level, pos) && level.setBlockAndUpdate(pos, snow)) placed.put(pos, next);
-	}
-
-	private static boolean matches(BlockState state, int layers) {
-		return layers == 9 ? state.is(Blocks.POWDER_SNOW)
-				: state.is(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) == layers;
+		if (snow.canSurvive(level, pos) && level.setBlockAndUpdate(pos, snow)) {
+			placed.put(pos, next);
+		}
 	}
 
 	void finish(ServerLevel level) {
@@ -142,8 +167,12 @@ final class NianField {
 		while (iterator.hasNext() && budget > 0) {
 			var entry = iterator.next();
 			BlockPos pos = entry.getKey();
-			if (placed.containsKey(pos.above()) || !level.hasChunkAt(pos)) continue;
-			if (matches(level.getBlockState(pos), entry.getValue())) level.removeBlock(pos, false);
+			if (placed.containsKey(pos.above()) || !level.hasChunkAt(pos)) {
+				continue;
+			}
+			if (matches(level.getBlockState(pos), entry.getValue())) {
+				level.removeBlock(pos, false);
+			}
 			iterator.remove();
 			budget--;
 		}

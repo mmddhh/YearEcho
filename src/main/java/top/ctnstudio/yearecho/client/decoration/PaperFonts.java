@@ -7,6 +7,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+
 import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.Graphics2D;
@@ -38,45 +39,6 @@ final class PaperFonts {
 	private boolean discovered;
 	private int imported;
 
-	private interface Source {
-		Face load() throws IOException, FontFormatException;
-	}
-
-	private static final class Glyph {
-		final Font font;
-		final BufferedImage image;
-
-		Glyph(Font font, BufferedImage image) {
-			this.font = font;
-			this.image = image;
-		}
-	}
-
-	private static final class Face {
-		private static final Glyph DEFAULT = new Glyph(FALLBACK, null);
-		private final List<IntFunction<Glyph>> providers = new ArrayList<>();
-		private final Map<Integer, Glyph> resolved = new HashMap<>();
-		private int area, cells, definitions, attempts;
-		private int remainingFiles = MAX_FILE;
-		private int remainingHex = 12 * 1024 * 1024;
-
-		void add(Font font) {
-			var glyph = new Glyph(font, null);
-			providers.add(code -> font.canDisplay(code) ? glyph : null);
-		}
-
-		Glyph resolve(int code) {
-			if (resolved.size() >= 1024) resolved.clear();
-			return resolved.computeIfAbsent(code, key -> {
-				for (var provider : providers) {
-					Glyph glyph = provider.apply(key);
-					if (glyph != null) return glyph;
-				}
-				return DEFAULT;
-			});
-		}
-	}
-
 	PaperFonts(ResourceManager resources) {
 		this.resources = resources;
 		add("Dialog", Face::new);
@@ -88,6 +50,67 @@ final class PaperFonts {
 		Face face = new Face();
 		face.add(font);
 		return face;
+	}
+
+	private static boolean outlineFile(String name) {
+		String lower = name.toLowerCase(Locale.ROOT);
+		return lower.endsWith(".ttf") || lower.endsWith(".otf");
+	}
+
+	private static byte[] read(InputStream input, int limit) throws IOException {
+		try (input) {
+			byte[] data = input.readNBytes(limit + 1);
+			if (data.length > limit) {
+				throw new IOException("Font asset too large");
+			}
+			return data;
+		}
+	}
+
+	private static Font loadFont(InputStream input) throws IOException, FontFormatException {
+		return Font.createFont(Font.TRUETYPE_FONT, new ByteArrayInputStream(read(input, MAX_FILE)));
+	}
+
+	private static void bitmap(Face face, byte[] data, List<String> rows) throws IOException {
+		if (rows.isEmpty() || rows.get(0).isEmpty()) {
+			return;
+		}
+		try (var stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
+			var reader = ImageIO.getImageReadersByFormatName("png").next();
+			try {
+				reader.setInput(stream);
+				int width = reader.getWidth(0);
+				int height = reader.getHeight(0);
+				if ((long) width * height > 2097152 - face.area) {
+					return;
+				}
+				int columns = rows.get(0).codePointCount(0, rows.get(0).length());
+				int cellWidth = width / columns;
+				int cellHeight = height / rows.size();
+				if (cellWidth == 0 || cellHeight == 0 || cellWidth > 2048 || cellHeight > 2048) {
+					return;
+				}
+				face.area += width * height;
+				var sheet = reader.read(0);
+				Map<Integer, Glyph> glyphs = new HashMap<>();
+				face.providers.add(glyphs::get);
+				for (int row = 0; row < rows.size(); row++) {
+					int[] codes = rows.get(row).codePoints().limit(columns).toArray();
+					for (int column = 0; column < codes.length; column++) {
+						if (codes[column] == 0) {
+							continue;
+						}
+						if (face.cells++ >= 8192) {
+							return;
+						}
+						glyphs.putIfAbsent(codes[column], new Glyph(null, sheet.getSubimage(
+								column * cellWidth, row * cellHeight, cellWidth, cellHeight)));
+					}
+				}
+			} finally {
+				reader.dispose();
+			}
+		}
 	}
 
 	private void add(String name, Source source) {
@@ -103,13 +126,10 @@ final class PaperFonts {
 		return names.get(index);
 	}
 
-	private static boolean outlineFile(String name) {
-		String lower = name.toLowerCase(Locale.ROOT);
-		return lower.endsWith(".ttf") || lower.endsWith(".otf");
-	}
-
 	void discover() {
-		if (discovered || resources == null) return;
+		if (discovered || resources == null) {
+			return;
+		}
 		discovered = true;
 		var entries = resources.listResources("font", id -> outlineFile(id.getPath()) || id.getPath().endsWith(".json"));
 		entries.keySet().stream().sorted().limit(256).forEach(id -> {
@@ -119,7 +139,9 @@ final class PaperFonts {
 				add(id.getNamespace() + ":" + id.getPath().substring(5, id.getPath().length() - 5), () -> {
 					var face = new Face();
 					providers(face, id, new HashSet<>());
-					if (face.providers.isEmpty()) throw new IOException("No usable font provider");
+					if (face.providers.isEmpty()) {
+						throw new IOException("No usable font provider");
+					}
 					return face;
 				});
 			}
@@ -127,9 +149,13 @@ final class PaperFonts {
 	}
 
 	int importFile(Path file) {
-		if (imported >= 8 || file.getFileName() == null || !outlineFile(file.getFileName().toString()) || !Files.isRegularFile(file)) return -1;
+		if (imported >= 8 || file.getFileName() == null || !outlineFile(file.getFileName().toString()) || !Files.isRegularFile(file)) {
+			return -1;
+		}
 		try {
-			if (Files.size(file) > MAX_FILE) return -1;
+			if (Files.size(file) > MAX_FILE) {
+				return -1;
+			}
 			var font = loadFont(Files.newInputStream(file));
 			add(font.getFontName(), () -> outline(font));
 			imported++;
@@ -139,20 +165,10 @@ final class PaperFonts {
 		}
 	}
 
-	private static byte[] read(InputStream input, int limit) throws IOException {
-		try (input) {
-			byte[] data = input.readNBytes(limit + 1);
-			if (data.length > limit) throw new IOException("Font asset too large");
-			return data;
-		}
-	}
-
-	private static Font loadFont(InputStream input) throws IOException, FontFormatException {
-		return Font.createFont(Font.TRUETYPE_FONT, new ByteArrayInputStream(read(input, MAX_FILE)));
-	}
-
 	private void providers(Face face, ResourceLocation id, Set<ResourceLocation> seen) {
-		if (seen.size() >= 12 || !seen.add(id)) return;
+		if (seen.size() >= 12 || !seen.add(id)) {
+			return;
+		}
 		var stack = resources.getResourceStack(id);
 		for (int pack = stack.size() - 1; pack >= 0 && face.definitions++ < 16; pack--) {
 			JsonObject json;
@@ -162,9 +178,13 @@ final class PaperFonts {
 			} catch (IOException | RuntimeException invalid) {
 				continue;
 			}
-			if (!json.has("providers") || !json.get("providers").isJsonArray()) continue;
+			if (!json.has("providers") || !json.get("providers").isJsonArray()) {
+				continue;
+			}
 			for (var element : json.getAsJsonArray("providers")) {
-				if (face.attempts++ >= 96) return;
+				if (face.attempts++ >= 96) {
+					return;
+				}
 				try {
 					provider(face, element.getAsJsonObject(), seen);
 				} catch (IOException | FontFormatException | RuntimeException invalid) {
@@ -176,7 +196,9 @@ final class PaperFonts {
 
 	private void provider(Face face, JsonObject provider, Set<ResourceLocation> seen) throws IOException, FontFormatException {
 		var filter = provider.getAsJsonObject("filter");
-		if (filter != null && filter.has("jp") && filter.get("jp").getAsBoolean()) return;
+		if (filter != null && filter.has("jp") && filter.get("jp").getAsBoolean()) {
+			return;
+		}
 		String type = provider.get("type").getAsString().replace("minecraft:", "");
 		if (type.equals("reference")) {
 			var target = ResourceLocation.parse(provider.get("id").getAsString());
@@ -186,18 +208,26 @@ final class PaperFonts {
 			face.add(Font.createFont(Font.TRUETYPE_FONT, new ByteArrayInputStream(data)));
 		} else if (type.equals("bitmap") && face.area < 2097152 && face.cells < 8192) {
 			var rows = new ArrayList<String>();
-			for (var row : provider.getAsJsonArray("chars")) rows.add(row.getAsString());
+			for (var row : provider.getAsJsonArray("chars")) {
+				rows.add(row.getAsString());
+			}
 			bitmap(face, asset(face, provider.get("file").getAsString(), "textures/", 4194304), rows);
 		} else if (type.equals("unihex") && face.remainingHex > 0) {
 			byte[] data = asset(face, provider.get("hex_file").getAsString(), "font/", 4194304);
 			try (var zip = new ZipInputStream(new ByteArrayInputStream(data))) {
 				for (int index = 0; index < 32; index++) {
 					var entry = zip.getNextEntry();
-					if (entry == null) break;
+					if (entry == null) {
+						break;
+					}
 					byte[] content = zip.readNBytes(face.remainingHex + 1);
 					face.remainingHex -= content.length;
-					if (face.remainingHex < 0) return;
-					if (entry.getName().endsWith(".hex")) face.providers.add(new Unihex(content));
+					if (face.remainingHex < 0) {
+						return;
+					}
+					if (entry.getName().endsWith(".hex")) {
+						face.providers.add(new Unihex(content));
+					}
 				}
 			}
 		}
@@ -205,92 +235,19 @@ final class PaperFonts {
 
 	private byte[] asset(Face face, String name, String folder, int limit) throws IOException {
 		var file = ResourceLocation.parse(name);
-		if (!file.getPath().startsWith(folder)) file = file.withPath(folder + file.getPath());
+		if (!file.getPath().startsWith(folder)) {
+			file = file.withPath(folder + file.getPath());
+		}
 		byte[] data = read(resources.open(file), Math.min(limit, face.remainingFiles));
 		face.remainingFiles -= data.length;
 		return data;
 	}
 
-	private static final class Unihex implements IntFunction<Glyph> {
-		private final String data;
-		private final int[][] offsets = new int[0x1100][];
-
-		Unihex(byte[] bytes) {
-			data = new String(bytes, StandardCharsets.ISO_8859_1);
-			for (int start = 0; start < data.length();) {
-				int end = data.indexOf('\n', start);
-				if (end < 0) end = data.length();
-				int separator = start;
-				while (separator < end && separator - start <= 6 && data.charAt(separator) != ':') separator++;
-				if (separator < end && separator - start >= 4 && separator - start <= 6) {
-					int code = Integer.parseInt(data, start, separator, 16);
-					if (Character.isValidCodePoint(code)) {
-						int page = code >>> 8;
-						if (offsets[page] == null) offsets[page] = new int[256];
-						offsets[page][code & 255] = separator + 1;
-					}
-				}
-				start = end + 1;
-			}
-		}
-
-		@Override
-		public Glyph apply(int code) {
-			int[] page = offsets[code >>> 8];
-			if (page == null || page[code & 255] == 0) return null;
-			int start = page[code & 255];
-			int end = start;
-			while (end < data.length() && end - start <= 128 && Character.digit(data.charAt(end), 16) >= 0) end++;
-			int digits = end - start;
-			if (digits == 0 || digits > 128 || digits % 32 != 0) return null;
-			int width = digits / 4;
-			var image = new BufferedImage(width, 16, BufferedImage.TYPE_INT_ARGB);
-			for (int index = 0; index < digits; index++) {
-				int bits = Character.digit(data.charAt(start + index), 16);
-				for (int bit = 0; bit < 4; bit++) {
-					int pixel = index * 4 + bit;
-					if ((bits & (8 >> bit)) != 0) image.setRGB(pixel % width, pixel / width, 0xFF000000);
-				}
-			}
-			return new Glyph(null, image);
-		}
-	}
-
-	private static void bitmap(Face face, byte[] data, List<String> rows) throws IOException {
-		if (rows.isEmpty() || rows.get(0).isEmpty()) return;
-		try (var stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
-			var reader = ImageIO.getImageReadersByFormatName("png").next();
-			try {
-				reader.setInput(stream);
-				int width = reader.getWidth(0);
-				int height = reader.getHeight(0);
-				if ((long) width * height > 2097152 - face.area) return;
-				int columns = rows.get(0).codePointCount(0, rows.get(0).length());
-				int cellWidth = width / columns;
-				int cellHeight = height / rows.size();
-				if (cellWidth == 0 || cellHeight == 0 || cellWidth > 2048 || cellHeight > 2048) return;
-				face.area += width * height;
-				var sheet = reader.read(0);
-				Map<Integer, Glyph> glyphs = new HashMap<>();
-				face.providers.add(glyphs::get);
-				for (int row = 0; row < rows.size(); row++) {
-					int[] codes = rows.get(row).codePoints().limit(columns).toArray();
-					for (int column = 0; column < codes.length; column++) {
-						if (codes[column] == 0) continue;
-						if (face.cells++ >= 8192) return;
-						glyphs.putIfAbsent(codes[column], new Glyph(null, sheet.getSubimage(
-								column * cellWidth, row * cellHeight, cellWidth, cellHeight)));
-					}
-				}
-			} finally {
-				reader.dispose();
-			}
-		}
-	}
-
 	private Face face(int index) {
 		Face face = loaded.get(index);
-		if (face != null) return face;
+		if (face != null) {
+			return face;
+		}
 		try {
 			face = sources.get(index).load();
 		} catch (IOException | FontFormatException | RuntimeException invalid) {
@@ -298,7 +255,9 @@ final class PaperFonts {
 			sources.set(index, Face::new);
 			names.set(index, "! " + name(index) + " → Dialog");
 		}
-		if (loaded.size() >= 4) loaded.remove(loaded.keySet().iterator().next());
+		if (loaded.size() >= 4) {
+			loaded.remove(loaded.keySet().iterator().next());
+		}
 		loaded.put(index, face);
 		return face;
 	}
@@ -326,8 +285,9 @@ final class PaperFonts {
 			for (int offset = 0; offset < codes.length; offset++) {
 				int code = codes[offset];
 				var glyph = face.resolve(code);
-				if (glyph.image != null) graphics.drawImage(glyph.image, left, top, advances[offset], size, null);
-				else {
+				if (glyph.image != null) {
+					graphics.drawImage(glyph.image, left, top, advances[offset], size, null);
+				} else {
 					graphics.setFont(fonts.get(glyph.font));
 					var metrics = graphics.getFontMetrics();
 					graphics.drawString(Character.toString(code), left, top + (size + metrics.getAscent() - metrics.getDescent()) / 2);
@@ -337,5 +297,100 @@ final class PaperFonts {
 			top += spacing;
 		}
 		return extent;
+	}
+
+	private interface Source {
+		Face load() throws IOException, FontFormatException;
+	}
+
+	private record Glyph(Font font, BufferedImage image) {
+	}
+
+	private static final class Face {
+		private static final Glyph DEFAULT = new Glyph(FALLBACK, null);
+		private final List<IntFunction<Glyph>> providers = new ArrayList<>();
+		private final Map<Integer, Glyph> resolved = new HashMap<>();
+		private int area, cells, definitions, attempts;
+		private int remainingFiles = MAX_FILE;
+		private int remainingHex = 12 * 1024 * 1024;
+
+		void add(Font font) {
+			var glyph = new Glyph(font, null);
+			providers.add(code -> font.canDisplay(code) ? glyph : null);
+		}
+
+		Glyph resolve(int code) {
+			if (resolved.size() >= 1024) {
+				resolved.clear();
+			}
+			return resolved.computeIfAbsent(code, key -> {
+				for (var provider : providers) {
+					Glyph glyph = provider.apply(key);
+					if (glyph != null) {
+						return glyph;
+					}
+				}
+				return DEFAULT;
+			});
+		}
+	}
+
+	private static final class Unihex implements IntFunction<Glyph> {
+		private final String data;
+		private final int[][] offsets = new int[0x1100][];
+
+		Unihex(byte[] bytes) {
+			data = new String(bytes, StandardCharsets.ISO_8859_1);
+			for (int start = 0; start < data.length(); ) {
+				int end = data.indexOf('\n', start);
+				if (end < 0) {
+					end = data.length();
+				}
+				int separator = start;
+				while (separator < end && separator - start <= 6 && data.charAt(separator) != ':') {
+					separator++;
+				}
+				if (separator < end && separator - start >= 4 && separator - start <= 6) {
+					int code = Integer.parseInt(data, start, separator, 16);
+					if (Character.isValidCodePoint(code)) {
+						int page = code >>> 8;
+						if (offsets[page] == null) {
+							offsets[page] = new int[256];
+						}
+						offsets[page][code & 255] = separator + 1;
+					}
+				}
+				start = end + 1;
+			}
+		}
+
+		@Override
+		public Glyph apply(int code) {
+			int[] page = offsets[code >>> 8];
+			if (page == null || page[code & 255] == 0) {
+				return null;
+			}
+			int start = page[code & 255];
+			int end = start;
+			while (end < data.length() && end - start <= 128 && Character.digit(data.charAt(end), 16) >= 0) {
+				end++;
+			}
+			int digits = end - start;
+			if (digits == 0 || digits > 128 || digits % 32 != 0) {
+				return null;
+			}
+			int width = digits / 4;
+			var image = new BufferedImage(width, 16, BufferedImage.TYPE_INT_ARGB);
+			for (int index = 0; index < digits; index++) {
+				int bits = Character.digit(data.charAt(start + index), 16);
+				for (int bit = 0; bit < 4; bit++) {
+					int pixel = index * 4 + bit;
+					if ((bits & (8 >> bit)) != 0) {
+						image.setRGB(pixel % width, pixel / width, 0xFF000000);
+					}
+				}
+			}
+			return new Glyph(null, image);
+		}
 	}
 }

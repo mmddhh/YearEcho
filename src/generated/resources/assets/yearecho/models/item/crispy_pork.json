@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/crispy_pork"
+    "layer0": "yearecho:item/food/crispy_pork"
   }
 }

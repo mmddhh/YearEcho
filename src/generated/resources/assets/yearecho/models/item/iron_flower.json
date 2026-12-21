@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/iron_flower"
+    "layer0": "yearecho:item/firework/iron_flower"
   }
 }

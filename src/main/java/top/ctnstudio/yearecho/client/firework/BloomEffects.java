@@ -1,16 +1,12 @@
 package top.ctnstudio.yearecho.client.firework;
 
-import java.util.List;
-import top.ctnstudio.yearecho.api.firework.FireworkProgram;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.client.particle.SimpleAnimatedParticle;
-import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
-import top.ctnstudio.yearecho.common.firework.ShowItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.SimpleAnimatedParticle;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -19,10 +15,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.firework.BloomPattern;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
+import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
+import top.ctnstudio.yearecho.common.firework.ShowItems;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public final class BloomEffects {
@@ -64,7 +64,9 @@ public final class BloomEffects {
 			var movement = rocket.getDeltaMovement();
 			Minecraft.getInstance().level.createFireworks(rocket.getX(), rocket.getY(), rocket.getZ(), movement.x, movement.y, movement.z, extra);
 		}
-		if (ACTIVE.size() >= 32) ACTIVE.removeFirst();
+		if (ACTIVE.size() >= 32) {
+			ACTIVE.removeFirst();
+		}
 		ACTIVE.addLast(new BloomEffects(rocket, shot));
 		rocket.level().playLocalSound(rocket.getX(), rocket.getY(), rocket.getZ(), SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
 				SoundSource.AMBIENT, 3, 1, true);
@@ -73,21 +75,27 @@ public final class BloomEffects {
 	@SubscribeEvent
 	public static void tick(ClientTickEvent.Post event) {
 		Minecraft client = Minecraft.getInstance();
-		if (ACTIVE.isEmpty()) return;
+		if (ACTIVE.isEmpty()) {
+			return;
+		}
 		if (client.level == null) {
 			ACTIVE.clear();
 			return;
 		}
-		if (client.isPaused()) return;
+		if (client.isPaused()) {
+			return;
+		}
 		int budget = 960 / ACTIVE.size();
 		ACTIVE.removeIf(bloom -> bloom.world != client.level || bloom.draw(budget));
 	}
 
 	private boolean draw(int budget) {
-		double time = (double)++age / shot.duration();
+		double time = (double) ++age / shot.duration();
 		int stride = Math.max(1, (shot.density() + budget - 1) / budget);
 		for (int index = age % stride; index < shot.density(); index += stride) {
-			if (!BloomPattern.visible(shot, index, time)) continue;
+			if (!BloomPattern.visible(shot, index, time)) {
+				continue;
+			}
 			Vec3 point = BloomPattern.point(shot, index, time);
 			Vec3 pos = center.add(right.scale(point.x)).add(0, point.y, 0).add(forward.scale(point.z));
 			int color = BloomPattern.color(shot, index, time);
@@ -97,8 +105,10 @@ public final class BloomEffects {
 				star.setLifetime(shot.trail() ? 8 : 3);
 			}
 		}
-		if (age == shot.duration() && shot.flicker()) world.playLocalSound(center.x, center.y, center.z,
-				SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.AMBIENT, 2, 1, true);
+		if (age == shot.duration() && shot.flicker()) {
+			world.playLocalSound(center.x, center.y, center.z,
+					SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.AMBIENT, 2, 1, true);
+		}
 		return age >= shot.duration();
 	}
 }

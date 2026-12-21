@@ -101,7 +101,6 @@ public final class PropRopeSolver {
 				ropes.add(rope);
 			}
 		}
-
 		ArrayDeque<Rope> pending = new ArrayDeque<>();
 		for (Rope rope : ropes) {
 			if (rope.parent == null || rope.parent.connection == null) {
@@ -147,9 +146,11 @@ public final class PropRopeSolver {
 	}
 
 	private static ContactSet solveSubsteps(ServerLevel level, List<Body> dynamic,
-			Map<PhysicsPropEntity, Body> bodies, List<Rope> ropes, int substeps) {
+	                                        Map<PhysicsPropEntity, Body> bodies, List<Rope> ropes, int substeps) {
 		double dt = 1.0 / substeps;
-		for (Body body : dynamic) body.setDamping(dt);
+		for (Body body : dynamic) {
+			body.setDamping(dt);
+		}
 		ContactGrid grid = dynamic.size() > DIRECT_PAIR_LIMIT ? new ContactGrid(dynamic) : null;
 		ContactSet contacts = new ContactSet();
 		for (int substep = 0; substep < substeps; substep++) {
@@ -170,7 +171,9 @@ public final class PropRopeSolver {
 			for (int iteration = 0; iteration < positionIterations; iteration++) {
 				solveContacts(level, dynamic, bodies, grid, contacts);
 				if (iteration == 0) {
-					for (Body body : dynamic) body.travel = Vec3.ZERO;
+					for (Body body : dynamic) {
+						body.travel = Vec3.ZERO;
+					}
 				}
 				double error = 0.0;
 				int activeRopes = 0;
@@ -187,15 +190,19 @@ public final class PropRopeSolver {
 					break;
 				}
 			}
-			// Adjacent contact projections can pull on a joint already solved earlier in the pass.
-			// Relax the remaining tension in both directions before solving velocities.
+			// 相邻接触点的位置修正可能再次拉动本轮已处理的关节。
+			// 求解速度前，沿链条正反两个方向释放剩余张力。
 			for (int pass = 0; pass < ropes.size() * 2 && pass < 32; pass++) {
 				double residual = 0;
 				for (int index = 0; index < ropes.size(); index++) {
 					Rope rope = ropes.get((pass & 1) == 0 ? index : ropes.size() - 1 - index);
-					if (!rope.child.prop.isPhysicsSleeping()) residual = Math.max(residual, rope.project(progress, dt));
+					if (!rope.child.prop.isPhysicsSleeping()) {
+						residual = Math.max(residual, rope.project(progress, dt));
+					}
 				}
-				if (residual < 0.001) break;
+				if (residual < 0.001) {
+					break;
+				}
 			}
 			for (Body body : dynamic) {
 				if (body.prop.isPhysicsSleeping()) {
@@ -204,7 +211,9 @@ public final class PropRopeSolver {
 				body.velocity = body.velocity.multiply(body.damping);
 				body.spin = body.spin.scale(body.angularDamping);
 			}
-			for (Contact contact : contacts.ordered) contact.prepare();
+			for (Contact contact : contacts.ordered) {
+				contact.prepare();
+			}
 			int velocityIterations = Math.max(12, positionIterations);
 			for (int iteration = 0; iteration < velocityIterations; iteration++) {
 				for (int index = 0; index < ropes.size(); index++) {
@@ -263,7 +272,7 @@ public final class PropRopeSolver {
 			Vec3 parentArm = rope.parent == null ? Vec3.ZERO : rotate(rope.parent.rotation, rope.anchorPoint);
 			Vec3 childPoint = rope.child.center.add(rotate(rope.child.rotation, rope.childPoint));
 			Vec3 lift = rope.anchorPosition(parentArm, 1.0).subtract(childPoint);
-			child.ropeExcess = Math.max(0.0, lift.length() - ROPE_LENGTH);
+			child.ropeExcess = Math.max(0.0, lift.length() - rope.constraintLength);
 			Body parent = rope.parent;
 			boolean bearing = rope.multiplier > 0.0 && lift.y > EPSILON;
 			if (parent != null && parent.sleepCandidate) {
@@ -409,7 +418,6 @@ public final class PropRopeSolver {
 			}
 			return;
 		}
-
 		grid.refresh(index);
 		BitSet candidates = grid.candidates(index);
 		for (int otherIndex = candidates.nextSetBit(index + 1); otherIndex >= 0;
@@ -429,7 +437,9 @@ public final class PropRopeSolver {
 				|| !body.sweptBounds().intersects(other.sweptBounds())) {
 			return false;
 		}
-		if (body.prop.ignoresLaunchContact(other.prop) || other.prop.ignoresLaunchContact(body.prop)) return false;
+		if (body.prop.ignoresLaunchContact(other.prop) || other.prop.ignoresLaunchContact(body.prop)) {
+			return false;
+		}
 		return separate(body, other, null, other, other.parts(), contacts);
 	}
 
@@ -456,7 +466,7 @@ public final class PropRopeSolver {
 					continue;
 				}
 				Vec3 overlap = part.minimumTranslationVector(target);
-				// Sweep in the target frame. A fast pair can already be separating at the end of this step.
+				// 在目标的参考系中做扫掠检测。高速物体在这一步结束时可能已经相互远离。
 				if (relative.lengthSqr() > 1.0E-6 && (overlap == null || relative.dot(overlap) >= 0)) {
 					var hit = part.move(relative.scale(-1)).firstImpact(target, relative);
 					if (hit != null) {
@@ -503,14 +513,18 @@ public final class PropRopeSolver {
 			prop.wakePhysics();
 		}
 		if (normal.y > 0.99 && other == null && external == null && body.velocity.y < 0
-				&& body.prop.onGroundContact(body.bounds().move(correction))) return true;
+				&& body.prop.onGroundContact(body.bounds().move(correction))) {
+			return true;
+		}
 		Vec3 opposite = normal.scale(-1.0);
 		List<Vec3> patch = ContactManifold.points(ownPart, targetPart, normal);
 		int faces = contactFace(ownPart, normal) * 6 + contactFace(targetPart, opposite);
 		Vec3 centroid = Vec3.ZERO;
-		for (Vec3 point : patch) centroid = centroid.add(point);
+		for (Vec3 point : patch) {
+			centroid = centroid.add(point);
+		}
 		centroid = centroid.scale(1.0 / patch.size());
-		// Solve the resultant first. A centred, flat landing then has no artificial angular impulse.
+		// 先求合力，避免物体居中平落时产生额外的角冲量。
 		contacts.add(body, other, external, targetKey, ownPartIndex, targetPartIndex, faces,
 				centroid.subtract(body.center), other == null ? Vec3.ZERO : centroid.subtract(other.center), centroid, normal);
 		if (patch.size() > 1) {
@@ -599,13 +613,9 @@ public final class PropRopeSolver {
 		private final Map<PhysicsPropEntity, Double> sideContacts = new LinkedHashMap<>();
 		private final Vec3 pivot;
 		private final Vec3 localCenter;
-		private Vec3 damping;
-		private double angularDamping;
 		private final Vec3 acceleration;
 		private final Vec3 torque;
 		private final PhysicsMaterial material;
-		private @Nullable Entity supportEntity;
-		private Vec3 travel = Vec3.ZERO;
 		private final Vec3 initialCenter;
 		private final OrientedBox initialShell;
 		private final Quaternionf initialInverse;
@@ -613,6 +623,11 @@ public final class PropRopeSolver {
 		private final double inverseMass;
 		private final Vec3 inverseInertia;
 		private final Vec3 incomingVelocity;
+		private final List<OrientedBox> initialParts;
+		private Vec3 damping;
+		private double angularDamping;
+		private @Nullable Entity supportEntity;
+		private Vec3 travel = Vec3.ZERO;
 		private @Nullable Entity unsampledAnchor;
 		private Body sleepParent = this;
 		private int firstSupport = -1;
@@ -624,7 +639,6 @@ public final class PropRopeSolver {
 		private @Nullable Rope connection;
 		private List<Entity> neighbors = List.of();
 		private @Nullable AABB neighborhood;
-		private final List<OrientedBox> initialParts;
 		private Vec3 center;
 		private Vec3 velocity;
 		private Vec3 spin;
@@ -669,7 +683,7 @@ public final class PropRopeSolver {
 			boolean tethered = prop.usesRopeSolver();
 			double drag = Math.pow(tethered ? 0.95 : prop.getAirDrag(), dt);
 			damping = new Vec3(drag, tethered ? drag : 1.0, drag);
-			angularDamping = Math.pow(material.spinRetention, dt);
+			angularDamping = Math.pow(material.spinRetention(), dt);
 		}
 
 		private Body sleepRoot() {
@@ -689,7 +703,9 @@ public final class PropRopeSolver {
 			grounded = false;
 			supportEntity = null;
 			velocity = limit(velocity.add(acceleration.scale(dt)), MAX_SPEED);
-			if (torque != Vec3.ZERO) spin = spin.add(applyInverseInertia(torque).scale(dt));
+			if (torque != Vec3.ZERO) {
+				spin = spin.add(applyInverseInertia(torque).scale(dt));
+			}
 			spin = limit(spin, MAX_SPIN);
 			travel = velocity.scale(dt);
 			center = center.add(travel);
@@ -699,12 +715,16 @@ public final class PropRopeSolver {
 
 		private Vec3 resolvedVelocity() {
 			Vec3 result = limit(velocity, MAX_SPEED);
-			if (connection == null || connection.broken) return result;
-			// Constraint projections can cancel a full tick of motion at a loaded joint.
-			// Dissipate only the untravelled speed, never turn penetration correction into velocity.
+			if (connection == null || connection.broken) {
+				return result;
+			}
+			// 受力关节的约束修正可能抵消整整一刻的位移。
+			// 只消去未实际移动的那部分速度，避免把穿透修正量转成速度。
 			double speedSquared = result.lengthSqr();
-			if (speedSquared <= EPSILON * EPSILON) return Vec3.ZERO;
-			// Sideways projection and rebound cannot justify retaining velocity into a taut joint.
+			if (speedSquared <= EPSILON * EPSILON) {
+				return Vec3.ZERO;
+			}
+			// 即使发生侧向位置修正或反弹，也要消去继续拉伸绷紧关节的速度分量。
 			double travelled = center.subtract(initialCenter).dot(result);
 			double retained = Math.clamp(travelled / speedSquared, 0.0, 1.0);
 			return result.scale(0.25 + 0.75 * retained);
@@ -793,7 +813,9 @@ public final class PropRopeSolver {
 			}
 			Quaternionf delta = new Quaternionf(rotation).mul(initialInverse);
 			List<OrientedBox> transformed = new ArrayList<>(initialParts.size());
-			for (OrientedBox part : initialParts) transformed.add(transform(part, delta));
+			for (OrientedBox part : initialParts) {
+				transformed.add(transform(part, delta));
+			}
 			cachedParts = transformed;
 			return transformed;
 		}
@@ -835,6 +857,8 @@ public final class PropRopeSolver {
 		private final Vec3 anchorPoint;
 		private final Vec3 previousAnchorPoint;
 		private final double breakLength;
+		private final double constraintLength;
+		private final boolean rigid;
 		private double multiplier;
 		private boolean broken;
 
@@ -844,6 +868,8 @@ public final class PropRopeSolver {
 			this.childPoint = child.localPoint(child.prop.ropeChildPoint());
 			this.anchorPoint = parent == null ? anchorPoint : parent.localPoint(anchorPoint);
 			this.previousAnchorPoint = previousAnchorPoint == null ? anchorPoint : previousAnchorPoint;
+			constraintLength = child.prop.ropeConstraintLength();
+			rigid = child.prop.ropeIsRigid();
 			breakLength = Math.max(ROPE_LENGTH + EPSILON, child.prop.ropeBreakLength());
 		}
 
@@ -852,6 +878,9 @@ public final class PropRopeSolver {
 		}
 
 		private void testExternalImpulse(long tick) {
+			if (rigid) {
+				return;
+			}
 			Vec3 parentArm = parent == null ? Vec3.ZERO : rotate(parent.rotation, anchorPoint);
 			Vec3 delta = child.center.add(rotate(child.rotation, childPoint)).subtract(anchorPosition(parentArm, 0.0));
 			Vec3 displacement = externalPointDisplacement(child, childPoint, tick);
@@ -865,7 +894,7 @@ public final class PropRopeSolver {
 		}
 
 		private void testBreak(double progress) {
-			if (broken) {
+			if (broken || rigid) {
 				return;
 			}
 			Vec3 childArm = rotate(child.rotation, childPoint);
@@ -884,19 +913,19 @@ public final class PropRopeSolver {
 			Vec3 parentArm = parent == null ? Vec3.ZERO : rotate(parent.rotation, anchorPoint);
 			Vec3 delta = child.center.add(childArm).subtract(anchorPosition(parentArm, progress));
 			double distance = delta.length();
-			if (distance <= ROPE_LENGTH) {
+			if (distance <= constraintLength + EPSILON) {
 				return 0.0;
 			}
 			Vec3 normal = delta.scale(1.0 / distance);
 			double inverseMass = effectiveMass(child, childArm, parent, parentArm, normal);
-			double compliance = ROPE_COMPLIANCE / (dt * dt);
-			double pull = Math.max(0.0, (distance - ROPE_LENGTH - compliance * multiplier) / (inverseMass + compliance));
+			double compliance = rigid ? 0.0 : ROPE_COMPLIANCE / (dt * dt);
+			double pull = Math.max(0.0, (distance - constraintLength - compliance * multiplier) / (inverseMass + compliance));
 			multiplier += pull;
 			child.project(childArm, normal.scale(-pull));
 			if (parent != null) {
 				parent.project(parentArm, normal.scale(pull));
 			}
-			return Math.max(0.0, distance - ROPE_LENGTH);
+			return Math.max(0.0, distance - constraintLength);
 		}
 
 		private void detach() {
@@ -912,7 +941,7 @@ public final class PropRopeSolver {
 			Vec3 parentArm = parent == null ? Vec3.ZERO : rotate(parent.rotation, anchorPoint);
 			Vec3 delta = child.center.add(childArm).subtract(anchorPosition(parentArm, progress));
 			double distance = delta.length();
-			if (distance < EPSILON || (distance < ROPE_LENGTH - EPSILON && multiplier == 0.0)) {
+			if (distance < EPSILON || (distance < constraintLength - EPSILON && multiplier == 0.0)) {
 				return;
 			}
 			Vec3 axis = delta.scale(1.0 / distance);
@@ -1063,7 +1092,6 @@ public final class PropRopeSolver {
 					return;
 				}
 			}
-
 			Contact contact = new Contact(first, second, external, firstLocal, secondLocal, normal, head);
 			contact.update(firstLocal, secondLocal, targetPoint, normal);
 			if (head == null) {
@@ -1122,6 +1150,15 @@ public final class PropRopeSolver {
 		private Vec3 secondLocalArm;
 		private Vec3 targetPoint;
 		private Vec3 normal;
+		private Vec3 firstArm;
+		private Vec3 secondArm;
+		private Vec3 externalVelocity;
+		private double normalMass;
+		private double staticFriction;
+		private double dynamicFriction;
+		private double rebound;
+		private double load;
+		private Vec3 friction = Vec3.ZERO;
 
 		private Contact(Body first, @Nullable Body second, @Nullable Entity external,
 		                Vec3 firstLocal, Vec3 secondLocal, Vec3 normal, @Nullable Contact nextFeature) {
@@ -1141,16 +1178,6 @@ public final class PropRopeSolver {
 			this.normal = normal;
 		}
 
-		private Vec3 firstArm;
-		private Vec3 secondArm;
-		private Vec3 externalVelocity;
-		private double normalMass;
-		private double staticFriction;
-		private double dynamicFriction;
-		private double rebound;
-		private double load;
-		private Vec3 friction = Vec3.ZERO;
-
 		private void prepare() {
 			firstArm = rotate(first.rotation, firstLocalArm);
 			secondArm = second == null ? Vec3.ZERO : rotate(second.rotation, secondLocalArm);
@@ -1159,22 +1186,32 @@ public final class PropRopeSolver {
 				externalVelocity = prop.velocityAt(targetPoint);
 			}
 			normalMass = 1.0 / effectiveMass(first, firstArm, second, secondArm, normal);
-			// The joint already constrains the attachment point. Adjacent links must still pivot and slide.
+			// 关节已经约束连接点，相邻链节仍需能够转动和滑动。
 			boolean adjacent = second != null && (first.prop.isGluedTo(second.prop) || second.prop.isGluedTo(first.prop));
 			double scale = adjacent ? 0.12 : 1.0;
 			PhysicsMaterial surface = second == null ? PhysicsMaterial.DEFAULT : second.material;
-			staticFriction = scale * Math.sqrt(first.material.staticFriction * surface.staticFriction);
-			dynamicFriction = scale * Math.sqrt(first.material.dynamicFriction * surface.dynamicFriction);
+			staticFriction = scale * Math.sqrt(first.material.staticFriction() * surface.staticFriction());
+			dynamicFriction = scale * Math.sqrt(first.material.dynamicFriction() * surface.dynamicFriction());
 			double closing = -relativeVelocity().dot(normal);
-			if (closing <= EPSILON) return;
+			if (closing <= EPSILON) {
+				return;
+			}
 			PhysicsPropEntity other = second == null ? null : second.prop;
-			if (external instanceof PhysicsPropEntity prop) other = prop;
-			if (other != null && Math.abs(normal.y) <= 0.5) first.sideContacts.merge(other, closing, Math::max);
+			if (external instanceof PhysicsPropEntity prop) {
+				other = prop;
+			}
+			if (other != null && Math.abs(normal.y) <= 0.5) {
+				first.sideContacts.merge(other, closing, Math::max);
+			}
 			first.recordImpact(normal, closing);
-			if (second != null) second.recordImpact(normal.scale(-1), closing);
+			if (second != null) {
+				second.recordImpact(normal.scale(-1), closing);
+			}
 			if (!adjacent && closing > PhysicsPropEntity.SETTLE_SPEED_Y && (external == null || other != null)) {
 				double elasticity = first.prop.getBounceRestitution();
-				if (other != null) elasticity = Math.sqrt(elasticity * other.getBounceRestitution());
+				if (other != null) {
+					elasticity = Math.sqrt(elasticity * other.getBounceRestitution());
+				}
 				rebound = elasticity * closing;
 			}
 		}
@@ -1184,10 +1221,12 @@ public final class PropRopeSolver {
 		}
 
 		private void applyImpulse() {
-			// Project the accumulated impulse, so later iterations can undo excess impulse from a neighbour.
+			// 对累积冲量做投影，让后续迭代能撤回相邻接触点施加的过量冲量。
 			double previous = load;
 			load = Math.max(0, load + (rebound - relativeVelocity().dot(normal)) * normalMass);
-			if (load == 0 && previous == 0) return;
+			if (load == 0 && previous == 0) {
+				return;
+			}
 			applyPair(normal.scale(load - previous));
 			Vec3 relative = relativeVelocity();
 			Vec3 tangent = relative.subtract(normal.scale(relative.dot(normal)));
@@ -1206,9 +1245,13 @@ public final class PropRopeSolver {
 		}
 
 		private void applyPair(Vec3 impulse) {
-			if (impulse.lengthSqr() < 1.0E-24) return;
+			if (impulse.lengthSqr() < 1.0E-24) {
+				return;
+			}
 			first.impulse(firstArm, impulse);
-			if (second != null) second.impulse(secondArm, impulse.scale(-1.0));
+			if (second != null) {
+				second.impulse(secondArm, impulse.scale(-1.0));
+			}
 		}
 	}
 }

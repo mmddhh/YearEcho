@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.common.recipe;
 
-import net.neoforged.neoforge.common.Tags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -8,6 +7,7 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.registry.YearEchoRecipeSerializers;
@@ -18,22 +18,14 @@ public final class StickyFirecrackerRecipe extends CustomRecipe {
 		super(category);
 	}
 
-	@Override
-	public boolean matches(CraftingInput input, @NotNull Level level) {
-		return !target(input).isEmpty();
-	}
-
-	@Override
-	public @NotNull ItemStack assemble(CraftingInput input, HolderLookup.@NotNull Provider registries) {
-		return FirecrackerAdhesion.apply(target(input));
-	}
-
 	private static ItemStack target(CraftingInput input) {
 		ItemStack target = ItemStack.EMPTY;
 		boolean hasSlime = false;
 		for (int slot = 0; slot < input.size(); slot++) {
 			ItemStack stack = input.getItem(slot);
-			if (stack.isEmpty()) continue;
+			if (stack.isEmpty()) {
+				continue;
+			}
 			if (!hasSlime && stack.is(Tags.Items.SLIME_BALLS)) {
 				hasSlime = true;
 			} else if (target.isEmpty() && stack.is(YearEchoItemTags.STICKY_TARGETS) && !FirecrackerAdhesion.isSticky(stack)) {
@@ -43,6 +35,16 @@ public final class StickyFirecrackerRecipe extends CustomRecipe {
 			}
 		}
 		return hasSlime ? target : ItemStack.EMPTY;
+	}
+
+	@Override
+	public boolean matches(CraftingInput input, @NotNull Level level) {
+		return !target(input).isEmpty();
+	}
+
+	@Override
+	public @NotNull ItemStack assemble(CraftingInput input, HolderLookup.@NotNull Provider registries) {
+		return FirecrackerAdhesion.apply(target(input));
 	}
 
 	@Override

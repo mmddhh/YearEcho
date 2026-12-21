@@ -4,8 +4,8 @@ float worldCohesion(Group g,vec4 surface) {
     return mix(sand,snow,g.props.y)*(g.scene.y<0. ? .25 : 1.);
 }
 
-// World batches share a hash table of four-block tiles. All coordinates here are relative
-// to the camera's integer tile origin so large world coordinates retain sub-grain precision.
+// 各批世界颗粒共用以四格分区为单位的哈希表。坐标以相机所在分区的整数原点为基准，
+// 即使世界坐标很大，也能保留小于单粒尺寸的位置精度。
 vec3 anchor(Group g) {
     return (g.origin.xyz + vec3(data[0],data[1],data[2]))*16.;
 }
@@ -20,7 +20,7 @@ int tileAt(vec3 point) {
 }
 vec3 tileLight(int t,vec3 point) {
     vec3 local=clamp(point/16.-vec3(data[t],data[t+1],data[t+2])*4.,vec3(0),vec3(3.9999));
-    // Minecraft stores light per block. Neighbouring solid blocks have zero light inside.
+    // Minecraft 按方块存储光照，相邻实心方块内部的光照为零。
     ivec3 cell=ivec3(local);
     float value=data[t+8+cell.x+5*cell.y+25*cell.z];
     return vec3(mod(value,16.),floor(value/16.),0.);

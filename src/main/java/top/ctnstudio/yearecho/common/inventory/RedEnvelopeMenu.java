@@ -49,13 +49,17 @@ public final class RedEnvelopeMenu extends AbstractContainerMenu {
 	public void seal(ServerPlayer player, String wish) {
 		ItemStack contents = gift.getItem(0);
 		if (player.containerMenu != this || !stillValid(player) || !RedEnvelopeItem.accepts(contents)
-				|| wish.length() > MAX_WISH || wish.chars().anyMatch(c -> Character.isISOControl(c) || c == 167)) return;
+				|| wish.length() > MAX_WISH || wish.chars().anyMatch(c -> Character.isISOControl(c) || c == 167)) {
+			return;
+		}
 		ItemStack sealed = RedEnvelopeItem.seal(blank, contents, wish.strip());
 		gift.removeItemNoUpdate(0);
-		// Keep the gift in hand even when the inventory is full.
+		// 即使背包已满，也要让礼物留在手中。
 		player.setItemInHand(hand, sealed);
 		blank.shrink(1);
-		if (!blank.isEmpty()) player.getInventory().placeItemBackInInventory(blank);
+		if (!blank.isEmpty()) {
+			player.getInventory().placeItemBackInInventory(blank);
+		}
 		player.closeContainer();
 	}
 
@@ -63,15 +67,22 @@ public final class RedEnvelopeMenu extends AbstractContainerMenu {
 	public ItemStack quickMoveStack(Player player, int index) {
 		Slot source = getSlot(index);
 		ItemStack stack = source.getItem();
-		if (stack.isEmpty() || stack == blank) return ItemStack.EMPTY;
+		if (stack.isEmpty() || stack == blank) {
+			return ItemStack.EMPTY;
+		}
 		ItemStack before = stack.copy();
 		if (index == 0) {
-			if (!moveItemStackTo(stack, 1, slots.size(), true)) return ItemStack.EMPTY;
+			if (!moveItemStackTo(stack, 1, slots.size(), true)) {
+				return ItemStack.EMPTY;
+			}
 		} else if (!RedEnvelopeItem.accepts(stack) || !moveItemStackTo(stack, 0, 1, false)) {
 			return ItemStack.EMPTY;
 		}
-		if (stack.isEmpty()) source.set(ItemStack.EMPTY);
-		else source.setChanged();
+		if (stack.isEmpty()) {
+			source.set(ItemStack.EMPTY);
+		} else {
+			source.setChanged();
+		}
 		source.onTake(player, stack);
 		return before;
 	}
@@ -79,6 +90,8 @@ public final class RedEnvelopeMenu extends AbstractContainerMenu {
 	@Override
 	public void removed(Player player) {
 		super.removed(player);
-		if (player instanceof ServerPlayer) clearContainer(player, gift);
+		if (player instanceof ServerPlayer) {
+			clearContainer(player, gift);
+		}
 	}
 }

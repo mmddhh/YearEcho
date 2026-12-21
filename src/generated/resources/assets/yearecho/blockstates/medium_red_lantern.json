@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "yearecho:block/medium_red_lantern"
+      "model": "yearecho:block/decoration/medium_red_lantern"
     }
   }
 }

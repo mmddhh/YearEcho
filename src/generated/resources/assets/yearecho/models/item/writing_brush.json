@@ -1,6 +1,6 @@
 {
-  "parent": "yearecho:festival/brush_handheld",
+  "parent": "yearecho:item/tool/writing_brush_handheld",
   "textures": {
-    "layer0": "yearecho:item/writing_brush"
+    "layer0": "yearecho:item/tool/writing_brush"
   }
 }

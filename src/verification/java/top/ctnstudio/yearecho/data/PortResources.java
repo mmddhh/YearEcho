@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,7 +25,6 @@ public final class PortResources {
 	public static void main(String[] args) throws IOException {
 		new PortResources().generate(Path.of(args[0]), Path.of(args[1]), args.length == 3 && args[2].equals("--sync"));
 	}
-
 	private void generate(Path input, Path output, boolean sync) throws IOException {
 		try (var files = Files.walk(input)) {
 			for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
@@ -48,9 +48,8 @@ public final class PortResources {
 			removeStaleJson(output.resolve("26.1.2"));
 		}
 	}
-
 	private void removeStaleJson(Path version) throws IOException {
-		// Only prune generated JSON trees after both conversions have finished successfully.
+		// 两次转换都成功后，才清除生成目录中已失效的 JSON 文件。
 		for (String folder : new String[]{"assets", "data"}) {
 			Path tree = version.resolve(folder);
 			if (!Files.isDirectory(tree)) {
@@ -66,7 +65,6 @@ public final class PortResources {
 			}
 		}
 	}
-
 	private void writeForgeCommonTags(Path output) throws IOException {
 		for (String path : new String[]{"gunpowders", "slime_balls", "strings", "sands/colorless", "tools/igniter",
 				"rods/wooden", "dyes/red", "dusts/redstone", "ingots/iron", "nuggets/gold", "crops/wheat", "crops/beetroot"}) {
@@ -85,7 +83,6 @@ public final class PortResources {
 			write(output.resolve(path + ".json"), tag);
 		}
 	}
-
 	private void writeForge(Path output, String path, JsonObject data) throws IOException {
 		if (data.has("loader") && data.get("loader").getAsString().equals("neoforge:separate_transforms")) {
 			data.addProperty("loader", "forge:separate_transforms");
@@ -128,7 +125,6 @@ public final class PortResources {
 		}
 		tag.add("values", values);
 	}
-
 	private static void convertPredicates(JsonElement value) {
 		if (value.isJsonArray()) {
 			value.getAsJsonArray().forEach(PortResources::convertPredicates);
@@ -147,7 +143,6 @@ public final class PortResources {
 			object.entrySet().forEach(entry -> convertPredicates(entry.getValue()));
 		}
 	}
-
 	private static void convertBlockDrops(JsonObject loot) {
 		loot.remove("random_sequence");
 		if (!loot.has("functions")) {
@@ -192,18 +187,17 @@ public final class PortResources {
 			loot.add("functions", functions);
 		}
 	}
-
 	private void writeNeoForge(Path output, String path, JsonObject data) throws IOException {
 		if (data.has("loader") && data.get("loader").getAsString().equals("neoforge:separate_transforms")) {
 			data = data.getAsJsonObject("base");
 		}
 		if (path.equals("assets/minecraft/atlases/blocks.json")) {
-			// 26.1 uses a separate item atlas for the shared large firecracker texture.
+			// 26.1 中，共用的大鞭炮贴图使用单独的物品图集。
 			JsonArray items = new JsonArray();
 			var sources = data.getAsJsonArray("sources").iterator();
 			while (sources.hasNext()) {
 				var sprite = sources.next().getAsJsonObject();
-				if (sprite.has("resource") && sprite.get("resource").getAsString().equals(MOD_ID + ":geo/entity/firecracker/large")) {
+				if (sprite.has("resource") && sprite.get("resource").getAsString().equals(MOD_ID + ":entity/firecracker/large")) {
 					items.add(sprite);
 					sources.remove();
 				}
@@ -251,7 +245,6 @@ public final class PortResources {
 		}
 		write(output.resolve(path), data);
 	}
-
 	private static JsonElement ingredient(JsonElement value) {
 		if (value.isJsonArray()) {
 			JsonArray entries = new JsonArray();
@@ -273,7 +266,6 @@ public final class PortResources {
 
 		throw new IllegalArgumentException(entry.toString());
 	}
-
 	private static JsonObject displayModel(String item) {
 		JsonObject fallback = itemModel(item);
 		if (!item.equals("firework_sparkler") && !item.equals("firework_sparkler_lit")
@@ -283,7 +275,7 @@ public final class PortResources {
 		}
 
 		JsonObject icon = itemModel(item);
-		icon.addProperty("model", MOD_ID + ":festival/gui/" + item.replaceFirst("^(firework|firecracker)_", "$1/"));
+		icon.addProperty("model", MOD_ID + ":item/gui/" + ModGeoResources.path(item));
 		JsonObject gui = new JsonObject();
 		gui.addProperty("when", "gui");
 		gui.add("model", icon);
@@ -296,14 +288,12 @@ public final class PortResources {
 		select.add("fallback", fallback);
 		return select;
 	}
-
 	private static JsonObject itemModel(String item) {
 		JsonObject model = new JsonObject();
 		model.addProperty("type", "minecraft:model");
 		model.addProperty("model", MOD_ID + ":item/" + item);
 		return model;
 	}
-
 	private void write(Path path, JsonObject data) throws IOException {
 		Files.createDirectories(path.getParent());
 		Files.writeString(path, JSON.toJson(data) + "\n");

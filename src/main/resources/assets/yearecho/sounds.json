@@ -11,7 +11,7 @@
   },
   "sparkler": {
     "sounds": [
-      "yearecho:sparkler"
+      "yearecho:common/sizzle"
     ]
   }
 }

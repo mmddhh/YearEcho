@@ -2,43 +2,42 @@ package top.ctnstudio.yearecho.gametest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
-import top.ctnstudio.yearecho.common.gameplay.granular.RegionLedger;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import org.joml.Vector3f;
-import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import net.minecraft.world.entity.player.Player;
-import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.server.physics.GrainToolContacts;
 import net.minecraft.world.entity.projectile.Snowball;
-import net.minecraft.world.phys.Vec3;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3f;
+import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
+import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainCell;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.RegionLedger;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepArea;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
-import net.minecraft.world.item.context.UseOnContext;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
+import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.server.physics.GrainToolContacts;
 
 import java.util.List;
 
@@ -51,11 +50,11 @@ public final class GranularChecks {
 		PropPhysicsGameTests.inTickingArea(helper, origin, 5, 5, () -> {
 			var level = helper.getLevel();
 			BlockPos base = helper.absolutePos(origin);
-			for (BlockPos pos : BlockPos.betweenClosed(base.offset(-3,-1,-3), base.offset(3,-1,3))) {
+			for (BlockPos pos : BlockPos.betweenClosed(base.offset(-3, -1, -3), base.offset(3, -1, 3))) {
 				level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 			}
-			// The first of three interpolated poses used to exceed the unit-axis tolerance
-			// even in an empty area. Exercise the held pan independently of the paired stroke.
+			// 三个插值姿态中的第一个曾在空地上也超出单位轴的容差。
+			// 这里单独验证手持簸箕，排除配合扫把使用时的影响。
 			var carrier = helper.makeMockPlayer(GameType.SURVIVAL);
 			carrier.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(YearEchoItems.DUSTPAN.get()));
 			carrier.moveTo(base.getBottomCenter(), 207.4f, 0);
@@ -66,7 +65,7 @@ public final class GranularChecks {
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(YearEchoItems.BROOM.get()));
 			player.moveTo(base.getBottomCenter(), 0, 60);
 			Vec3 aim = player.pick(player.blockInteractionRange(), 1, false).getLocation();
-			var path = new SweepPath(aim, new Vec3(0,0,1), 1.5, false, false);
+			var path = new SweepPath(aim, new Vec3(0, 0, 1), 1.5, false, false);
 			player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
 			Vec3 direction = path.tangent(.05);
 			checkHit(helper, player, path.point(.05).add(direction.scale(.16)), direction, "brush");
@@ -103,13 +102,21 @@ public final class GranularChecks {
 		var wall = BlockPos.betweenClosed(base.offset(-1, 0, 1), base.offset(0, 1, 1));
 		try {
 			helper.assertTrue(level.addFreshEntity(target), "Brush obstruction fixture spawn");
-			// The brush starts on open ground. A wall can appear before the bristles reach the target.
-			if (blocked) for (BlockPos pos : wall) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			// 扫把从空地起扫，刷毛到达目标前路径上可能出现一面墙。
+			if (blocked) {
+				for (BlockPos pos : wall) {
+					level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+				}
+			}
 			GrainToolContacts.tick(level, player);
 			helper.assertTrue(target.getDeltaMovement().equals(Vec3.ZERO) == blocked, "Brush obstruction=" + blocked);
 		} finally {
 			target.discard();
-			if (blocked) for (BlockPos pos : wall) level.removeBlock(pos, false);
+			if (blocked) {
+				for (BlockPos pos : wall) {
+					level.removeBlock(pos, false);
+				}
+			}
 		}
 	}
 
@@ -123,11 +130,11 @@ public final class GranularChecks {
 		var graze = new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), level);
 		light.setPos(front.add(direction.scale(light.getBbWidth() / 2)));
 		heavy.setPos(front.add(direction.scale(.3125)));
-		fixed.mount(BlockPos.containing(front), new Vec3(0,1,0));
+		fixed.mount(BlockPos.containing(front), new Vec3(0, 1, 0));
 		fixed.setPos(heavy.position());
 		item.setPos(front.add(direction.scale(.15625)));
-		miss.setPos(light.position().add(0,.5,0));
-		// Overlap only the top .001 block of the moving shell or brush.
+		miss.setPos(light.position().add(0, .5, 0));
+		// 只与移动的容器外壳或刷毛顶部重叠 0.001 格。
 		graze.setPos(light.position().add(0, tool.equals("brush") ? .294 : .224, 0));
 		var bodies = List.of(light, heavy, fixed, item, miss, graze);
 		try {
@@ -152,7 +159,9 @@ public final class GranularChecks {
 			GrainToolContacts.tick(level, player);
 			helper.assertTrue(light.getDeltaMovement().dot(direction) == fast, tool + " applied twice");
 		} finally {
-			for (var body : bodies) body.discard();
+			for (var body : bodies) {
+				body.discard();
+			}
 		}
 	}
 
@@ -185,18 +194,22 @@ public final class GranularChecks {
 		}
 		player.setShiftKeyDown(false);
 		basin.interact(player, hand);
-		helper.assertTrue(basin.isRemoved() && GrainTool.vesselId(player.getMainHandItem()) == 117
+		helper.assertTrue(basin.isRemoved() && GrainTool.vesselId(player.getMainHandItem()) == (cargo.empty() ? 0 : 117)
 				&& GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin pickup changed load");
+		if (cargo.empty()) {
+			helper.assertTrue(player.getMainHandItem().getMaxStackSize() == 64 && ItemStack.isSameItemSameComponents(
+					player.getMainHandItem(), new ItemStack(YearEchoItems.IRON_BASIN.get())), "Empty basin cannot stack");
+		}
 	}
 
 	private static void exercise(GameTestHelper helper) {
 		var world = helper.getLevel();
 		var player = helper.makeMockPlayer(GameType.SURVIVAL);
-		var origin = helper.absolutePos(new BlockPos(0,44,0));
+		var origin = helper.absolutePos(new BlockPos(0, 44, 0));
 		var hand = InteractionHand.MAIN_HAND;
 		player.setPos(origin.north(2).getCenter());
 		world.setBlockAndUpdate(origin.below(), Blocks.STONE.defaultBlockState());
-		var hit = new BlockHitResult(origin.getBottomCenter(),Direction.UP,origin.below(),false);
+		var hit = new BlockHitResult(origin.getBottomCenter(), Direction.UP, origin.below(), false);
 		var snowball = new Snowball(world, player);
 		var wallHit = new BlockHitResult(origin.getCenter(), Direction.WEST, origin, false);
 		var burst = GrainMessage.snowImpactAction(snowball, wallHit);
@@ -208,11 +221,11 @@ public final class GranularChecks {
 		helper.assertTrue(wallSnow.equals(GrainSnapshot.load(wallSnow.save(), false)), "Wall normal lost on reload");
 		var shovel = new ItemStack(YearEchoItems.GRAIN_SHOVEL.get());
 		var powder = new ItemStack(Items.BLUE_CONCRETE_POWDER, 2);
-		player.setItemInHand(hand,shovel);
-		player.setItemInHand(InteractionHand.OFF_HAND,powder);
+		player.setItemInHand(hand, shovel);
+		player.setItemInHand(InteractionHand.OFF_HAND, powder);
 		GrainTool.configure(shovel, 10);
 		GrainTool.configure(shovel, 99);
-		helper.assertTrue(GrainTool.amount(shovel)==176,"Unsafe configuration");
+		helper.assertTrue(GrainTool.amount(shovel) == 176, "Unsafe configuration");
 		helper.assertTrue(GrainTool.output(player.getOffhandItem()).is(Blocks.BLUE_CONCRETE_POWDER), "Offhand powder lost its color");
 		for (var item : List.of(Items.GRAVEL, Items.SAND, Items.SNOW_BLOCK, Items.RED_SAND, Items.WHITE_CONCRETE_POWDER)) {
 			var sample = new ItemStack(item);
@@ -225,9 +238,9 @@ public final class GranularChecks {
 		helper.assertTrue(GrainTool.output(ItemStack.EMPTY).isAir()
 				&& GrainTool.output(new ItemStack(Items.STONE)).isAir()
 				&& GrainTool.output(new ItemStack(Items.SUSPICIOUS_SAND)).isAir(), "Invalid sample changed selection");
-		shovel.useOn(new UseOnContext(player,hand,hit));
+		shovel.useOn(new UseOnContext(player, hand, hit));
 		player.stopUsingItem();
-		helper.assertTrue(powder.getCount()==2 && world.isEmptyBlock(origin),"Shovel consumed blocks or created a deposit");
+		helper.assertTrue(powder.getCount() == 2 && world.isEmptyBlock(origin), "Shovel consumed blocks or created a deposit");
 		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 		helper.assertTrue(!shovel.useOn(new UseOnContext(player, hand, hit)).consumesAction() && !player.isUsingItem(),
 				"Empty offhand reused the last sample");
@@ -259,17 +272,17 @@ public final class GranularChecks {
 		var source = world.getServer().createCommandSourceStack().withLevel(world);
 		helper.assertTrue(!commands.parse("yearecho clear snow", source).getReader().canRead()
 				&& commands.parse("yearecho clear", source.withPermission(0)).getReader().canRead(), "Clear permissions");
-		var basin = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(),world);
+		var basin = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), world);
 		basin.setPos(origin.getBottomCenter());
 		basin.vesselId(117);
 		basin.cargo(cargo);
 		world.addFreshEntity(basin);
-		player.setItemInHand(hand,powder);
-		basin.interact(player,hand);
-		helper.assertTrue(powder.getCount()==2 && basin.isAlive(),"Filled basin from a vanilla stack");
-		player.setItemInHand(hand,ItemStack.EMPTY);
-		basin.interact(player,hand);
-		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem())==117 && !basin.isAlive(),"Basin handoff");
+		player.setItemInHand(hand, powder);
+		basin.interact(player, hand);
+		helper.assertTrue(powder.getCount() == 2 && basin.isAlive(), "Filled basin from a vanilla stack");
+		player.setItemInHand(hand, ItemStack.EMPTY);
+		basin.interact(player, hand);
+		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem()) == 117 && !basin.isAlive(), "Basin handoff");
 		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin lost cargo");
 		helper.assertTrue(PropPlacement.place(player, hand, hit) == InteractionResult.PASS, "Loaded basin intercepted pouring");
 		player.getMainHandItem().useOn(new UseOnContext(player, hand, hit));
@@ -279,13 +292,13 @@ public final class GranularChecks {
 		checkBasinPlacement(helper, player, hit, true, GrainSnapshot.EMPTY, -1);
 		checkBasinPlacement(helper, player, hit, true, cargo, 1);
 		var pan = new ItemStack(YearEchoItems.DUSTPAN.get());
-		GrainTool.identify(pan,221);
+		GrainTool.identify(pan, 221);
 		cargo.write(pan);
-		player.setItemInHand(hand,pan);
+		player.setItemInHand(hand, pan);
 		player.setShiftKeyDown(true);
-		pan.useOn(new UseOnContext(player,hand,hit));
-		helper.assertTrue(world.getBlockEntity(origin) instanceof GrainCell cell && cell.key()==221
-				&& cell.cargo().equals(cargo) && cell.saveWithoutMetadata(world.registryAccess()).contains("PanLoad"),"Pan dropped cargo");
+		pan.useOn(new UseOnContext(player, hand, hit));
+		helper.assertTrue(world.getBlockEntity(origin) instanceof GrainCell cell && cell.key() == 221
+				&& cell.cargo().equals(cargo) && cell.saveWithoutMetadata(world.registryAccess()).contains("PanLoad"), "Pan dropped cargo");
 		helper.assertTrue(world.getBlockState(origin).getCollisionShape(world, origin).isEmpty(), "Placed pan blocks walking");
 		var oldPan = new GrainCell(origin, world.getBlockState(origin));
 		var saved = new CompoundTag();
@@ -302,11 +315,11 @@ public final class GranularChecks {
 		saved.put("Contents", contents);
 		oldPan.loadWithComponents(saved, world.registryAccess());
 		helper.assertTrue(oldPan.cargo().total() == 29 && oldPan.cargo().bins().getLast().paper(), "Old pan load lost contents");
-		player.setItemInHand(hand,ItemStack.EMPTY);
+		player.setItemInHand(hand, ItemStack.EMPTY);
 		player.setShiftKeyDown(false);
 		var panHit = new BlockHitResult(origin.getBottomCenter().add(0, .16, 0), Direction.UP, origin, false);
 		world.getBlockState(origin).useWithoutItem(world, player, panHit);
-		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem())==221 && world.isEmptyBlock(origin),"Pan handoff");
+		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem()) == 221 && world.isEmptyBlock(origin), "Pan handoff");
 		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Pan pickup lost cargo");
 		GrainSnapshot.EMPTY.write(player.getMainHandItem());
 		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).empty() && GrainTool.vesselId(player.getMainHandItem()) == 221, "Clear lost vessel identity");
@@ -318,9 +331,8 @@ public final class GranularChecks {
 				"Paired dustpan reached too far");
 		player.setShiftKeyDown(false);
 		helper.assertTrue(SweepPath.target(player, far, 1).equals(far), "Ordinary broom lost its target");
-		var area = new SweepArea(player,origin.getBottomCenter(),1.5);
-		helper.assertTrue(area.strength(area.center.add(1,0,0))>0 && area.strength(area.center.add(1.2,0,1.2))==0,"Sweep circle");
-		helper.assertTrue(world.getEntitiesOfClass(GranularPile.class,new AABB(origin).inflate(6)).isEmpty(),"Server grain spawned");
+		var area = new SweepArea(player, origin.getBottomCenter(), 1.5);
+		helper.assertTrue(area.strength(area.center.add(1, 0, 0)) > 0 && area.strength(area.center.add(1.2, 0, 1.2)) == 0, "Sweep circle");
 		var sweep = new SweepPath(area.center, area.forward, area.radius, false, false);
 		var reverse = new SweepPath(area.center, area.forward, area.radius, false, true);
 		helper.assertTrue(sweep.point(1).distanceTo(reverse.point(0)) < .001 && sweep.tangent(.5).dot(reverse.tangent(.5)) < -.99,

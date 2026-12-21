@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/vertical_couplet"
+    "layer0": "yearecho:item/decoration/vertical_couplet"
   }
 }

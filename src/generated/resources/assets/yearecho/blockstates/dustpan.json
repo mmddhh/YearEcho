@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=east": {
-      "model": "yearecho:block/dustpan",
+      "model": "yearecho:block/tool/dustpan",
       "y": 90
     },
     "facing=north": {
-      "model": "yearecho:block/dustpan"
+      "model": "yearecho:block/tool/dustpan"
     },
     "facing=south": {
-      "model": "yearecho:block/dustpan",
+      "model": "yearecho:block/tool/dustpan",
       "y": 180
     },
     "facing=west": {
-      "model": "yearecho:block/dustpan",
+      "model": "yearecho:block/tool/dustpan",
       "y": 270
     }
   }

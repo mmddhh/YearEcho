@@ -23,11 +23,15 @@ public final class FestivalVisitEvents {
 	public static void visit(PlayerInteractEvent.EntityInteract event) {
 		if (!(event.getTarget() instanceof Villager villager) || villager.isBaby() || !villager.isAlive()
 				|| event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.RED_ENVELOPE.get())
-				|| !RedEnvelopeItem.sealed(event.getItemStack())) return;
+				|| !RedEnvelopeItem.sealed(event.getItemStack())) {
+			return;
+		}
 		event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide()));
 		event.setCanceled(true);
 		if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || villager.isTrading()
-				|| villager.isSleeping() || RedEnvelopeItem.gift(event.getItemStack()).isEmpty()) return;
+				|| villager.isSleeping() || RedEnvelopeItem.gift(event.getItemStack()).isEmpty()) {
+			return;
+		}
 		var data = player.getPersistentData();
 		var saved = data.getCompound(Player.PERSISTED_NBT_TAG);
 		long now = player.level().getGameTime();

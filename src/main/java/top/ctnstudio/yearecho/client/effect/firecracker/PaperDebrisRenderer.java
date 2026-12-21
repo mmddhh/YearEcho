@@ -12,13 +12,18 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class PaperDebrisRenderer {
 	private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
 
-	private PaperDebrisRenderer() {}
+	private PaperDebrisRenderer() {
+	}
 
 	public static void render(RenderLevelStageEvent event) {
-		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+			return;
+		}
 		Minecraft client = Minecraft.getInstance();
 		var scraps = PaperDebris.visibleIn(client.level);
-		if (scraps.isEmpty()) return;
+		if (scraps.isEmpty()) {
+			return;
+		}
 		float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
 		Vec3 camera = event.getCamera().getPosition();
 		RenderType type = RenderType.entityTranslucent(WHITE, false);
@@ -41,7 +46,9 @@ public final class PaperDebrisRenderer {
 		Vec3 length = new Vec3(cos * Math.cos(tilt), Math.sin(tilt), sin * Math.cos(tilt)).scale(scale * scrap.halfLength);
 		Vec3 width = new Vec3(sin, 0, -cos).scale(scale * scrap.halfWidth);
 		Vec3 normal = new Vec3(-cos * Math.sin(tilt), Math.cos(tilt), -sin * Math.sin(tilt));
-		if (normal.y < 0) normal = normal.scale(-1);
+		if (normal.y < 0) {
+			normal = normal.scale(-1);
+		}
 		Vec3 end = center.add(length);
 		Vec3 start = center.subtract(length);
 		Vec3 fold = center.add(normal.scale(scrap.bend() * length.length()));

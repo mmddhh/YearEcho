@@ -17,8 +17,12 @@ public final class LanternViewingEvents {
 	@SubscribeEvent
 	public static void watchLantern(PlayerTickEvent.Post event) {
 		if (!(event.getEntity() instanceof ServerPlayer player) || player.isSpectator()
-				|| !player.isAlive() || player.tickCount % 10 != 0) return;
-		if (!(player.pick(8, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+				|| !player.isAlive() || player.tickCount % 10 != 0) {
+			return;
+		}
+		if (!(player.pick(8, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+			return;
+		}
 		BlockState state = player.level().getBlockState(hit.getBlockPos());
 		if ((state.getBlock() instanceof FestivalFixture.Lantern || state.getBlock() instanceof ClusterLantern)
 				&& state.getValue(FestivalFixture.LIT)) {

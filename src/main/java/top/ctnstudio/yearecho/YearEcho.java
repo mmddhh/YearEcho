@@ -1,8 +1,10 @@
 package top.ctnstudio.yearecho;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import top.ctnstudio.yearecho.events.FestivalChildAttributes;
 import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 import top.ctnstudio.yearecho.registry.EnvelopeMenus;
@@ -30,11 +32,16 @@ public final class YearEcho {
 		YearEchoEntityTypes.ENTITIES.register(modBus);
 		GuzhengMenus.MENUS.register(modBus);
 		EnvelopeMenus.MENUS.register(modBus);
+		modBus.addListener(YearEcho::commonSetup);
 		modBus.addListener(FestivalChildAttributes::register);
 		modBus.addListener(SealEnvelopePayload::register);
 		YearEchoCriteriaTriggers.TRIGGERS.register(modBus);
 		YearEchoRecipeSerializers.SERIALIZERS.register(modBus);
 		YearEchoCreativeModeTabs.register(modBus);
+	}
+
+	private static void commonSetup(FMLCommonSetupEvent event) {
+		event.enqueueWork(() -> DispenserBlock.registerProjectileBehavior(YearEchoItems.FIRECRACKER_SNAP.get()));
 	}
 
 	public static ResourceLocation id(String path) {

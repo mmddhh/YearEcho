@@ -30,7 +30,6 @@ public final class SimulationChecks {
 		checkSharedContactPoint();
 		GrainConfigChecks.main(args);
 	}
-
 	private static void checkRescheduling() {
 		FuseDeadlines deadlines = new FuseDeadlines();
 		BlockPos west = new BlockPos(-1, 64, 0);
@@ -50,7 +49,6 @@ public final class SimulationChecks {
 		deadlines.cancel(east);
 		check(!deadlines.hasDue(Long.MAX_VALUE), "Cancelled deadline survived");
 	}
-
 	private static void checkDeadlineUpdates() {
 		Random random = new Random(981331);
 		Map<BlockPos, Long> reference = new HashMap<>();
@@ -82,7 +80,6 @@ public final class SimulationChecks {
 		checkDue(deadlines, reference, Long.MAX_VALUE);
 		checkDue(deadlines, reference, Long.MAX_VALUE);
 	}
-
 	private static void checkDue(FuseDeadlines deadlines, Map<BlockPos, Long> reference, long now) {
 		Set<BlockPos> expected = new HashSet<>();
 		reference.forEach((pos, tick) -> {
@@ -96,7 +93,6 @@ public final class SimulationChecks {
 		check(due.size() == expected.size() && expected.equals(new HashSet<>(due)), "Incorrect due group at " + now);
 		expected.forEach(reference::remove);
 	}
-
 	private static void checkCollisionGeometry() {
 		AABB unit = new AABB(0, 0, 0, 1, 1, 1);
 		OrientedBox first = OrientedBox.fromAabb(unit);
@@ -110,7 +106,6 @@ public final class SimulationChecks {
 		check(first.minimumTranslationVector(second) == null, "Separated boxes cannot have penetration");
 		check(first.minimumTranslationVector(first) != null, "Identical boxes must overlap");
 	}
-
 	private static void checkSharedContactPoint() {
 		OrientedBox face = OrientedBox.fromAabb(new AABB(0, 0, 0, 1, 1, 1));
 		Vec3 normal = new Vec3(-1, 0, 0);
@@ -126,7 +121,6 @@ public final class SimulationChecks {
 		check(face.sharedContactPoint(parallel, normal).distanceToSqr(new Vec3(0.9, 0.6, 0.5)) < 1.0E-12,
 				"Parallel faces must share the midpoint of the contact patch");
 	}
-
 	private static void check(boolean condition, String message) {
 		if (!condition) {
 			throw new AssertionError(message);

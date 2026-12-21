@@ -41,10 +41,14 @@ public final class WindowCutout extends Block {
 	@Override
 	public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
 		Direction face = context.getClickedFace();
-		if (!face.getAxis().isHorizontal()) return null;
+		if (!face.getAxis().isHorizontal()) {
+			return null;
+		}
 		BlockState support = context.getLevel().getBlockState(context.getClickedPos().relative(face.getOpposite()));
 		boolean pane = support.is(Tags.Blocks.GLASS_PANES);
-		if (!pane && !support.is(Tags.Blocks.GLASS_BLOCKS)) return null;
+		if (!pane && !support.is(Tags.Blocks.GLASS_BLOCKS)) {
+			return null;
+		}
 		return defaultBlockState().setValue(HORIZONTAL_FACING, face).setValue(PANE, pane);
 	}
 
@@ -57,8 +61,12 @@ public final class WindowCutout extends Block {
 	@Override
 	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
 	                              BlockPos pos, BlockPos neighborPos) {
-		if (direction != state.getValue(HORIZONTAL_FACING).getOpposite()) return state;
-		if (!canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
+		if (direction != state.getValue(HORIZONTAL_FACING).getOpposite()) {
+			return state;
+		}
+		if (!canSurvive(state, level, pos)) {
+			return Blocks.AIR.defaultBlockState();
+		}
 		return state.setValue(PANE, neighbor.is(Tags.Blocks.GLASS_PANES));
 	}
 

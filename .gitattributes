@@ -1,5 +1,4 @@
-# Disable autocrlf on generated files, they always generate with LF
-# Add any extra files or paths here to make git stop saying they
-# are changed when only line endings change.
+# 自动生成的文件统一使用 LF 换行，避免 Git 自动转换行尾。
+# 若其他文件仅因换行符不同而显示为已修改，可在此补充对应路径。
 src/generated/**/.cache/* text eol=lf
 src/generated/**/*.json text eol=lf

@@ -31,7 +31,6 @@ public class SimpleEventTrigger extends SimpleCriterionTrigger<SimpleEventTrigge
 				EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(TriggerInstance::player)
 		).apply(instance, TriggerInstance::new));
 
-
 		@Override
 		public boolean equals(Object other) {
 			if (this == other) {

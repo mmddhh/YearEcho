@@ -41,10 +41,12 @@ public final class BasinProgressEvents {
 	private static final Map<ServerPlayer, Ride> RIDES = new WeakHashMap<>();
 	private static final Map<ServerPlayer, Balance> BALANCES = new WeakHashMap<>();
 
-	// Mod bursts reuse their exact field. Vanilla explosions create a fresh field on each lookup.
+	// 模组爆炸复用同一个爆炸场，原版爆炸在每次查询时都会新建爆炸场。
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public static void beforeBlast(ExplosionEvent.Detonate event) {
-		if (!(event.getLevel() instanceof ServerLevel level) || !BasinHeadLandingEvents.hasProps(level)) return;
+		if (!(event.getLevel() instanceof ServerLevel level) || !BasinHeadLandingEvents.hasProps(level)) {
+			return;
+		}
 		var explosion = event.getExplosion();
 		Vec3 origin = explosion.center();
 		if (explosion.getDirectSourceEntity() instanceof PrimedTnt) {
@@ -52,8 +54,10 @@ public final class BasinProgressEvents {
 			return;
 		}
 		BlastField field = FirecrackerExplosion.fieldFor(explosion, level, origin, 1);
-		if (field != FirecrackerExplosion.fieldFor(explosion, level, origin, 1)) return;
-		// Never consume the TNT wire record. The normal detonation handler owns it.
+		if (field != FirecrackerExplosion.fieldFor(explosion, level, origin, 1)) {
+			return;
+		}
+		// TNT 对应的引线记录由正常引爆流程消费，此处只读取。
 		PyroProgress.chain(level, explosion, null, owner -> IGNITERS.put(field, owner));
 	}
 
@@ -73,6 +77,116 @@ public final class BasinProgressEvents {
 		boolean device = IGNITERS.containsKey(field) || field.origin().equals(TNT.get(basin.level()));
 		UUID igniter = IGNITERS.get(field);
 		return new Flight(igniter != null ? igniter : launcher, basin.getY(), underneath, device);
+	}
+
+	private static boolean standing(ServerPlayer player, FlyingBasinEntity basin) {
+		if (!player.onGround() || player.isPassenger() || player.getAbilities().flying || player.isSpectator()) {
+			return false;
+		}
+		var top = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(basin), 0, 0.12);
+		return BasinHeadLandingUtil.standsAbove(top, EntityContactBoxes.at(player));
+	}
+
+	private static int teleportSequence(ServerPlayer player) {
+		return ((ServerPlayerTeleportSequenceAccessor) player.connection).yearEcho$getTeleportSequence();
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void fallDamage(LivingDamageEvent.Post event) {
+		if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0
+				&& event.getSource().is(DamageTypeTags.IS_FALL)) {
+			RIDES.remove(player);
+		}
+	}
+
+	@SubscribeEvent
+	public static void left(EntityLeaveLevelEvent event) {
+		if (event.getEntity() instanceof ServerPlayer player) {
+			RIDES.remove(player);
+			BALANCES.remove(player);
+		}
+	}
+
+	private static void landing(ServerPlayer player, Ride ride) {
+		if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
+				|| player.isInLava() || teleportSequence(player) != ride.teleport || player.tickCount - ride.startTick > 600) {
+			RIDES.remove(player);
+			return;
+		}
+		if (!player.onGround() && !player.isInWater()) {
+			if (player.getY() > ride.startY + 0.1) {
+				ride.rose = true;
+			}
+			return;
+		}
+		if (ride.rose) {
+			FestivalProgress.trigger(player, "basin_rider_launch");
+		}
+		if (ride.rose || player.tickCount - ride.startTick > 2) {
+			RIDES.remove(player);
+		}
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void killed(LivingDeathEvent event) {
+		if (event.getEntity() instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer killer
+				&& killer.getItemBySlot(EquipmentSlot.HEAD).is(YearEchoItems.IRON_BASIN.get())) {
+			FestivalProgress.trigger(killer, "basin_helmet_combat");
+		}
+	}
+
+	private static boolean floating(FlyingBasinEntity basin) {
+		if (!basin.isAlive() || basin.isBucket() || basin.onGround() || basin.isAirborne() || basin.isGlued()
+				|| basin.isPassenger() || basin.isFireworkCarried()) {
+			return false;
+		}
+		double bottom = basin.getBoundingBox().minY;
+		BlockPos pos = BlockPos.containing(basin.getX(), bottom - 0.06, basin.getZ());
+		var level = basin.level();
+		if (!level.hasChunkAt(pos)) {
+			return false;
+		}
+		var fluid = level.getFluidState(pos);
+		return fluid.is(FluidTags.LAVA) && !level.getFluidState(pos.above()).is(FluidTags.LAVA)
+				&& Math.abs(pos.getY() + fluid.getHeight(level, pos) - bottom) <= 0.12;
+	}
+
+	@SubscribeEvent
+	public static void tick(PlayerTickEvent.Post event) {
+		if (!(event.getEntity() instanceof ServerPlayer player)) {
+			return;
+		}
+		Ride ride = RIDES.get(player);
+		if (ride != null) {
+			landing(player, ride);
+		}
+		UUID basin = floatingSupport(player);
+		if (basin == null) {
+			BALANCES.remove(player);
+			return;
+		}
+		Balance balance = BALANCES.get(player);
+		if (balance == null || !balance.basin.equals(basin)) {
+			balance = new Balance(basin);
+			BALANCES.put(player, balance);
+		}
+		if (++balance.ticks == 10) {
+			FestivalProgress.trigger(player, "lava_basin_float");
+		}
+	}
+
+	private static @Nullable UUID floatingSupport(ServerPlayer player) {
+		if (!player.isAlive() || !player.onGround() || player.isSpectator() || player.isInLava()
+				|| !BasinHeadLandingEvents.hasProps(player.level())) {
+			return null;
+		}
+		var feet = player.getBoundingBox().inflate(0, 0.12, 0);
+		for (var basin : player.level().getEntitiesOfClass(FlyingBasinEntity.class, feet, BasinProgressEvents::floating)) {
+			if (standing(player, basin)) {
+				return basin.getUUID();
+			}
+		}
+		return null;
 	}
 
 	public static final class Flight {
@@ -111,20 +225,14 @@ public final class BasinProgressEvents {
 		}
 
 		private void awardOwner(ServerLevel level, String id) {
-			if (owner == null) return;
+			if (owner == null) {
+				return;
+			}
 			ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
-			if (player != null) FestivalProgress.trigger(player, id);
+			if (player != null) {
+				FestivalProgress.trigger(player, id);
+			}
 		}
-	}
-
-	private static boolean standing(ServerPlayer player, FlyingBasinEntity basin) {
-		if (!player.onGround() || player.isPassenger() || player.getAbilities().flying || player.isSpectator()) return false;
-		var top = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(basin), 0, 0.12);
-		return BasinHeadLandingUtil.standsAbove(top, EntityContactBoxes.at(player));
-	}
-
-	private static int teleportSequence(ServerPlayer player) {
-		return ((ServerPlayerTeleportSequenceAccessor) player.connection).yearEcho$getTeleportSequence();
 	}
 
 	private static final class Ride {
@@ -140,42 +248,6 @@ public final class BasinProgressEvents {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public static void fallDamage(LivingDamageEvent.Post event) {
-		if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0
-				&& event.getSource().is(DamageTypeTags.IS_FALL)) RIDES.remove(player);
-	}
-
-	@SubscribeEvent
-	public static void left(EntityLeaveLevelEvent event) {
-		if (event.getEntity() instanceof ServerPlayer player) {
-			RIDES.remove(player);
-			BALANCES.remove(player);
-		}
-	}
-
-	private static void landing(ServerPlayer player, Ride ride) {
-		if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
-				|| player.isInLava() || teleportSequence(player) != ride.teleport || player.tickCount - ride.startTick > 600) {
-			RIDES.remove(player);
-			return;
-		}
-		if (!player.onGround() && !player.isInWater()) {
-			if (player.getY() > ride.startY + 0.1) ride.rose = true;
-			return;
-		}
-		if (ride.rose) FestivalProgress.trigger(player, "basin_rider_launch");
-		if (ride.rose || player.tickCount - ride.startTick > 2) RIDES.remove(player);
-	}
-
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public static void killed(LivingDeathEvent event) {
-		if (event.getEntity() instanceof Enemy && event.getSource().getEntity() instanceof ServerPlayer killer
-				&& killer.getItemBySlot(EquipmentSlot.HEAD).is(YearEchoItems.IRON_BASIN.get())) {
-			FestivalProgress.trigger(killer, "basin_helmet_combat");
-		}
-	}
-
 	private static final class Balance {
 		final UUID basin;
 		int ticks;
@@ -183,45 +255,5 @@ public final class BasinProgressEvents {
 		Balance(UUID basin) {
 			this.basin = basin;
 		}
-	}
-
-	private static boolean floating(FlyingBasinEntity basin) {
-		if (!basin.isAlive() || basin.isBucket() || basin.onGround() || basin.isAirborne() || basin.isGlued()
-				|| basin.isPassenger() || basin.isFireworkCarried()) return false;
-		double bottom = basin.getBoundingBox().minY;
-		BlockPos pos = BlockPos.containing(basin.getX(), bottom - 0.06, basin.getZ());
-		var level = basin.level();
-		if (!level.hasChunkAt(pos)) return false;
-		var fluid = level.getFluidState(pos);
-		return fluid.is(FluidTags.LAVA) && !level.getFluidState(pos.above()).is(FluidTags.LAVA)
-				&& Math.abs(pos.getY() + fluid.getHeight(level, pos) - bottom) <= 0.12;
-	}
-
-	@SubscribeEvent
-	public static void tick(PlayerTickEvent.Post event) {
-		if (!(event.getEntity() instanceof ServerPlayer player)) return;
-		Ride ride = RIDES.get(player);
-		if (ride != null) landing(player, ride);
-		UUID basin = floatingSupport(player);
-		if (basin == null) {
-			BALANCES.remove(player);
-			return;
-		}
-		Balance balance = BALANCES.get(player);
-		if (balance == null || !balance.basin.equals(basin)) {
-			balance = new Balance(basin);
-			BALANCES.put(player, balance);
-		}
-		if (++balance.ticks == 10) FestivalProgress.trigger(player, "lava_basin_float");
-	}
-
-	private static @Nullable UUID floatingSupport(ServerPlayer player) {
-		if (!player.isAlive() || !player.onGround() || player.isSpectator() || player.isInLava()
-				|| !BasinHeadLandingEvents.hasProps(player.level())) return null;
-		var feet = player.getBoundingBox().inflate(0, 0.12, 0);
-		for (var basin : player.level().getEntitiesOfClass(FlyingBasinEntity.class, feet, BasinProgressEvents::floating)) {
-			if (standing(player, basin)) return basin.getUUID();
-		}
-		return null;
 	}
 }

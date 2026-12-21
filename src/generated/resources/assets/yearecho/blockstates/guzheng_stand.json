@@ -1,33 +1,33 @@
 {
   "variants": {
     "facing=east,has_guzheng=false": {
-      "model": "yearecho:block/festival/guzheng_stand",
+      "model": "yearecho:block/decoration/guzheng_stand",
       "y": 90
     },
     "facing=east,has_guzheng=true": {
-      "model": "yearecho:block/festival/guzheng_playing",
+      "model": "yearecho:block/decoration/guzheng_playing",
       "y": 90
     },
     "facing=north,has_guzheng=false": {
-      "model": "yearecho:block/festival/guzheng_stand"
+      "model": "yearecho:block/decoration/guzheng_stand"
     },
     "facing=north,has_guzheng=true": {
-      "model": "yearecho:block/festival/guzheng_playing"
+      "model": "yearecho:block/decoration/guzheng_playing"
     },
     "facing=south,has_guzheng=false": {
-      "model": "yearecho:block/festival/guzheng_stand",
+      "model": "yearecho:block/decoration/guzheng_stand",
       "y": 180
     },
     "facing=south,has_guzheng=true": {
-      "model": "yearecho:block/festival/guzheng_playing",
+      "model": "yearecho:block/decoration/guzheng_playing",
       "y": 180
     },
     "facing=west,has_guzheng=false": {
-      "model": "yearecho:block/festival/guzheng_stand",
+      "model": "yearecho:block/decoration/guzheng_stand",
       "y": 270
     },
     "facing=west,has_guzheng=true": {
-      "model": "yearecho:block/festival/guzheng_playing",
+      "model": "yearecho:block/decoration/guzheng_playing",
       "y": 270
     }
   }

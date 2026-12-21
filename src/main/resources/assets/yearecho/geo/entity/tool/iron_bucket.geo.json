@@ -1,0 +1,172 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.iron_bucket",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 2,
+        "visible_bounds_offset": [
+          0,
+          0.5,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                0,
+                -5
+              ],
+              "size": [
+                10,
+                1,
+                10
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                1,
+                -5
+              ],
+              "size": [
+                10,
+                10,
+                1
+              ],
+              "uv": [
+                0,
+                12
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                1,
+                4
+              ],
+              "size": [
+                10,
+                10,
+                1
+              ],
+              "uv": [
+                24,
+                12
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                1,
+                -4
+              ],
+              "size": [
+                1,
+                10,
+                8
+              ],
+              "uv": [
+                0,
+                24
+              ]
+            },
+            {
+              "origin": [
+                4,
+                1,
+                -4
+              ],
+              "size": [
+                1,
+                10,
+                8
+              ],
+              "uv": [
+                20,
+                24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "handle",
+          "parent": "root",
+          "pivot": [
+            0,
+            10,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5.5,
+                10,
+                -0.5
+              ],
+              "size": [
+                1,
+                4,
+                1
+              ],
+              "uv": [
+                42,
+                0
+              ]
+            },
+            {
+              "origin": [
+                4.5,
+                10,
+                -0.5
+              ],
+              "size": [
+                1,
+                4,
+                1
+              ],
+              "uv": [
+                48,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5.5,
+                14,
+                -0.5
+              ],
+              "size": [
+                11,
+                1,
+                1
+              ],
+              "uv": [
+                0,
+                44
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+

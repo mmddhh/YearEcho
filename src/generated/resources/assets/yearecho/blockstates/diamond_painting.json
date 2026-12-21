@@ -1,99 +1,99 @@
 {
   "variants": {
     "special=false,facing=down,turn=0": {
-      "model": "yearecho:block/diamond_painting_0",
+      "model": "yearecho:block/decoration/diamond_painting_0",
       "x": 270
     },
     "special=false,facing=down,turn=1": {
-      "model": "yearecho:block/diamond_painting_1",
+      "model": "yearecho:block/decoration/diamond_painting_1",
       "x": 270
     },
     "special=false,facing=down,turn=2": {
-      "model": "yearecho:block/diamond_painting_2",
+      "model": "yearecho:block/decoration/diamond_painting_2",
       "x": 270
     },
     "special=false,facing=down,turn=3": {
-      "model": "yearecho:block/diamond_painting_3",
+      "model": "yearecho:block/decoration/diamond_painting_3",
       "x": 270
     },
     "special=false,facing=east,turn=0": {
-      "model": "yearecho:block/diamond_painting_0",
+      "model": "yearecho:block/decoration/diamond_painting_0",
       "y": 270
     },
     "special=false,facing=east,turn=1": {
-      "model": "yearecho:block/diamond_painting_1",
+      "model": "yearecho:block/decoration/diamond_painting_1",
       "y": 270
     },
     "special=false,facing=east,turn=2": {
-      "model": "yearecho:block/diamond_painting_2",
+      "model": "yearecho:block/decoration/diamond_painting_2",
       "y": 270
     },
     "special=false,facing=east,turn=3": {
-      "model": "yearecho:block/diamond_painting_3",
+      "model": "yearecho:block/decoration/diamond_painting_3",
       "y": 270
     },
     "special=false,facing=north,turn=0": {
-      "model": "yearecho:block/diamond_painting_0",
+      "model": "yearecho:block/decoration/diamond_painting_0",
       "y": 180
     },
     "special=false,facing=north,turn=1": {
-      "model": "yearecho:block/diamond_painting_1",
+      "model": "yearecho:block/decoration/diamond_painting_1",
       "y": 180
     },
     "special=false,facing=north,turn=2": {
-      "model": "yearecho:block/diamond_painting_2",
+      "model": "yearecho:block/decoration/diamond_painting_2",
       "y": 180
     },
     "special=false,facing=north,turn=3": {
-      "model": "yearecho:block/diamond_painting_3",
+      "model": "yearecho:block/decoration/diamond_painting_3",
       "y": 180
     },
     "special=false,facing=south,turn=0": {
-      "model": "yearecho:block/diamond_painting_0"
+      "model": "yearecho:block/decoration/diamond_painting_0"
     },
     "special=false,facing=south,turn=1": {
-      "model": "yearecho:block/diamond_painting_1"
+      "model": "yearecho:block/decoration/diamond_painting_1"
     },
     "special=false,facing=south,turn=2": {
-      "model": "yearecho:block/diamond_painting_2"
+      "model": "yearecho:block/decoration/diamond_painting_2"
     },
     "special=false,facing=south,turn=3": {
-      "model": "yearecho:block/diamond_painting_3"
+      "model": "yearecho:block/decoration/diamond_painting_3"
     },
     "special=false,facing=up,turn=0": {
-      "model": "yearecho:block/diamond_painting_0",
+      "model": "yearecho:block/decoration/diamond_painting_0",
       "x": 90
     },
     "special=false,facing=up,turn=1": {
-      "model": "yearecho:block/diamond_painting_1",
+      "model": "yearecho:block/decoration/diamond_painting_1",
       "x": 90
     },
     "special=false,facing=up,turn=2": {
-      "model": "yearecho:block/diamond_painting_2",
+      "model": "yearecho:block/decoration/diamond_painting_2",
       "x": 90
     },
     "special=false,facing=up,turn=3": {
-      "model": "yearecho:block/diamond_painting_3",
+      "model": "yearecho:block/decoration/diamond_painting_3",
       "x": 90
     },
     "special=false,facing=west,turn=0": {
-      "model": "yearecho:block/diamond_painting_0",
+      "model": "yearecho:block/decoration/diamond_painting_0",
       "y": 90
     },
     "special=false,facing=west,turn=1": {
-      "model": "yearecho:block/diamond_painting_1",
+      "model": "yearecho:block/decoration/diamond_painting_1",
       "y": 90
     },
     "special=false,facing=west,turn=2": {
-      "model": "yearecho:block/diamond_painting_2",
+      "model": "yearecho:block/decoration/diamond_painting_2",
       "y": 90
     },
     "special=false,facing=west,turn=3": {
-      "model": "yearecho:block/diamond_painting_3",
+      "model": "yearecho:block/decoration/diamond_painting_3",
       "y": 90
     },
     "special=true": {
-      "model": "yearecho:block/diamond_painting_special"
+      "model": "yearecho:block/decoration/diamond_painting_special"
     }
   }
 }

@@ -1,10 +1,7 @@
 package top.ctnstudio.yearecho.client.effect.firecracker;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
 import net.minecraft.client.Minecraft;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
@@ -13,6 +10,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import top.ctnstudio.yearecho.client.render.granular.GranularPass;
+import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,9 +27,9 @@ public final class PaperDebris {
 	private static final int AIR_RANGE = 96;
 	private static final List<PaperScrap> SCRAPS = new ArrayList<>();
 	private static Level world;
-	private record Contact(AABB bounds, Vec3 movement) {}
 
-	private PaperDebris() {}
+	private PaperDebris() {
+	}
 
 	public static void clear() {
 		SCRAPS.clear();
@@ -43,7 +43,9 @@ public final class PaperDebris {
 	private static int flyingSlots() {
 		int slots = MAX_FLYING;
 		for (PaperScrap scrap : SCRAPS) {
-			if (!scrap.hidden() && !scrap.resting) slots--;
+			if (!scrap.hidden() && !scrap.resting) {
+				slots--;
+			}
 		}
 		return Math.max(0, slots);
 	}
@@ -62,39 +64,62 @@ public final class PaperDebris {
 
 	private static void burst(Level level, Vec3 origin, int count, int range, Blast blast) {
 		Minecraft client = Minecraft.getInstance();
-		if (level != client.level || client.player == null) return;
+		if (level != client.level || client.player == null) {
+			return;
+		}
 		GranularPass.blast(level, origin, blast);
-		if (count == 0 && SCRAPS.isEmpty()) return;
-		if (client.player.distanceToSqr(origin) > range * range) return;
+		if (count == 0 && SCRAPS.isEmpty()) {
+			return;
+		}
+		if (client.player.distanceToSqr(origin) > range * range) {
+			return;
+		}
 		if (world != level) {
 			clear();
 			world = level;
 		}
-		if (level.getFluidState(BlockPos.containing(origin)).is(FluidTags.WATER)) return;
+		if (level.getFluidState(BlockPos.containing(origin)).is(FluidTags.WATER)) {
+			return;
+		}
 		ParticleStatus detail = client.options.particles().get();
-		if (detail == ParticleStatus.MINIMAL) return;
-		if (detail == ParticleStatus.DECREASED) count /= 2;
-
+		if (detail == ParticleStatus.MINIMAL) {
+			return;
+		}
+		if (detail == ParticleStatus.DECREASED) {
+			count /= 2;
+		}
 		int slots = flyingSlots();
 		count = reserveScraps(Math.min(count, slots));
 		disturb(SCRAPS, origin, slots - count, blast);
-		if (count == 0) return;
+		if (count == 0) {
+			return;
+		}
 		Vec3 spawn = origin.add(0, 0.04, 0);
 		int light = PaperScrap.lightAt(level, BlockPos.containing(spawn));
-		for (int index = 0; index < count; index++) SCRAPS.add(new PaperScrap(spawn, level.getRandom(), light));
+		for (int index = 0; index < count; index++) {
+			SCRAPS.add(new PaperScrap(spawn, level.getRandom(), light));
+		}
 	}
 
 	private static int reserveScraps(int count) {
-		if (count == 0 || SCRAPS.size() + count <= MAX_SCRAPS) return count;
-		// Retired scraps stay visible for ten ticks. Only replace each one once.
+		if (count == 0 || SCRAPS.size() + count <= MAX_SCRAPS) {
+			return count;
+		}
+		// 退出模拟的纸屑仍会显示 10 刻，每片只补位一次。
 		count = Math.min(count, MAX_SCRAPS + MAX_FLYING - SCRAPS.size());
 		int available = MAX_SCRAPS - SCRAPS.size();
 		for (var scrap : SCRAPS) {
-			if (scrap.retiring()) available++;
+			if (scrap.retiring()) {
+				available++;
+			}
 		}
 		for (var scrap : SCRAPS) {
-			if (available >= count) break;
-			if (scrap.retiring() || scrap.hidden() || GranularPass.inVessel(scrap.position)) continue;
+			if (available >= count) {
+				break;
+			}
+			if (scrap.retiring() || scrap.hidden() || GranularPass.inVessel(scrap.position)) {
+				continue;
+			}
 			scrap.retire();
 			available++;
 		}
@@ -104,13 +129,22 @@ public final class PaperDebris {
 	static int disturb(List<PaperScrap> scraps, Vec3 origin, int slots, Blast blast) {
 		List<PaperScrap> resting = new ArrayList<>();
 		for (PaperScrap scrap : scraps) {
-			if (scrap.hidden() || scrap.position.distanceToSqr(origin) >= blast.radius * blast.radius) continue;
-			if (!scrap.resting) blast(scrap, origin, blast);
-			else if (slots > 0 && !scrap.retiring()) resting.add(scrap);
+			if (scrap.hidden() || scrap.position.distanceToSqr(origin) >= blast.radius * blast.radius) {
+				continue;
+			}
+			if (!scrap.resting) {
+				blast(scrap, origin, blast);
+			} else if (slots > 0 && !scrap.retiring()) {
+				resting.add(scrap);
+			}
 		}
-		if (resting.size() > slots) resting.sort(Comparator.comparingDouble(scrap -> scrap.position.distanceToSqr(origin)));
+		if (resting.size() > slots) {
+			resting.sort(Comparator.comparingDouble(scrap -> scrap.position.distanceToSqr(origin)));
+		}
 		int count = Math.min(slots, resting.size());
-		for (int i = 0; i < count; i++) blast(resting.get(i), origin, blast);
+		for (int i = 0; i < count; i++) {
+			blast(resting.get(i), origin, blast);
+		}
 		return slots - count;
 	}
 
@@ -121,22 +155,30 @@ public final class PaperDebris {
 
 	public static void tick() {
 		Minecraft client = Minecraft.getInstance();
-		if (world == null) return;
+		if (world == null) {
+			return;
+		}
 		if (world != client.level || client.player == null) {
 			clear();
 			return;
 		}
-		if (client.isPaused()) return;
+		if (client.isPaused()) {
+			return;
+		}
 		SCRAPS.removeIf(scrap -> scrap.tick(world));
-		if (!SCRAPS.isEmpty()) interactWithEntities();
+		if (!SCRAPS.isEmpty()) {
+			interactWithEntities();
+		}
 	}
 
 	private static void interactWithEntities() {
-		// Nearby scraps share one entity query per four-block cell, including non-solid projectiles.
+		// 同一个四格分区内的纸屑共用一次实体查询，查询也涵盖非实心投射物。
 		var nearby = new Long2ObjectOpenHashMap<List<Contact>>();
 		int slots = flyingSlots();
 		for (PaperScrap scrap : SCRAPS) {
-			if (scrap.hidden() || scrap.resting && slots == 0) continue;
+			if (scrap.hidden() || scrap.resting && slots == 0) {
+				continue;
+			}
 			int x = Mth.floor(scrap.position.x) >> 2;
 			int y = Mth.floor(scrap.position.y) >> 2;
 			int z = Mth.floor(scrap.position.z) >> 2;
@@ -149,9 +191,13 @@ public final class PaperDebris {
 			}
 			boolean resting = scrap.resting;
 			for (Contact contact : contacts) {
-				if (scrap.contact(contact.bounds(), contact.movement())) break;
+				if (scrap.contact(contact.bounds(), contact.movement())) {
+					break;
+				}
 			}
-			if (resting && !scrap.resting) slots--;
+			if (resting && !scrap.resting) {
+				slots--;
+			}
 		}
 	}
 
@@ -160,7 +206,9 @@ public final class PaperDebris {
 		AABB padded = cell.inflate(0.5);
 		for (Entity entity : world.getEntities((Entity) null, padded.inflate(4), entity -> entity.isAlive() && !entity.isSpectator() && !(entity instanceof FlyingBasinEntity))) {
 			Vec3 movement = entity.position().subtract(entity.xo, entity.yo, entity.zo);
-			if (movement.lengthSqr() > 16) continue; // Ignore teleports.
+			if (movement.lengthSqr() > 16) {
+				continue; // 传送造成的位置跳变不产生扫掠效果。
+			}
 			AABB bounds = entity.getBoundingBox().inflate(0.08);
 			if (bounds.expandTowards(movement.scale(-1)).intersects(padded)) {
 				contacts.add(new Contact(bounds, movement));
@@ -183,14 +231,20 @@ public final class PaperDebris {
 	}
 
 	public static void observe(Level level, BiPredicate<Vec3, Integer> inside) {
-		if (level != world) return;
+		if (level != world) {
+			return;
+		}
 		for (var scrap : SCRAPS) {
-			if (!scrap.hidden() && scrap.drawScale(0) >= 1 && inside.test(scrap.position, scrap.remaining())) scrap.resumeLifetime();
+			if (!scrap.hidden() && scrap.drawScale(0) >= 1 && inside.test(scrap.position, scrap.remaining())) {
+				scrap.resumeLifetime();
+			}
 		}
 	}
 
 	public static void transfer() {
-		for (var scrap : SCRAPS) scrap.transfer();
+		for (var scrap : SCRAPS) {
+			scrap.transfer();
+		}
 	}
 
 	static boolean visible(PaperScrap scrap, Vec3 camera) {
@@ -200,5 +254,8 @@ public final class PaperDebris {
 
 	static List<PaperScrap> visibleIn(Level level) {
 		return level == world ? SCRAPS : List.of();
+	}
+
+	private record Contact(AABB bounds, Vec3 movement) {
 	}
 }

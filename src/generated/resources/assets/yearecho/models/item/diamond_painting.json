@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/diamond_painting"
+    "layer0": "yearecho:item/decoration/diamond_painting"
   }
 }

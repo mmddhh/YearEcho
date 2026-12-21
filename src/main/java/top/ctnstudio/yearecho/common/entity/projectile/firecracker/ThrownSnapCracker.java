@@ -1,26 +1,13 @@
 package top.ctnstudio.yearecho.common.entity.projectile.firecracker;
 
-import net.minecraft.world.phys.EntityHitResult;
-import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
-import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.Direction;
-import net.minecraft.world.phys.BlockHitResult;
-import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
-import top.ctnstudio.yearecho.server.firecracker.FragileBlocks;
-import top.ctnstudio.yearecho.api.physics.BlastField;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -28,26 +15,30 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Quaternionf;
 import top.ctnstudio.yearecho.api.firecracker.ChainIgnitable;
+import top.ctnstudio.yearecho.api.physics.BlastField;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.yearecho.events.SnapCrackerTickEvents;
-import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.registry.YearEchoCriteriaTriggers;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
-import top.ctnstudio.yearecho.util.collision.SnapCrackerHitSelection.SurfaceHit;
+import top.ctnstudio.yearecho.server.firecracker.FragileBlocks;
+import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.List;
@@ -55,39 +46,27 @@ import java.util.UUID;
 
 public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainIgnitable {
 	private static final float BLAST_RADIUS = 2.5F;
-	private static final int TICKS_PER_ROLL = 10;
-	private static final long UNSET_ROLL_START = Long.MIN_VALUE;
-	private static final String ROLL_START_TAG = "RollStartGameTime";
 	private static final long UNSET_CHAIN_DETONATE_TICK = Long.MIN_VALUE;
 	private static final String CHAIN_DETONATE_TICK_TAG = "ChainDetonateTick";
-	private static final EntityDataAccessor<Long> ROLL_START = SynchedEntityData.defineId(
-			ThrownSnapCracker.class, EntityDataSerializers.LONG);
-	private Vec3 launchPoint;
+	private @Nullable Vec3 launchPoint;
 	private long chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
 
 	public ThrownSnapCracker(EntityType<? extends ThrownSnapCracker> type, Level level) {
 		super(type, level);
 	}
 
-	private static float rollDegrees(long gameTime, long start, float partialTick) {
-		if (start == UNSET_ROLL_START || gameTime <= start) {
-			return 0.0F;
-		}
-		long previousPhase = (gameTime - start - 1) % TICKS_PER_ROLL;
-		return (previousPhase + partialTick) * (360.0F / TICKS_PER_ROLL);
+	public ThrownSnapCracker(Level level, LivingEntity shooter) {
+		super(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), shooter, level);
 	}
 
-	@Override
-	protected void defineSynchedData(SynchedEntityData.@NotNull Builder builder) {
-		super.defineSynchedData(builder);
-		builder.define(ROLL_START, UNSET_ROLL_START);
+	public ThrownSnapCracker(Level level, double x, double y, double z) {
+		super(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), x, y, z, level);
 	}
 
 	@Override
 	public void onAddedToLevel() {
 		super.onAddedToLevel();
-		if (!level().isClientSide() && entityData.get(ROLL_START) == UNSET_ROLL_START) {
-			entityData.set(ROLL_START, level().getGameTime());
+		if (!level().isClientSide() && launchPoint == null) {
 			launchPoint = position();
 		}
 	}
@@ -95,14 +74,10 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 	@Override
 	public void addAdditionalSaveData(@NotNull CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
-		long start = entityData.get(ROLL_START);
-		if (start != UNSET_ROLL_START) {
-			tag.putLong(ROLL_START_TAG, start);
-			if (launchPoint != null) {
-				tag.putDouble("LaunchX", launchPoint.x);
-				tag.putDouble("LaunchY", launchPoint.y);
-				tag.putDouble("LaunchZ", launchPoint.z);
-			}
+		if (launchPoint != null) {
+			tag.putDouble("LaunchX", launchPoint.x);
+			tag.putDouble("LaunchY", launchPoint.y);
+			tag.putDouble("LaunchZ", launchPoint.z);
 		}
 		if (chainDetonateTick != UNSET_CHAIN_DETONATE_TICK) {
 			tag.putLong(CHAIN_DETONATE_TICK_TAG, chainDetonateTick);
@@ -112,12 +87,9 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 	@Override
 	public void readAdditionalSaveData(@NotNull CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		if (tag.contains("LaunchX")) {
-			launchPoint = new Vec3(tag.getDouble("LaunchX"), tag.getDouble("LaunchY"), tag.getDouble("LaunchZ"));
-		}
-		if (tag.contains(ROLL_START_TAG, Tag.TAG_LONG)) {
-			entityData.set(ROLL_START, tag.getLong(ROLL_START_TAG));
-		}
+		launchPoint = tag.contains("LaunchX", Tag.TAG_ANY_NUMERIC) && tag.contains("LaunchY", Tag.TAG_ANY_NUMERIC)
+				&& tag.contains("LaunchZ", Tag.TAG_ANY_NUMERIC)
+				? new Vec3(tag.getDouble("LaunchX"), tag.getDouble("LaunchY"), tag.getDouble("LaunchZ")) : null;
 		chainDetonateTick = tag.contains(CHAIN_DETONATE_TICK_TAG, Tag.TAG_LONG)
 				? tag.getLong(CHAIN_DETONATE_TICK_TAG) : UNSET_CHAIN_DETONATE_TICK;
 	}
@@ -141,22 +113,17 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 
 	@Override
 	public void tick() {
-		if (level() instanceof ServerLevel server && !isPassenger() && SnapCrackerTickEvents.defer(server, this)) {
-			return;
-		}
 		if (!isRemoved() && level() instanceof ServerLevel server && chainDetonateTick != UNSET_CHAIN_DETONATE_TICK) {
 			if (FuseState.now(server) >= chainDetonateTick) {
 				chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
-				Vec3 impact = position();
-				detonate(server, impact, impact);
+				detonate(server, position());
 				discard();
 			}
 			return;
 		}
 		super.tick();
 		if (!isRemoved() && level() instanceof ServerLevel server && FuseIgnitionUtil.isInLavaHazard(server, this)) {
-			Vec3 impact = position();
-			detonate(server, impact, impact);
+			detonate(server, position());
 			discard();
 		}
 	}
@@ -170,13 +137,6 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 	@Override
 	protected @NotNull Item getDefaultItem() {
 		return YearEchoItems.FIRECRACKER_SNAP.get();
-	}
-
-	public Quaternionf getFlightRotation(float partialTick) {
-		float yaw = -Mth.rotLerp(partialTick, yRotO, getYRot());
-		float pitch = Mth.rotLerp(partialTick, xRotO, getXRot());
-		float roll = rollDegrees(level().getGameTime(), entityData.get(ROLL_START), partialTick);
-		return new Quaternionf().rotationYXZ(yaw * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD, roll * Mth.DEG_TO_RAD);
 	}
 
 	@Override
@@ -196,17 +156,15 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 		if (!(level() instanceof ServerLevel server) || isRemoved()) {
 			return;
 		}
-
 		if (potHit && hit instanceof BlockHitResult block && !server.getBlockState(block.getBlockPos()).is(Blocks.DECORATED_POT)
 				&& getOwner() instanceof ServerPlayer player) {
 			YearEchoCriteriaTriggers.SHATTER_FRAGILE.get().trigger(player);
 		}
-		Vec3 impact = hit.getLocation();
-		detonate(server, impact, hit instanceof SurfaceHit surfaceHit ? surfaceHit.surfacePosition() : impact);
+		detonate(server, hit.getLocation());
 		discard();
 	}
 
-	private void detonate(ServerLevel server, Vec3 impact, Vec3 particlePosition) {
+	private void detonate(ServerLevel server, Vec3 impact) {
 		Entity owner = getOwner();
 		DamageSource damageSource = server.damageSources().explosion(this, owner);
 		Explosion explosion = new Explosion(server, this, damageSource,
@@ -216,7 +174,6 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 		if (EventHooks.onExplosionStart(server, explosion)) {
 			return;
 		}
-
 		PyroProgress.exploded(server, explosion, this, owner == null ? null : owner.getUUID());
 		server.gameEvent(this, GameEvent.EXPLODE, impact);
 		server.playSound(null, impact.x, impact.y, impact.z,
@@ -242,7 +199,9 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 						PyroProgress.harmed(server, explosion, living);
 					}
 					if (living.isAlive()) {
-						Vec3 impulse = push.normalize().scale(FirecrackerExplosion.SNAP_KNOCKBACK * falloff);
+						// 原版实体命中点取目标位置，正中命中时无法由此计算径向方向。
+						Vec3 direction = push.lengthSqr() == 0.0 ? getDeltaMovement() : push;
+						Vec3 impulse = direction.normalize().scale(FirecrackerExplosion.SNAP_KNOCKBACK * falloff);
 						Vec3 focused = field.focus(living.getBoundingBox(), new Vec3(impulse.x,
 								Math.max(impulse.y, FirecrackerExplosion.SNAP_LIFT * falloff), impulse.z));
 						living.push(focused.x, focused.y, focused.z);
@@ -251,13 +210,13 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 				}
 			}
 		}
-
-		PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(particlePosition)),
-				new FirecrackerBurstPayload(particlePosition, FirecrackerBurstPayload.Style.SNAP));
+		FirecrackerExplosion.sendEffect(server, impact, Style.SNAP);
 		PyroProgress.afterDamage(server, explosion);
 		FirecrackerExplosion.scareNearby(server, impact, owner == null ? null : owner.getUUID());
 		if (owner instanceof ServerPlayer serverPlayer) {
-			if (shattered) YearEchoCriteriaTriggers.SHATTER_FRAGILE.get().trigger(serverPlayer);
+			if (shattered) {
+				YearEchoCriteriaTriggers.SHATTER_FRAGILE.get().trigger(serverPlayer);
+			}
 			YearEchoCriteriaTriggers.SNAP_POP.get().trigger(serverPlayer);
 		}
 	}

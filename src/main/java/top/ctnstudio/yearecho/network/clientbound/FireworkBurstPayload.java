@@ -39,7 +39,6 @@ public record FireworkBurstPayload(
 		event.registrar("1").playToClient(TYPE, STREAM_CODEC, handler);
 	}
 
-
 	@Override
 	public @NotNull Type<FireworkBurstPayload> type() {
 		return TYPE;

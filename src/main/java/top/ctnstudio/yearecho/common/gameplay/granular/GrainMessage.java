@@ -29,7 +29,9 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-/** Only size adjustments and a discrete left click originate on the client. */
+/**
+ * 客户端只发送尺寸调整和单次左键点击操作。
+ */
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
 public record GrainMessage(int size, boolean offhand) implements CustomPacketPayload {
 	public static final int THROW = -1;
@@ -39,8 +41,6 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 			ByteBufCodecs.INT, GrainMessage::size,
 			ByteBufCodecs.BOOL, GrainMessage::offhand, GrainMessage::new);
 
-	@Override public Type<GrainMessage> type() { return TYPE; }
-
 	@SubscribeEvent
 	public static void register(RegisterPayloadHandlersEvent event) {
 		event.registrar("1").playToServer(TYPE, CODEC, (packet, context) -> packet.apply(context.player()));
@@ -48,53 +48,31 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void snowImpact(ProjectileImpactEvent event) {
-		if (!(event.getProjectile() instanceof Snowball ball) || !(ball.level() instanceof ServerLevel level)) return;
+		if (!(event.getProjectile() instanceof Snowball ball) || !(ball.level() instanceof ServerLevel level)) {
+			return;
+		}
 		Action action = snowImpactAction(ball, event.getRayTraceResult());
-		if (action == null) return;
+		if (action == null) {
+			return;
+		}
 		Vec3 at = action.position();
 		PacketDistributor.sendToPlayersNear(level, null, at.x, at.y, at.z, 64, action);
 	}
 
 	@Nullable
 	public static Action snowImpactAction(Snowball ball, HitResult hit) {
-		if (!ball.getItem().is(Items.SNOWBALL) || hit.getType() == HitResult.Type.MISS) return null;
+		if (!ball.getItem().is(Items.SNOWBALL) || hit.getType() == HitResult.Type.MISS) {
+			return null;
+		}
 		Vec3 normal = hit instanceof BlockHitResult block ? Vec3.atLowerCornerOf(block.getDirection().getNormal())
 				: ball.getDeltaMovement().normalize().reverse();
 		return new Action(ball.getId(), SNOW_IMPACT, hit.getLocation(), normal, Block.getId(Blocks.SNOW_BLOCK.defaultBlockState()), 24);
 	}
 
-	private void apply(Player player) {
-		if (!(player.level() instanceof ServerLevel server) || player.isSpectator() || !player.mayBuild()) return;
-		InteractionHand hand = offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-		var stack = player.getItemInHand(hand);
-		if (size == THROW) {
-			if (offhand || !stack.is(YearEchoItems.GRAIN_SHOVEL.get()) || player.getCooldowns().isOnCooldown(stack.getItem())) return;
-			player.getCooldowns().addCooldown(stack.getItem(), 5);
-			emit(server, player, hand, GrainTool.amount(stack) * 2, true);
-		} else if (stack.is(YearEchoItems.GRAIN_SHOVEL.get()) || stack.is(YearEchoItems.BROOM.get())) {
-			GrainTool.configure(stack, size);
-		}
-	}
-
-	public record Action(int actor, int kind, Vec3 position, Vec3 direction, int value, int extra) implements CustomPacketPayload {
-		private static final Type<Action> TYPE = new Type<>(YearEcho.id("loose_action"));
-		private static final StreamCodec<FriendlyByteBuf, Action> CODEC = StreamCodec.of((buffer, action) -> {
-			buffer.writeVarInt(action.actor);
-			buffer.writeByte(action.kind);
-			buffer.writeVec3(action.position);
-			buffer.writeVec3(action.direction);
-			buffer.writeVarInt(action.value);
-			buffer.writeVarInt(action.extra);
-		}, buffer -> new Action(buffer.readVarInt(), buffer.readByte(), buffer.readVec3(), buffer.readVec3(),
-				buffer.readVarInt(), buffer.readVarInt()));
-		@Override public Type<Action> type() { return TYPE; }
-		public static void register(RegisterPayloadHandlersEvent event, IPayloadHandler<Action> handler) {
-			event.registrar("1").playToClient(TYPE, CODEC, handler);
-		}
-	}
-
 	static void emit(ServerLevel level, Player player, InteractionHand hand, int count, boolean toss) {
-		if (hand != InteractionHand.MAIN_HAND) return;
+		if (hand != InteractionHand.MAIN_HAND) {
+			return;
+		}
 		var material = GrainTool.output(player.getOffhandItem());
 		if (material.isAir()) {
 			player.displayClientMessage(Component.translatable("grain.yearecho.sample"), true);
@@ -108,7 +86,9 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 		Vec3 tip = eye.add(direction.scale(.75)).add(side.scale(right ? .22 : -.22)).add(0, -.24, 0);
 		var hit = level.clip(new ClipContext(eye, tip, ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, player));
-		if (hit.getType() == HitResult.Type.BLOCK) tip = hit.getLocation().lerp(eye, .22);
+		if (hit.getType() == HitResult.Type.BLOCK) {
+			tip = hit.getLocation().lerp(eye, .22);
+		}
 		int state = Block.getId(material);
 		send(level, player, toss ? TOSS : SPRINKLE, tip, state, count);
 	}
@@ -117,5 +97,50 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 		Vec3 direction = kind == SWEEP ? Vec3.directionFromRotation(0, player.getYRot()) : player.getLookAngle();
 		PacketDistributor.sendToPlayersNear(level, null, position.x, position.y, position.z, 64,
 				new Action(player.getId(), kind, position, direction, value, extra));
+	}
+
+	@Override
+	public Type<GrainMessage> type() {
+		return TYPE;
+	}
+
+	private void apply(Player player) {
+		if (!(player.level() instanceof ServerLevel server) || player.isSpectator() || !player.mayBuild()) {
+			return;
+		}
+		InteractionHand hand = offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+		var stack = player.getItemInHand(hand);
+		if (size == THROW) {
+			if (offhand || !stack.is(YearEchoItems.GRAIN_SHOVEL.get()) || player.getCooldowns().isOnCooldown(stack.getItem())) {
+				return;
+			}
+			player.getCooldowns().addCooldown(stack.getItem(), 5);
+			emit(server, player, hand, GrainTool.amount(stack) * 2, true);
+		} else if (stack.is(YearEchoItems.GRAIN_SHOVEL.get()) || stack.is(YearEchoItems.BROOM.get())) {
+			GrainTool.configure(stack, size);
+		}
+	}
+
+	public record Action(int actor, int kind, Vec3 position, Vec3 direction, int value,
+	                     int extra) implements CustomPacketPayload {
+		private static final Type<Action> TYPE = new Type<>(YearEcho.id("loose_action"));
+		private static final StreamCodec<FriendlyByteBuf, Action> CODEC = StreamCodec.of((buffer, action) -> {
+			buffer.writeVarInt(action.actor);
+			buffer.writeByte(action.kind);
+			buffer.writeVec3(action.position);
+			buffer.writeVec3(action.direction);
+			buffer.writeVarInt(action.value);
+			buffer.writeVarInt(action.extra);
+		}, buffer -> new Action(buffer.readVarInt(), buffer.readByte(), buffer.readVec3(), buffer.readVec3(),
+				buffer.readVarInt(), buffer.readVarInt()));
+
+		public static void register(RegisterPayloadHandlersEvent event, IPayloadHandler<Action> handler) {
+			event.registrar("1").playToClient(TYPE, CODEC, handler);
+		}
+
+		@Override
+		public Type<Action> type() {
+			return TYPE;
+		}
 	}
 }

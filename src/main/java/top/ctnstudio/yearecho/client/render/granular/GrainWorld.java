@@ -7,18 +7,18 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.Tags;
-import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
+import org.joml.Matrix4f;
+import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
 import top.ctnstudio.yearecho.client.granular.GrainOptions;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
-import net.minecraft.world.phys.AABB;
-import org.joml.Matrix4f;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
 import top.ctnstudio.yearecho.common.gameplay.granular.RegionLedger;
 
 import java.nio.IntBuffer;
@@ -26,12 +26,23 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 
-/** Allocation pages share a launch transform, never a position, support, velocity or collider. */
+/**
+ * 同一分配页的颗粒只共用发射变换，各自维护位置、支撑、速度和碰撞体。
+ */
 final class GrainWorld {
 	private static final int MAX_PAGES = 32000;
 	private static final int RETIRE_TICKS = 10;
-	private final ClientLevel level;
 	final GrainArchive archive;
+	final ToolScene tools = new ToolScene();
+	private final ClientLevel level;
+	private final Matrix4f sampleView = new Matrix4f();
+	private final Matrix4f measuredView = new Matrix4f();
+	private final GrainEnvironment terrain;
+	private final ArrayList<Page> pages = new ArrayList<>();
+	private final List<Page> sampling = new ArrayList<>();
+	private final LongOpenHashSet occupied = new LongOpenHashSet();
+	private final IdentityHashMap<BlockState, TextureAtlasSprite> sprites = new IdentityHashMap<>();
+	private final List<Spawn> pending = new ArrayList<>();
 	private GrainArchive.Capture capture;
 	private long nextObservation;
 	private boolean observed;
@@ -43,45 +54,40 @@ final class GrainWorld {
 	private AABB bounds;
 	private boolean visible = true;
 	private boolean inView = true, fastMotion = true;
-	private final Matrix4f sampleView = new Matrix4f();
-	private final Matrix4f measuredView = new Matrix4f();
 	private Vec3 measuredEye;
-
 	private boolean clearing;
-
-	final ToolScene tools = new ToolScene();
-	private final GrainEnvironment terrain;
-	private final ArrayList<Page> pages = new ArrayList<>();
-	private final List<Page> sampling = new ArrayList<>();
 	private long sampleTick = -1;
-	private final LongOpenHashSet occupied = new LongOpenHashSet();
 	private BlockPos sampleBase;
 	private int nextId = 1, live, slots;
 	private int budget;
 	private int exactRange = 12;
 	private int slow, fast;
-	private final IdentityHashMap<BlockState, TextureAtlasSprite> sprites = new IdentityHashMap<>();
-	private final List<Spawn> pending = new ArrayList<>();
 
-	boolean visible() { return visible; }
+	GrainWorld(ClientLevel level) {
+		this.level = level;
+		archive = new GrainArchive(level, this);
+		terrain = new GrainEnvironment(level);
+	}
+
+	boolean visible() {
+		return visible;
+	}
 
 	void clear(int mask, GrainBatch batch) {
-		if (batch != null) batch.cancelSample();
+		if (batch != null) {
+			batch.cancelSample();
+		}
 		sampling.clear();
 		capture = null;
 		observed = false;
 		nextObservation = sampleTick = 0;
 		pending.removeIf(spawn -> GrainClear.matches(mask, spawn.material) && !tools.contains(spawn.origin));
 		for (Page page : pages) {
-			if (GrainClear.matches(mask, page.start.material)) page.clear = true;
+			if (GrainClear.matches(mask, page.start.material)) {
+				page.clear = true;
+			}
 		}
 		clearing = true;
-	}
-
-	record Spawn(Vec3 origin, Vec3 velocity, BlockState material, int count, boolean restored, boolean impact, long expires) {
-		Spawn(Vec3 origin, Vec3 velocity, BlockState material, int count) {
-			this(origin, velocity, material, count, false, false, 0);
-		}
 	}
 
 	void resume(Vec3 point, BlockState material, int count) {
@@ -89,19 +95,27 @@ final class GrainWorld {
 	}
 
 	void resume(Vec3 point, BlockState material, int count, long expires) {
-		if (pending.size() < 4096) pending.add(new Spawn(point, Vec3.ZERO, material, count, true, false, expires));
+		if (pending.size() < 4096) {
+			pending.add(new Spawn(point, Vec3.ZERO, material, count, true, false, expires));
+		}
 	}
 
 	void snowPatch(Vec3 point, Vec3 normal, BlockState state, int count, long expires) {
-		if (pending.size() < 4096) pending.add(new Spawn(point.add(normal.scale(.18)), normal.scale(-.15),
-				state, count, false, true, expires));
+		if (pending.size() < 4096) {
+			pending.add(new Spawn(point.add(normal.scale(.18)), normal.scale(-.15),
+					state, count, false, true, expires));
+		}
 	}
 
 	void observe(GrainFallback fallback, boolean gpu) {
 		long now = level.getGameTime();
-		if (gpu && !pages.isEmpty() && !observed) return;
+		if (gpu && !pages.isEmpty() && !observed) {
+			return;
+		}
 		if (!observed) {
-			if (now < nextObservation) return;
+			if (now < nextObservation) {
+				return;
+			}
 			capture = archive.new Capture();
 			nextObservation = now + 6;
 		}
@@ -112,33 +126,14 @@ final class GrainWorld {
 		observed = false;
 	}
 
-	private static final class Page {
-		final int id;
-		final Spawn start;
-		long retiring = -1;
-		long expires;
-		boolean clear, expire;
-		double nearest;
-		boolean carried, dead, sampled;
-		Page(int id, Spawn start, long now) {
-			this.id = id;
-			this.start = start;
-			expires = start.expires > 0 ? start.expires : now + RegionLedger.LIFETIME;
-		}
-	}
-
-	GrainWorld(ClientLevel level) {
-		this.level = level;
-		archive = new GrainArchive(level, this);
-		terrain = new GrainEnvironment(level);
-	}
-
 	void action(GrainMessage.Action action) {
 		if (action.kind() == GrainMessage.SWEEP || action.kind() == GrainMessage.EMPTY) {
 			tools.action(action, level.getGameTime());
 			return;
 		}
-		if (pending.size() >= 4096) return;
+		if (pending.size() >= 4096) {
+			return;
+		}
 		if (action.kind() == GrainMessage.SNOW_IMPACT) {
 			Vec3 normal = action.direction().normalize();
 			Vec3 start = action.position().add(normal.scale(.18));
@@ -146,26 +141,36 @@ final class GrainWorld {
 			pending.add(new Spawn(start, normal.scale(.052).add(0, .04, 0), Blocks.SNOW_BLOCK.defaultBlockState(), 6));
 			return;
 		}
-		if (action.kind() != GrainMessage.SPRINKLE && action.kind() != GrainMessage.TOSS) return;
+		if (action.kind() != GrainMessage.SPRINKLE && action.kind() != GrainMessage.TOSS) {
+			return;
+		}
 		BlockState material = Block.stateById(action.value());
-		if (!GrainTool.isPowder(material)) return;
+		if (!GrainTool.isPowder(material)) {
+			return;
+		}
 		boolean toss = action.kind() == GrainMessage.TOSS;
 		Vec3 at = toss ? action.position() : tools.outlet(action, level);
-		Vec3 velocity = toss ? action.direction().scale(.65).add(0,.12,0) : action.direction().scale(.055).add(0,-.045,0);
+		Vec3 velocity = toss ? action.direction().scale(.65).add(0, .12, 0) : action.direction().scale(.055).add(0, -.045, 0);
 		var user = level.getEntity(action.actor());
 		if (user != null) {
 			Vec3 movement = user.position().subtract(user.xo, user.yo, user.zo);
-			if (movement.lengthSqr() < 1) velocity = velocity.add(movement.scale(.48));
+			if (movement.lengthSqr() < 1) {
+				velocity = velocity.add(movement.scale(.48));
+			}
 			Vec3 last = Vec3.directionFromRotation(user.xRotO, user.yRotO);
 			velocity = velocity.add(action.direction().subtract(last).scale(.065));
 		}
-		int count = Math.clamp(action.extra(),1,352);
-		pending.add(new Spawn(at,velocity,material,count));
-		if (toss) dust(action.position(),material,GrainTool.isSnow(material));
+		int count = Math.clamp(action.extra(), 1, 352);
+		pending.add(new Spawn(at, velocity, material, count));
+		if (toss) {
+			dust(action.position(), material, GrainTool.isSnow(material));
+		}
 	}
 
 	private void dust(Vec3 point, BlockState state, boolean snow) {
-		if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.distanceToSqr(point)>24*24) return;
+		if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.distanceToSqr(point) > 24 * 24) {
+			return;
+		}
 		boolean wet = level.isRainingAt(BlockPos.containing(point));
 		boolean gravel = state.is(Tags.Blocks.GRAVELS);
 		var particle = snow ? ParticleTypes.SNOWFLAKE : new BlockParticleOption(ParticleTypes.BLOCK, state);
@@ -177,22 +182,28 @@ final class GrainWorld {
 		}
 	}
 
-	List<Spawn> pending() { return pending; }
+	List<Spawn> pending() {
+		return pending;
+	}
 
 	void fallback(GrainBatch batch, GrainFallback fallback) {
 		if (!pages.isEmpty()) {
 			float[] data = batch.fallbackSnapshot();
 			int stride = Math.max(1, (data.length / 8 + 2047) / 2048);
 			for (int i = 0; i < data.length; i += 8 * stride) {
-				int owner = (int)data[i+7];
-				if (owner < 0 || owner >= pages.size() || data[i+5] < -1e8) continue;
+				int owner = (int) data[i + 7];
+				if (owner < 0 || owner >= pages.size() || data[i + 5] < -1e8) {
+					continue;
+				}
 				var page = pages.get(owner);
-				if (page.retiring >= 0) continue;
-				boolean held = data[i+4] < -1e8;
-				Vec3 local = new Vec3(data[i],data[i+1],data[i+2]).scale(1./16);
+				if (page.retiring >= 0) {
+					continue;
+				}
+				boolean held = data[i + 4] < -1e8;
+				Vec3 local = new Vec3(data[i], data[i + 1], data[i + 2]).scale(1. / 16);
 				Vec3 position = held ? local : page.start.origin.add(local);
-				Vec3 motion = held ? Vec3.ZERO : new Vec3(data[i+4],data[i+5],data[i+6]).scale(1./320);
-				fallback.restore(new Spawn(position,motion,page.start.material,1,false,false,page.expires),level,held ? (int)data[i+6] : 0);
+				Vec3 motion = held ? Vec3.ZERO : new Vec3(data[i + 4], data[i + 5], data[i + 6]).scale(1. / 320);
+				fallback.restore(new Spawn(position, motion, page.start.material, 1, false, false, page.expires), level, held ? (int) data[i + 6] : 0);
 			}
 		}
 		pages.clear();
@@ -204,7 +215,9 @@ final class GrainWorld {
 
 	private void receive(GrainBatch batch, long now) {
 		IntBuffer snapshot = batch.pollSample();
-		if (snapshot == null) return;
+		if (snapshot == null) {
+			return;
+		}
 		occupied.clear();
 		int width = GrainBatch.WIDTH;
 		for (int i = 0; i < GrainBatch.COVERAGE_WORDS; i++) {
@@ -233,35 +246,41 @@ final class GrainWorld {
 			}
 			int hit = snapshot.get();
 			if (hit != 0 && effects-- > 0) {
-				Vec3 local = new Vec3((hit & 1023)-512, ((hit>>10)&1023)-512, ((hit>>20)&1023)-512);
-				dust(Vec3.atLowerCornerOf(sampleBase).add(local.scale(1./16)), page.start.material,
+				Vec3 local = new Vec3((hit & 1023) - 512, ((hit >> 10) & 1023) - 512, ((hit >> 20) & 1023) - 512);
+				dust(Vec3.atLowerCornerOf(sampleBase).add(local.scale(1. / 16)), page.start.material,
 						GrainTool.isSnow(page.start.material));
 			}
 		}
 		int end = snapshot.limit() - 8;
-		inView = snapshot.get(end+6) != 0;
-		fastMotion = snapshot.get(end+7) > 0;
+		inView = snapshot.get(end + 6) != 0;
+		fastMotion = snapshot.get(end + 7) > 0;
 		measuredView.set(sampleView);
 		measuredEye = sampleEye;
 		bounds = snapshot.get(end) == 0 ? null : new AABB(
-				sampleEye.x + (1048576 - snapshot.get(end)) / 64., sampleEye.y + (1048576 - snapshot.get(end+1)) / 64.,
-				sampleEye.z + (1048576 - snapshot.get(end+2)) / 64., sampleEye.x + (snapshot.get(end+3) - 1048576) / 64.,
-				sampleEye.y + (snapshot.get(end+4) - 1048576) / 64., sampleEye.z + (snapshot.get(end+5) - 1048576) / 64.);
-		if (active && !moving) nextObservation = now;
+				sampleEye.x + (1048576 - snapshot.get(end)) / 64., sampleEye.y + (1048576 - snapshot.get(end + 1)) / 64.,
+				sampleEye.z + (1048576 - snapshot.get(end + 2)) / 64., sampleEye.x + (snapshot.get(end + 3) - 1048576) / 64.,
+				sampleEye.y + (snapshot.get(end + 4) - 1048576) / 64., sampleEye.z + (snapshot.get(end + 5) - 1048576) / 64.);
+		if (active && !moving) {
+			nextObservation = now;
+		}
 		moving = active;
 		awake = simulated;
 		if (capture != null && snapshot.hasRemaining()) {
 			for (var page : sampling) {
 				var start = page.start;
-				int life = (int)Math.clamp(page.expires - capture.time, 1, RegionLedger.LIFETIME);
+				int life = (int) Math.clamp(page.expires - capture.time, 1, RegionLedger.LIFETIME);
 				boolean far = !page.carried && page.nearest > 96 * 96 && archive.ready();
 				for (int i = 0; i < start.count; i++) {
 					int xy = snapshot.get(), z = snapshot.get();
-					if (z == 0 || page.retiring >= 0) continue;
-					capture.sample(start.origin.x + (short)xy / 64., start.origin.y + (xy >> 16) / 64.,
-							start.origin.z + (short)z / 64., start.material, 1, life, z >>> 17, far);
+					if (z == 0 || page.retiring >= 0) {
+						continue;
+					}
+					capture.sample(start.origin.x + (short) xy / 64., start.origin.y + (xy >> 16) / 64.,
+							start.origin.z + (short) z / 64., start.material, 1, life, z >>> 17, far);
 				}
-				if (far) page.dead = true;
+				if (far) {
+					page.dead = true;
+				}
 			}
 			observed = true;
 		}
@@ -277,41 +296,60 @@ final class GrainWorld {
 				if (page.carried || !tools.vessels.isEmpty() || !tools.changes.isEmpty()) {
 					page.expire = true;
 					page.expires = now + RegionLedger.LIFETIME;
-				} else page.retiring = Math.max(0, page.expires - RETIRE_TICKS);
+				} else {
+					page.retiring = Math.max(0, page.expires - RETIRE_TICKS);
+				}
 			}
 			if (page.dead || page.retiring >= 0 && now - page.retiring >= RETIRE_TICKS) {
 				it.remove();
 				live -= page.start.count;
 				slots -= (page.start.count + 127) / 128;
 				batch.release(page.id);
-			} else if (page.retiring >= 0) retiring += page.start.count;
+			} else if (page.retiring >= 0) {
+				retiring += page.start.count;
+			}
 		}
 		int excess = live - retiring + demand - budget;
-		if (excess <= 0 && pages.size() < MAX_PAGES && slots + pending.size()*3 < batch.pageLimit()) return;
-		// Allocation order is creation order. Retire old batches first without sorting every frame.
+		if (excess <= 0 && pages.size() < MAX_PAGES && slots + pending.size() * 3 < batch.pageLimit()) {
+			return;
+		}
+		// 分配顺序就是创建顺序，按顺序淘汰旧批次可省去每帧排序。
 		for (Page page : pages) {
-			if (page.retiring >= 0 || page.carried || page.expire) continue;
-			if (tools.vessels.isEmpty() && tools.changes.isEmpty()) page.retiring = now;
-			else if (!page.expire) page.expire = true;
+			if (page.retiring >= 0 || page.carried || page.expire) {
+				continue;
+			}
+			if (tools.vessels.isEmpty() && tools.changes.isEmpty()) {
+				page.retiring = now;
+			} else if (!page.expire) {
+				page.expire = true;
+			}
 			excess -= page.start.count;
-			if (excess <= 0) break;
+			if (excess <= 0) {
+				break;
+			}
 		}
 	}
 
 	float submit(GrainBatch batch, Vec3 eye, GrainOptions options, float partial, float seconds, Matrix4f view) {
 		long now = level.getGameTime();
 		receive(batch, now);
-		int maximum = Math.min(options.limit(),batch.hardwareLimit());
+		int maximum = Math.min(options.limit(), batch.hardwareLimit());
 		budget = maximum;
-		if (options.adaptive && seconds>0 && seconds<.25f) {
-			slow = seconds>.025 ? slow+1 : Math.max(0,slow-1);
-			fast = seconds<.019 ? fast+1 : 0;
-			if (slow>=8) { exactRange=Math.max(3,exactRange-2); slow=0; }
-			if (fast>=90) { exactRange=Math.min(24,exactRange+2); fast=0; }
+		if (options.adaptive() && seconds > 0 && seconds < .25f) {
+			slow = seconds > .025 ? slow + 1 : Math.max(0, slow - 1);
+			fast = seconds < .019 ? fast + 1 : 0;
+			if (slow >= 8) {
+				exactRange = Math.max(3, exactRange - 2);
+				slow = 0;
+			}
+			if (fast >= 90) {
+				exactRange = Math.min(24, exactRange + 2);
+				fast = 0;
+			}
 		}
 		int range = options.distance();
-		int detail = options.adaptive ? Math.min(range,exactRange) : range;
-		int distance = Math.max(32,range);
+		int detail = options.adaptive() ? Math.min(range, exactRange) : range;
+		int distance = Math.max(32, range);
 		boolean changed = !pending.isEmpty() || !tools.changes.isEmpty() || clearing;
 		clearing = false;
 		if (changed) {
@@ -319,25 +357,31 @@ final class GrainWorld {
 			nextObservation = Math.min(nextObservation, now + 4);
 		}
 		int demand = 0;
-		for (var spawn : pending) demand += spawn.count;
+		for (var spawn : pending) {
+			demand += spawn.count;
+		}
 		int skip = Math.max(0, demand - budget);
-		retire(batch,now,Math.min(demand,budget));
-		int capacity = Math.min(batch.hardwareLimit(), Math.max(maximum + Math.min(4096,maximum/4),live));
-		batch.quality(capacity,options.detail);
+		retire(batch, now, Math.min(demand, budget));
+		int capacity = Math.min(batch.hardwareLimit(), Math.max(maximum + Math.min(4096, maximum / 4), live));
+		batch.quality(capacity, options.detail());
 		for (var request : pending) {
 			if (skip >= request.count) {
 				skip -= request.count;
 				continue;
 			}
-			int count = Math.min(request.count - skip, capacity-live);
+			int count = Math.min(request.count - skip, capacity - live);
 			skip = 0;
-			if (count <= 0) break;
+			if (count <= 0) {
+				break;
+			}
 			Spawn spawn = count == request.count ? request : new Spawn(request.origin, request.velocity, request.material, count, request.restored, request.impact, request.expires);
 			int required = (spawn.count + 127) / 128;
-			if (pages.size() >= MAX_PAGES || slots + required > batch.pageLimit()) break;
+			if (pages.size() >= MAX_PAGES || slots + required > batch.pageLimit()) {
+				break;
+			}
 			slots += required;
-			pages.add(new Page(nextId++, spawn,now));
-			live+=spawn.count;
+			pages.add(new Page(nextId++, spawn, now));
+			live += spawn.count;
 		}
 		pending.clear();
 		if (pages.isEmpty()) {
@@ -346,59 +390,86 @@ final class GrainWorld {
 			return 0;
 		}
 		boolean filtering = false;
-		for (var page : pages) filtering |= page.clear || page.expire;
-		if (filtering) {
-			for (var v : tools.vessels.values()) tools.changes.add(new ToolScene.Change(v, ToolScene.PROTECT));
-		}
-		// Terrain frusta are expanded to include the camera's chunk. Use the actual particle projection.
-		boolean sameView = measuredEye != null && measuredEye.distanceToSqr(eye) < .0025 && measuredView.equals(view, .002f);
-		visible = changed || bounds == null || bounds.distanceToSqr(eye) < (distance+8.)*(distance+8.)
-				&& (!sameView || inView || fastMotion);
-		boolean idle = now >= blastUntil && !fastMotion && !changed && !filtering && tools.boxes.isEmpty();
-		if (!visible && idle && lastStep == now) return 0;
 		for (var page : pages) {
-			if (!page.sampled) {
-				terrain.request(page.start.origin,1.5);
-				terrain.request(page.start.origin.add(page.start.velocity.scale(3)),1.5);
+			filtering |= page.clear || page.expire;
+		}
+		if (filtering) {
+			for (var v : tools.vessels.values()) {
+				tools.changes.add(new ToolScene.Change(v, ToolScene.PROTECT));
 			}
 		}
-		for (long key : occupied) terrain.request(key);
-		for (var change : tools.changes) if (change.kind()==ToolScene.RESTORE) terrain.request(change.vessel().center(),1);
-		terrain.prepare(eye,partial,distance,tools);
-		// A zero-time pass still updates the view and draws cached poses. Recheck the world at least once per tick.
-		// A pending GPU readback may still describe the sleeping scene from before the explosion.
-		if (tools.hasBlasts()) blastUntil = now + 20;
+		// 地形视锥会扩展到包含相机所在区块，颗粒可见性应按实际投影判断。
+		boolean sameView = measuredEye != null && measuredEye.distanceToSqr(eye) < .0025 && measuredView.equals(view, .002f);
+		visible = changed || bounds == null || bounds.distanceToSqr(eye) < (distance + 8.) * (distance + 8.)
+				&& (!sameView || inView || fastMotion);
+		boolean idle = now >= blastUntil && !fastMotion && !changed && !filtering && tools.boxes.isEmpty();
+		if (!visible && idle && lastStep == now) {
+			return 0;
+		}
+		for (var page : pages) {
+			if (!page.sampled) {
+				terrain.request(page.start.origin, 1.5);
+				terrain.request(page.start.origin.add(page.start.velocity.scale(3)), 1.5);
+			}
+		}
+		for (long key : occupied) {
+			terrain.request(key);
+		}
+		for (var change : tools.changes) {
+			if (change.kind() == ToolScene.RESTORE) {
+				terrain.request(change.vessel().center(), 1);
+			}
+		}
+		terrain.prepare(eye, partial, distance, tools);
+		// 时间步长为零时仍更新视图并绘制缓存姿态。每个游戏刻至少重新检查一次世界状态。
+		// 尚未完成的 GPU 回读可能仍是爆炸前的休眠状态。
+		if (tools.hasBlasts()) {
+			blastUntil = now + 20;
+		}
 		boolean interaction = changed || filtering || now < blastUntil || terrain.needsStep();
 		if ((!awake || !fastMotion) && !interaction) {
-			if (lastStep == now) seconds = 0;
-			else if (seconds > 0) seconds = 1f / 120;
+			if (lastStep == now) {
+				seconds = 0;
+			} else if (seconds > 0) {
+				seconds = 1f / 120;
+			}
 		}
-		if (seconds > 0) lastStep = now;
-		terrain.upload(batch,eye,tools,seconds,distance);
+		if (seconds > 0) {
+			lastStep = now;
+		}
+		terrain.upload(batch, eye, tools, seconds, distance);
 		var models = Minecraft.getInstance().getBlockRenderer();
 		sprites.clear();
 		for (var page : pages) {
-			Spawn start=page.start;
+			Spawn start = page.start;
 			Vec3 at = start.origin, velocity = start.velocity;
 			TextureAtlasSprite sprite = sprites.get(start.material);
 			if (sprite == null) {
 				sprite = models.getBlockModel(start.material).getParticleIcon();
 				sprites.put(start.material, sprite);
 			}
-			boolean added=batch.add(page.id,start.count,GrainBatch.WORLD,
-					(float)(at.x-eye.x),(float)(at.y-eye.y),(float)(at.z-eye.z),0,0,0,1,
-					sprite.getU0(),sprite.getV0(),sprite.getU1(),sprite.getV1(),.7f,GrainTool.isSnow(start.material),
-					start.origin.x,start.origin.y,start.origin.z,1,-1,(float)velocity.x,(float)velocity.y,(float)velocity.z,null,0);
-			if (!added) throw new IllegalStateException("Unable to allocate a particle history page");
+			boolean added = batch.add(page.id, start.count, GrainBatch.WORLD,
+					(float) (at.x - eye.x), (float) (at.y - eye.y), (float) (at.z - eye.z), 0, 0, 0, 1,
+					sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(), .7f, GrainTool.isSnow(start.material),
+					start.origin.x, start.origin.y, start.origin.z, 1, -1, (float) velocity.x, (float) velocity.y, (float) velocity.z, null, 0);
+			if (!added) {
+				throw new IllegalStateException("Unable to allocate a particle history page");
+			}
 			if (page.clear || page.expire) {
 				batch.clearLoose(!page.clear);
 				page.clear = page.expire = false;
 			}
-			if (start.restored) batch.restored();
-			if (start.impact) batch.snowImpact();
-			if (start.material.is(Tags.Blocks.GRAVELS)) batch.gravel();
-			float size = page.retiring < 0 ? 1 : Math.clamp(1-(now-page.retiring+partial)/RETIRE_TICKS,0,1);
-			batch.appearance(size*size*(3-2*size),detail,distance);
+			if (start.restored) {
+				batch.restored();
+			}
+			if (start.impact) {
+				batch.snowImpact();
+			}
+			if (start.material.is(Tags.Blocks.GRAVELS)) {
+				batch.gravel();
+			}
+			float size = page.retiring < 0 ? 1 : Math.clamp(1 - (now - page.retiring + partial) / RETIRE_TICKS, 0, 1);
+			batch.appearance(size * size * (3 - 2 * size), detail, distance);
 		}
 		boolean observe = now >= nextObservation && capture == null;
 		if (now >= sampleTick && batch.requestSample(observe, true)) {
@@ -411,8 +482,31 @@ final class GrainWorld {
 			sampleView.set(view);
 			BlockPos camera = BlockPos.containing(eye);
 			sampleBase = new BlockPos(camera.getX() & ~3, camera.getY() & ~3, camera.getZ() & ~3);
-			sampleTick=now+2;
+			sampleTick = now + 2;
 		}
 		return seconds;
+	}
+
+	record Spawn(Vec3 origin, Vec3 velocity, BlockState material, int count, boolean restored, boolean impact,
+	             long expires) {
+		Spawn(Vec3 origin, Vec3 velocity, BlockState material, int count) {
+			this(origin, velocity, material, count, false, false, 0);
+		}
+	}
+
+	private static final class Page {
+		final int id;
+		final Spawn start;
+		long retiring = -1;
+		long expires;
+		boolean clear, expire;
+		double nearest;
+		boolean carried, dead, sampled;
+
+		Page(int id, Spawn start, long now) {
+			this.id = id;
+			this.start = start;
+			expires = start.expires > 0 ? start.expires : now + RegionLedger.LIFETIME;
+		}
 	}
 }

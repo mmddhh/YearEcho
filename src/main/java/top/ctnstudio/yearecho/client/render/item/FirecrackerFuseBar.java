@@ -1,11 +1,11 @@
 package top.ctnstudio.yearecho.client.render.item;
 
-import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 
 public class FirecrackerFuseBar {
@@ -17,7 +17,6 @@ public class FirecrackerFuseBar {
 		if (level == null || (fuse == null && !stack.has(YearEchoDataComponents.SPARKLER_REMAINING.get()))) {
 			return;
 		}
-
 		float fraction = stack.getItem() instanceof SparklerItem
 				? SparklerItem.remaining(stack, level.getGameTime()) / (float) SparklerItem.BURN_DURATION
 				: Mth.clamp(fuse.remaining(level.getGameTime()) / (float) fuse.duration(), 0, 1);

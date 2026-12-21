@@ -17,23 +17,33 @@ final class GuzhengScore {
 	private static final String TAG = "yearecho_guzheng";
 	private static final int[] SCALE = {0, 2, 4, 5, 7, 9, 11};
 
-	// The low byte stores the key. The remaining bits store the server tick offset.
+	// 最低 8 位存琴键编号，其余位存相对服务端起始刻的偏移量。
 	static int encode(int tick, int key) {
 		return (tick << 8) | key;
 	}
 
 	static int[] read(ItemStack sheet) {
-		if (!sheet.is(YearEchoItems.SHEET_MUSIC.get())) return new int[0];
+		if (!sheet.is(YearEchoItems.SHEET_MUSIC.get())) {
+			return new int[0];
+		}
 		int[] notes = sheet.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getIntArray(TAG);
-		if (notes.length > MAX_NOTES) return new int[0];
+		if (notes.length > MAX_NOTES) {
+			return new int[0];
+		}
 		int previous = -1;
 		int chord = 0;
 		for (int entry : notes) {
 			int tick = entry >>> 8;
 			int key = entry & 255;
-			if (tick < previous || tick > MAX_TICKS || key >= KEYS) return new int[0];
-			if (tick != previous) chord = 0;
-			if ((chord & (1 << key)) != 0 || Integer.bitCount(chord) >= 7) return new int[0];
+			if (tick < previous || tick > MAX_TICKS || key >= KEYS) {
+				return new int[0];
+			}
+			if (tick != previous) {
+				chord = 0;
+			}
+			if ((chord & (1 << key)) != 0 || Integer.bitCount(chord) >= 7) {
+				return new int[0];
+			}
 			chord |= 1 << key;
 			previous = tick;
 		}
@@ -52,7 +62,7 @@ final class GuzhengScore {
 			case 1 -> SoundEvents.NOTE_BLOCK_HARP;
 			default -> SoundEvents.NOTE_BLOCK_FLUTE;
 		};
-		// Vanilla note samples centre on F sharp. Keep pitch inside the sound engine's range.
+		// 原版音符采样以升 F 为中心音，变调范围必须落在声音引擎支持的区间内。
 		float pitch = (float) Math.pow(2, (SCALE[key % 7] - 6) / 12.0);
 		level.playSound(null, pos, sound.value(), SoundSource.RECORDS, 1.0F, pitch);
 		level.sendParticles(ParticleTypes.NOTE, pos.getX() + .5, pos.getY() + 1.1, pos.getZ() + .5,

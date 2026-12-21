@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.api.firecracker.ChainIgnitable;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
 import top.ctnstudio.yearecho.api.tick.StackTicker;
-import top.ctnstudio.yearecho.common.block.firework.FirecrackerChainBlock;
+import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -78,7 +78,6 @@ public class FirecrackerContainerIndex {
 				triggeredAny = true;
 			}
 		}
-
 		if (triggeredAny) {
 			container.setChanged();
 			FirecrackerScheduler.containerChanged(level, pos, container);
@@ -86,16 +85,16 @@ public class FirecrackerContainerIndex {
 	}
 
 	public static boolean isExplosiveStack(ItemStack stack) {
-		if (ShowItems.isSpentTube(stack)) return false;
-		return stack.getItem() instanceof FirecrackerItem
-				|| stack.is(YearEchoItems.FIRECRACKER_LARGE.get())
+		if (ShowItems.isSpentTube(stack)) {
+			return false;
+		}
+		return FirecrackerItem.canLight(stack)
 				|| stack.getItem() instanceof SnapCrackerItem
 				|| stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get())
 				|| stack.is(YearEchoItems.FIREWORK_TUBE_NORMAL.get())
 				|| stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())
 				|| stack.is(YearEchoItems.FIRECRACKER_TWO_STAGE.get())
-				|| stack.is(YearEchoItems.FIRECRACKER_BIG_RED.get())
-				|| stack.is(YearEchoItems.FIRECRACKER_CHAIN.get());
+				|| stack.is(YearEchoItems.BIG_RED_FIRECRACKER.get());
 	}
 
 	public static void detonateStackBurst(
@@ -145,8 +144,8 @@ public class FirecrackerContainerIndex {
 				FirecrackerExplosion.burstLight(level, center, null, owner, Style.SNAP);
 			}
 		} else if (stack.is(YearEchoItems.FIRECRACKER_CHAIN.get())
-				|| stack.is(YearEchoItems.FIRECRACKER_BIG_RED.get())) {
-			FirecrackerChainBlock.trigger(level, center, owner);
+				|| stack.is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
+			FirecrackerChainEntity.trigger(level, center, owner, FirecrackerChainEntity.popped(stack));
 		} else if (stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) {
 			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK);
 		} else {
@@ -162,7 +161,6 @@ public class FirecrackerContainerIndex {
 		if (container.isRemoved() || container.getLootTable() != null) {
 			return;
 		}
-
 		Vec3 origin = new Vec3(pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5);
 		scrambleAndEject(level, container, container.getContainerSize(), origin, owner, 0, 0.50, 0.34);
 		if (owner != null) {
@@ -195,7 +193,6 @@ public class FirecrackerContainerIndex {
 		for (int index = size - 1; index > 0; index--) {
 			Collections.swap(contents, index, random.nextInt(index + 1));
 		}
-
 		List<Integer> prioritySlots = new ArrayList<>();
 		List<Integer> ordinarySlots = new ArrayList<>();
 		for (int slot = 0; slot < size; slot++) {
@@ -229,7 +226,7 @@ public class FirecrackerContainerIndex {
 	}
 
 	private static int ejectItemPhysically(ServerLevel level, Vec3 spawnBase, ItemStack stack,
-	                                        @Nullable UUID owner, RandomSource random, double spread, double upward, int budget) {
+	                                       @Nullable UUID owner, RandomSource random, double spread, double upward, int budget) {
 		boolean specialized = stack.getItem() instanceof SnapCrackerItem || PropPlacement.isPlaceable(stack);
 		int singles = specialized ? Math.min(stack.getCount(), MAX_PHYSICAL_ENTITIES_PER_SLOT) : 0;
 		if (budget > 1 && stack.getCount() > budget) {
@@ -348,7 +345,6 @@ public class FirecrackerContainerIndex {
 			if (!(block instanceof RandomizableContainer container) || block.isRemoved() || !isSupported(block) || container.getLootTable() != null) {
 				continue;
 			}
-
 			scanContainer(level, container, now, consumed, bursts);
 		}
 	}
@@ -403,10 +399,8 @@ public class FirecrackerContainerIndex {
 				next = Math.min(next, fuse.deadline());
 				continue;
 			}
-
 			ticker.tickSlot(container, slot);
 		}
-
 		if (next != Long.MAX_VALUE) {
 			deadlines.schedule(pos, next);
 		}

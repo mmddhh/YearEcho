@@ -24,11 +24,6 @@ public final class RedEnvelopeItem extends Item {
 		super(properties);
 	}
 
-	@Override
-	public boolean canFitInsideContainerItems() {
-		return false;
-	}
-
 	public static boolean accepts(ItemStack gift) {
 		return !gift.isEmpty() && gift.getCount() <= gift.getMaxStackSize()
 				&& !(gift.getItem() instanceof RedEnvelopeItem) && gift.canFitInsideContainerItems()
@@ -40,9 +35,13 @@ public final class RedEnvelopeItem extends Item {
 	}
 
 	public static ItemStack gift(ItemStack stack) {
-		if (!stack.is(YearEchoItems.RED_ENVELOPE.get())) return ItemStack.EMPTY;
+		if (!stack.is(YearEchoItems.RED_ENVELOPE.get())) {
+			return ItemStack.EMPTY;
+		}
 		var contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-		if (contents.getSlots() != 1) return ItemStack.EMPTY;
+		if (contents.getSlots() != 1) {
+			return ItemStack.EMPTY;
+		}
 		ItemStack gift = contents.getStackInSlot(0);
 		return accepts(gift) ? gift.copy() : ItemStack.EMPTY;
 	}
@@ -53,6 +52,11 @@ public final class RedEnvelopeItem extends Item {
 		sealed.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(gift)));
 		CustomData.update(DataComponents.CUSTOM_DATA, sealed, tag -> tag.putString(WISH, wish));
 		return sealed;
+	}
+
+	@Override
+	public boolean canFitInsideContainerItems() {
+		return false;
 	}
 
 	@Override
@@ -70,11 +74,17 @@ public final class RedEnvelopeItem extends Item {
 				return InteractionResultHolder.success(stack);
 			} else {
 				reward = gift(stack);
-				if (reward.isEmpty()) return InteractionResultHolder.fail(stack);
+				if (reward.isEmpty()) {
+					return InteractionResultHolder.fail(stack);
+				}
 				String wish = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(WISH);
-				if (!wish.isBlank()) server.sendSystemMessage(Component.translatable("message.yearecho.envelope.wish", wish));
+				if (!wish.isBlank()) {
+					server.sendSystemMessage(Component.translatable("message.yearecho.envelope.wish", wish));
+				}
 			}
-			if (stack.getCount() == 1) return InteractionResultHolder.success(reward);
+			if (stack.getCount() == 1) {
+				return InteractionResultHolder.success(reward);
+			}
 			stack.shrink(1);
 			player.getInventory().placeItemBackInInventory(reward);
 		}

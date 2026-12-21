@@ -156,8 +156,6 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.requires(Tags.Items.STRINGS)
 				.unlockedBy("has_firecracker", has(YearEchoItems.FIRECRACKER_NORMAL.get()))
 				.save(recipeOutput);
-
-
 		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.GREEN_FUSE.get(), 8)
 				.requires(Tags.Items.STRINGS)
 				.requires(Tags.Items.GUNPOWDERS)
@@ -194,10 +192,11 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(recipeOutput, YearEcho.id("unwaxing").toString());
 	}
 
-
 	private void festivalRecipe(RecipeOutput output, ItemLike result, int count, ItemLike... ingredients) {
 		ShapelessRecipeBuilder recipe = ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result, count);
-		for (ItemLike ingredient : ingredients) recipe.requires(ingredient);
+		for (ItemLike ingredient : ingredients) {
+			recipe.requires(ingredient);
+		}
 		recipe.unlockedBy("has_material", has(ingredients[0])).save(output);
 	}
 
@@ -229,7 +228,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(output);
 
 		festivalRecipe(output, YearEchoItems.FIRECRACKER_LARGE.get(), 1, YearEchoItems.FIRECRACKER_NORMAL.get(), YearEchoItems.FIRECRACKER_NORMAL.get(), Items.PAPER);
-		festivalRecipe(output, YearEchoItems.FIRECRACKER_BIG_RED.get(), 1, YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.RED_PAPER.get());
+		festivalRecipe(output, YearEchoItems.BIG_RED_FIRECRACKER.get(), 1, YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.RED_PAPER.get());
 		festivalRecipe(output, YearEchoItems.SKY_MONKEY.get(), 1, YearEchoItems.FIRECRACKER_NORMAL.get(), Items.STICK, Items.FEATHER);
 		festivalRecipe(output, YearEchoItems.RED_PAPER.get(), 1, Items.PAPER, Items.RED_DYE);
 		festivalRecipe(output, YearEchoItems.WRITING_BRUSH.get(), 1, Items.BAMBOO, Items.FEATHER, Items.INK_SAC);

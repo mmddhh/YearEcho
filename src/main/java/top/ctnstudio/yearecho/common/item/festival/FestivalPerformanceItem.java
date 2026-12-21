@@ -40,9 +40,13 @@ public final class FestivalPerformanceItem extends Item {
 		boolean iron = this == YearEchoItems.IRON_FLOWER.get();
 		boolean dragon = this == YearEchoItems.DRAGON_DANCE.get();
 		if (level.isClientSide()) {
-			if (iron) PerformanceParticles.ironFlower(level, user, tick);
-			else if (dragon) PerformanceParticles.dragon(level, user, tick);
-			else PerformanceParticles.lion(level, user, tick);
+			if (iron) {
+				PerformanceParticles.ironFlower(level, user, tick);
+			} else if (dragon) {
+				PerformanceParticles.dragon(level, user, tick);
+			} else {
+				PerformanceParticles.lion(level, user, tick);
+			}
 		} else if (iron && tick % 20 == 0) {
 			level.playSound(null, user.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6F, 1.25F);
 		} else if (!iron && tick % (dragon ? 10 : 6) == 0) {
@@ -53,7 +57,9 @@ public final class FestivalPerformanceItem extends Item {
 
 	@Override
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
-		if (user instanceof Player player && !level.isClientSide()) player.getCooldowns().addCooldown(this, 20);
+		if (user instanceof Player player && !level.isClientSide()) {
+			player.getCooldowns().addCooldown(this, 20);
+		}
 		return stack;
 	}
 }

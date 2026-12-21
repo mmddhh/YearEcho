@@ -9,6 +9,6 @@
     }
   ],
   "textures": {
-    "layer0": "yearecho:item/red_envelope_open"
+    "layer0": "yearecho:item/tradition/red_envelope_open"
   }
 }

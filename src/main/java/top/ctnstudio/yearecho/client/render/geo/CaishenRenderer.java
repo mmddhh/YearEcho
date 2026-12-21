@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 public final class CaishenRenderer extends GeoEntityRenderer<Caishen> {
 	public CaishenRenderer(EntityRendererProvider.Context context) {
 		super(context, new SimpleGeoModel<>(ModGeoResources.model("caishen"), ModGeoResources.texture("caishen"),
-				YearEcho.id("animations/entity/caishen.animation.json")));
+				YearEcho.id("animations/entity/mob/caishen.animation.json")));
 	}
 
 	public static void register(EntityRenderersEvent.RegisterRenderers event) {

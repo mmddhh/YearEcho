@@ -1,42 +1,42 @@
 package top.ctnstudio.yearecho.gametest;
 
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.nbt.CompoundTag;
-import org.joml.Quaternionf;
-import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaternionf;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PropRopeSolver;
-import top.ctnstudio.yearecho.util.collision.ContactManifold;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.collision.ContactManifold;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
+import top.ctnstudio.yearecho.util.collision.OrientedBox;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -178,8 +178,8 @@ public final class PropPhysicsGameTests {
 				player.setPos(start);
 				player.move(MoverType.SELF, new Vec3(.2, 0, .06));
 				helper.assertTrue(player.getX() < start.x + .013 && player.getY() <= start.y + .001, "Crossed rim below ceiling");
-				// The server sees the tilted basin .02 blocks to the left of the client prediction.
-				first.setPhysicsRotation(new Quaternionf().rotateZ((float)Math.toRadians(5)));
+				// 服务端看到的倾斜铁盆比客户端预测位置偏左 0.02 格。
+				first.setPhysicsRotation(new Quaternionf().rotateZ((float) Math.toRadians(5)));
 				first.setPos(base.add(-.02, 0, 0));
 				player.setPos(base.add(-.3, .34705034, 0));
 				AABB before = player.getBoundingBox();
@@ -230,7 +230,9 @@ public final class PropPhysicsGameTests {
 		helper.assertTrue(patch.size() == 4 && patch.stream().allMatch(p -> p.y >= 0.4 && p.y <= 1.0
 				&& p.z >= 0.5 && p.z <= 1.0), "Contact patch extends beyond the shared face");
 		var floor = helper.absolutePos(new BlockPos(0, 16, 0));
-		for (int offset = -2; offset <= 6; offset++) level.setBlockAndUpdate(floor.above(offset), Blocks.AIR.defaultBlockState());
+		for (int offset = -2; offset <= 6; offset++) {
+			level.setBlockAndUpdate(floor.above(offset), Blocks.AIR.defaultBlockState());
+		}
 		level.setBlockAndUpdate(floor, Blocks.OAK_TRAPDOOR.defaultBlockState());
 		for (var prop : props) {
 			prop.setPos(floor.getCenter().add(0, 3.85, 0));
@@ -289,7 +291,6 @@ public final class PropPhysicsGameTests {
 		for (int index = 0; index < 3; index++) {
 			column.add(spawnChain(helper, new Vec3(0.5, 6.1 + index * (CHAIN_HEIGHT + 0.10), 0.5)));
 		}
-
 		List<Vec3> settled = new ArrayList<>();
 		helper.startSequence()
 				.thenExecuteAfter(45, () -> settled.addAll(positions(column)))
@@ -310,7 +311,6 @@ public final class PropPhysicsGameTests {
 									"Column body " + index + " did not register the body immediately below it");
 						}
 					}
-
 					helper.setBlock(support, Blocks.AIR);
 				})
 				.thenExecuteAfter(16, () -> {
@@ -333,7 +333,7 @@ public final class PropPhysicsGameTests {
 		List<FirecrackerChainEntity> chain = horizontalChain(helper, anchor, LONG_CHAIN_SIZE);
 		FirecrackerChainEntity tail = chain.getLast();
 		Vec3 start = tail.position();
-		// The free end rebounds before settling. Sample the swing and the settled reach separately.
+		// 自由端在静止前会回弹，分别采样摆动距离和稳定后的伸展距离。
 		double[] inwardSwing = {0.0};
 		Vec3 fixedPoint = helper.absoluteVec(new Vec3(0.5, anchor.getY() + 0.5, 1.0));
 		double rigidReach = 0.0;
@@ -513,7 +513,7 @@ public final class PropPhysicsGameTests {
 	}
 
 	static void inTickingArea(GameTestHelper helper, BlockPos anchor, int lateralReach, int forwardReach,
-	                                  Runnable test) {
+	                          Runnable test) {
 		BlockPos support = helper.absolutePos(anchor);
 		ChunkPos first = new ChunkPos(support.offset(-lateralReach, 0, -lateralReach));
 		ChunkPos last = new ChunkPos(support.offset(lateralReach, 0, forwardReach));

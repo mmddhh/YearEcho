@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +19,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.server.level.ServerLevel;
 import top.ctnstudio.yearecho.common.entity.festival.Caishen;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalTrade;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
@@ -53,19 +53,27 @@ public final class CaishenStatueBlock extends HorizontalDirectionalBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (player.isSpectator()) return InteractionResult.PASS;
+		if (player.isSpectator()) {
+			return InteractionResult.PASS;
+		}
 		ItemStack held = player.getMainHandItem();
 		if (held.is(YearEchoItems.GOLD_INGOT_SYCEE.get())) {
-			if (!player.mayBuild()) return InteractionResult.PASS;
+			if (!player.mayBuild()) {
+				return InteractionResult.PASS;
+			}
 			if (level instanceof ServerLevel server && player instanceof ServerPlayer summoner) {
 				if (!Caishen.summon(server, pos, summoner)) {
 					summoner.displayClientMessage(Component.translatable("message.yearecho.caishen.blocked"), true);
 					return InteractionResult.FAIL;
 				}
-				if (!player.isCreative()) held.shrink(1);
+				if (!player.isCreative()) {
+					held.shrink(1);
+				}
 			}
 		} else if (held.isEmpty() || held.is(YearEchoItems.COPPER_COIN.get())) {
-			if (player instanceof ServerPlayer server) FestivalTrade.open(server);
+			if (player instanceof ServerPlayer server) {
+				FestivalTrade.open(server);
+			}
 		} else {
 			return InteractionResult.PASS;
 		}

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/sheet_music"
+    "layer0": "yearecho:item/tradition/sheet_music"
   }
 }

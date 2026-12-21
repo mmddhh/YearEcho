@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "yearecho:green_fuse"
+    },
+    {
+      "item": "yearecho:green_fuse"
+    },
+    {
+      "item": "yearecho:green_fuse"
+    },
+    {
+      "item": "yearecho:green_fuse"
+    },
+    {
+      "tag": "c:dusts/redstone"
+    },
+    {
+      "tag": "c:gunpowders"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "yearecho:yellow_fuse"
+  }
+}

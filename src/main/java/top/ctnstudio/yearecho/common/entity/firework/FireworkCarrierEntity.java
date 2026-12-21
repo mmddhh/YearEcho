@@ -1,26 +1,14 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
-import top.ctnstudio.yearecho.common.resource.FireworkLocators;
-import net.minecraft.world.item.Items;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
-import java.util.UUID;
-import org.joml.Quaternionf;
-import net.minecraft.server.level.ServerPlayer;
-import top.ctnstudio.yearecho.common.firework.ShowItems;
-import top.ctnstudio.yearecho.api.firework.FireworkProgram;
-import top.ctnstudio.yearecho.registry.YearEchoCriteriaTriggers;
-import top.ctnstudio.yearecho.registry.YearEchoBlocks;
-import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -29,24 +17,33 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import top.ctnstudio.yearecho.api.firecracker.ChainIgnitable;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
+import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
+import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
 import top.ctnstudio.yearecho.events.EntityMotionEvents;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
+import top.ctnstudio.yearecho.registry.YearEchoBlocks;
+import top.ctnstudio.yearecho.registry.YearEchoCriteriaTriggers;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
@@ -57,14 +54,45 @@ import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements ChainIgnitable {
 	private static final EntityDataAccessor<Boolean> RACKED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
-	private BlockPos rack;
 	private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Integer> FIRED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.INT);
+	private static final double CONTACT_MARGIN = 0.1;
+	private static final double MOUTH_CONTACT_DEPTH = 0.04;
+	private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
+
+	private static final long UNSET_CHAIN_DETONATE_TICK = Long.MIN_VALUE;
+	private static final String CHAIN_DETONATE_TICK_TAG = "ChainDetonateTick";
+	private static final EntityDataAccessor<Boolean> WATERPROOF =
+			SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
+	private BlockPos rack;
 	private FireworkProgram program;
 	private int waitTicks;
+	private boolean fuseEnvironmentExposed;
+	private long chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
+	private @Nullable Fireworks inheritedFireworks;
+	private @Nullable FlyingBasinEntity supportedBasin;
+	private int customTntSourceId;
+	private long customTntImpulseTick = Long.MIN_VALUE;
+
+	protected FireworkCarrierEntity(EntityType<? extends FireworkCarrierEntity> type, Level level) {
+		super(type, level);
+	}
+
+	private static Vec3 mouthCenter(OrientedBox carrier) {
+		return carrier.center().add(carrier.axisY().scale(carrier.halfExtents().y));
+	}
+
+	private static OrientedBox mouthZone(OrientedBox carrier) {
+		Vec3 half = carrier.halfExtents();
+		Vec3 center = mouthCenter(carrier).add(carrier.axisY().scale((CONTACT_MARGIN - MOUTH_CONTACT_DEPTH) * 0.5));
+		return new OrientedBox(center,
+				new Vec3(half.x - 0.05, (CONTACT_MARGIN + MOUTH_CONTACT_DEPTH) * 0.5, half.z - 0.05),
+				carrier.axisX(), carrier.axisY(), carrier.axisZ());
+	}
 
 	public final boolean onRack(BlockPos pos) {
 		return pos.equals(rack);
@@ -79,8 +107,12 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	}
 
 	private int salvoCapacity() {
-		if (this instanceof LargeFireworkTubeEntity) return 8;
-		if (this instanceof FireworkTubeEntity tube && !tube.isRocket()) return tube.isLongTube() ? 6 : 4;
+		if (this instanceof LargeFireworkTubeEntity) {
+			return 8;
+		}
+		if (this instanceof FireworkTubeEntity tube && !tube.isRocket()) {
+			return tube.isLongTube() ? 6 : 4;
+		}
 		return 0;
 	}
 
@@ -106,8 +138,22 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		wakePhysics();
 	}
 
-	protected final int delay(int fallback) {
-		return program == null ? fallback : program.fuse();
+	protected final int startFuse(int fallback) {
+		ItemStack loaded = entityData.get(LOAD);
+		FuseState fuse = loaded.get(YearEchoDataComponents.FUSE.get());
+		if (fuse == null || !(loaded.getItem() instanceof LongFireworkTubeItem) || !(level() instanceof ServerLevel server)) {
+			return program == null ? fallback : program.fuse();
+		}
+		// 放置后由实体负责计时。回收筒身时不能再带上仍在燃烧的物品引信。
+		ItemStack shell = loaded.copy();
+		shell.remove(YearEchoDataComponents.FUSE.get());
+		entityData.set(LOAD, shell);
+		int remaining = fuse.remaining(FuseState.now(server));
+		if (entityData.get(FIRED) == 0) {
+			return remaining;
+		}
+		waitTicks = Math.max(1, remaining);
+		return 0;
 	}
 
 	public final void mount(BlockPos pos, Vec3 direction) {
@@ -116,43 +162,66 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		setDeltaMovement(Vec3.ZERO);
 		setAirborne(false);
 		Vec3 normal = direction.lengthSqr() < 1.0E-6 ? new Vec3(0, 1, 0) : direction.normalize();
-		setPhysicsRotation(new Quaternionf().rotationTo(0, 1, 0, (float)normal.x, (float)normal.y, (float)normal.z));
+		setPhysicsRotation(new Quaternionf().rotationTo(0, 1, 0, (float) normal.x, (float) normal.y, (float) normal.z));
 		double pivot = EntityContactBoxes.pivotY(this);
 		setPos(pos.getCenter().add(0, 0.15 - pivot, 0).add(normal.scale(pivot)));
 	}
 
 	protected final boolean adjustRack(Player player, InteractionHand hand, ItemStack load) {
-		if (!mounted() || isIgnited() || !player.getItemInHand(hand).isEmpty()) return false;
-		if (hand != InteractionHand.MAIN_HAND) return true;
+		if (!mounted() || isIgnited() || !player.getItemInHand(hand).isEmpty()) {
+			return false;
+		}
+		if (hand != InteractionHand.MAIN_HAND) {
+			return true;
+		}
 		if (rack != null && level() instanceof ServerLevel && player.mayBuild() && !player.isSpectator()) {
 			if (player.isShiftKeyDown()) {
 				mount(rack, player.getEyePosition().subtract(rack.getCenter().add(0, 0.15, 0)));
 			} else {
-				if (!player.getAbilities().instabuild && !player.getInventory().add(load)) player.drop(load, false);
+				if (!player.getAbilities().instabuild && !player.getInventory().add(load)) {
+					player.drop(load, false);
+				}
 				discard();
 			}
 		}
 		return true;
 	}
 
+	private String tubeModel() {
+		int capacity = salvoCapacity();
+		return capacity == 8 ? "firework_tube_large"
+				: capacity == 6 ? "firework_tube_long" : "firework_tube_normal";
+	}
+
+	public final Vec3 mouthPosition() {
+		return barrelPoint(FireworkLocators.mouthHeight(tubeModel()));
+	}
+
+	public final Vec3 launchPosition(float partialTick) {
+		Vec3 local = FireworkLocators.launch(tubeModel(), getUUID(), entityData.get(FIRED));
+		return EntityContactBoxes.localToWorldPosition(this, local, partialTick);
+	}
+
 	protected final void advanceSalvo(ServerLevel server, UUID owner) {
-		if (waitTicks > 0 && --waitTicks > 0) return;
+		if (waitTicks > 0 && --waitTicks > 0) {
+			return;
+		}
 		int capacity = salvoCapacity();
 		int fired = entityData.get(FIRED);
-		if (fired >= capacity) return;
+		if (fired >= capacity) {
+			return;
+		}
 		Entity source = owner == null ? null : server.getEntity(owner);
-		String model = capacity == 8 ? "firework_tube_large"
-				: capacity == 6 ? "firework_tube_long" : "firework_tube_normal";
-		Vec3 local = FireworkLocators.launch(model, getUUID(), fired);
-		Vec3 origin = EntityContactBoxes.localToWorldPosition(this, local, 1.0F);
-		if (!ShowItems.launch(server, source, origin, flightDirection(), inheritedFireworks, program, fired,
+		if (!ShowItems.launch(server, source, launchPosition(1.0F), flightDirection(), inheritedFireworks, program, fired,
 				null, this, fired + 1 == capacity)) {
 			waitTicks = salvoInterval();
 			return;
 		}
 		entityData.set(FIRED, ++fired);
 		if (fired == capacity) {
-			if (capacity == 8 && source instanceof ServerPlayer player) YearEchoCriteriaTriggers.SKY_RIDER.get().trigger(player);
+			if (capacity == 8 && source instanceof ServerPlayer player) {
+				YearEchoCriteriaTriggers.SKY_RIDER.get().trigger(player);
+			}
 			waitTicks = 0;
 			clearChainDetonation();
 			clearBurningFuse();
@@ -163,37 +232,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	private int salvoInterval() {
 		return program == null ? FireworkProgram.DEFAULT_INTERVAL : program.interval();
-	}
-
-	private static final double CONTACT_MARGIN = 0.1;
-	private static final double MOUTH_CONTACT_DEPTH = 0.04;
-	private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
-	private static final String FIREWORKS_TAG = "InheritedFireworks";
-	private static final long UNSET_CHAIN_DETONATE_TICK = Long.MIN_VALUE;
-	private static final String CHAIN_DETONATE_TICK_TAG = "ChainDetonateTick";
-	private static final EntityDataAccessor<Boolean> WATERPROOF =
-			SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
-	private boolean fuseEnvironmentExposed;
-	private long chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
-	private @Nullable Fireworks inheritedFireworks;
-	private @Nullable FlyingBasinEntity supportedBasin;
-	private int customTntSourceId;
-	private long customTntImpulseTick = Long.MIN_VALUE;
-
-	protected FireworkCarrierEntity(EntityType<? extends FireworkCarrierEntity> type, Level level) {
-		super(type, level);
-	}
-
-	private static Vec3 mouthCenter(OrientedBox carrier) {
-		return carrier.center().add(carrier.axisY().scale(carrier.halfExtents().y));
-	}
-
-	private static OrientedBox mouthZone(OrientedBox carrier) {
-		Vec3 half = carrier.halfExtents();
-		Vec3 center = mouthCenter(carrier).add(carrier.axisY().scale((CONTACT_MARGIN - MOUTH_CONTACT_DEPTH) * 0.5));
-		return new OrientedBox(center,
-				new Vec3(half.x - 0.05, (CONTACT_MARGIN + MOUTH_CONTACT_DEPTH) * 0.5, half.z - 0.05),
-				carrier.axisX(), carrier.axisY(), carrier.axisZ());
 	}
 
 	@Override
@@ -208,6 +246,19 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	public abstract boolean isIgnited();
 
 	public abstract int getFuseTicks();
+
+	public abstract void setFuseTicks(int ticks);
+
+	public abstract void ignite(@Nullable UUID owner);
+
+	public final void igniteFromWire(@Nullable UUID owner) {
+		if (isIgnited() || isSpentTube()) {
+			return;
+		}
+		ignite(owner);
+		// 沿用引信从 1 减到 0 的正常流程，保证火箭和二踢脚仍能起飞。
+		setFuseTicks(1);
+	}
 
 	public abstract int getFlightTicks();
 
@@ -230,14 +281,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		return inheritedFireworks;
 	}
 
-	public final void setFireworks(@Nullable Fireworks fireworks) {
-		this.inheritedFireworks = fireworks;
-		ItemStack stack = baseStack();
-		if (fireworks == null) stack.remove(DataComponents.FIREWORKS);
-		else stack.set(DataComponents.FIREWORKS, fireworks);
-		entityData.set(LOAD, stack);
-	}
-
 	public final List<FireworkExplosion> inheritedExplosions() {
 		return inheritedFireworks == null ? List.of() : inheritedFireworks.explosions();
 	}
@@ -251,9 +294,13 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	private ItemStack baseStack() {
 		ItemStack stored = entityData.get(LOAD);
-		if (!stored.isEmpty()) return stored.copyWithCount(1);
+		if (!stored.isEmpty()) {
+			return stored.copyWithCount(1);
+		}
 		if (this instanceof FireworkTubeEntity firework) {
-			if (firework.isRocket()) return new ItemStack(Items.FIREWORK_ROCKET);
+			if (firework.isRocket()) {
+				return new ItemStack(Items.FIREWORK_ROCKET);
+			}
 			return new ItemStack(firework.isLongTube() ? YearEchoItems.FIREWORK_TUBE_LONG.get() : YearEchoItems.FIREWORK_TUBE_NORMAL.get());
 		}
 		return new ItemStack(this instanceof LargeFireworkTubeEntity ? YearEchoItems.FIREWORK_TUBE_LARGE.get() : YearEchoItems.FIRECRACKER_TWO_STAGE.get());
@@ -261,9 +308,13 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	public final ItemStack recoveryStack() {
 		ItemStack stack = baseStack();
+		// 原物品保存编排，实体记录已发数。回收和存档时合并两者，避免读档后重发。
 		ShowItems.progress(stack, entityData.get(FIRED));
-		if (isWaterproof()) stack.set(YearEchoDataComponents.HONEYCOMB_WATERPROOF.get(), true);
-		else stack.remove(YearEchoDataComponents.HONEYCOMB_WATERPROOF.get());
+		if (isWaterproof()) {
+			stack.set(YearEchoDataComponents.HONEYCOMB_WATERPROOF.get(), true);
+		} else {
+			stack.remove(YearEchoDataComponents.HONEYCOMB_WATERPROOF.get());
+		}
 		return stack;
 	}
 
@@ -304,13 +355,19 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	@Override
 	public void tick() {
-		if (isSalvo() && !getPassengers().isEmpty() && level() instanceof ServerLevel) ejectPassengers();
+		if (isSalvo() && !getPassengers().isEmpty() && level() instanceof ServerLevel) {
+			ejectPassengers();
+		}
 		if (rack != null && level() instanceof ServerLevel server && server.hasChunkAt(rack)) {
 			if (!server.getBlockState(rack).is(YearEchoBlocks.FIREWORK_RACK.get())) {
 				releaseRack();
 			} else if (!isSpentTube() && !isIgnited() && server.hasNeighborSignal(rack)) {
-				if (this instanceof FireworkTubeEntity firework) firework.ignite(null);
-				if (this instanceof LargeFireworkTubeEntity large) large.ignite(null);
+				if (this instanceof FireworkTubeEntity firework) {
+					firework.ignite(null);
+				}
+				if (this instanceof LargeFireworkTubeEntity large) {
+					large.ignite(null);
+				}
 			}
 		}
 		if (level() instanceof ServerLevel) {
@@ -356,8 +413,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		program = FireworkProgram.decode(tag.getString("ShowProgram"));
-		int fired = Math.min(salvoCapacity(), Math.max(0, tag.getInt("ShowFired")));
 		waitTicks = Math.min(40, Math.max(0, tag.getInt("ShowWait")));
 		rack = tag.contains("ShowRack") ? BlockPos.of(tag.getLong("ShowRack")) : null;
 		entityData.set(RACKED, rack != null);
@@ -365,24 +420,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		fuseEnvironmentExposed = tag.getBoolean(FUSE_EXPOSED_TAG);
 		chainDetonateTick = tag.contains(CHAIN_DETONATE_TICK_TAG, Tag.TAG_LONG)
 				? tag.getLong(CHAIN_DETONATE_TICK_TAG) : UNSET_CHAIN_DETONATE_TICK;
-		inheritedFireworks = tag.contains(FIREWORKS_TAG)
-				? Fireworks.CODEC.parse(NbtOps.INSTANCE, tag.get(FIREWORKS_TAG)).result().orElse(null)
-				: null;
-		ItemStack stored = ItemStack.parseOptional(registryAccess(), tag.getCompound("ShowLoad"));
-		if (!stored.isEmpty() && stored.is(baseStack().getItem())) {
-			loadProgram(stored);
-		} else {
-			ItemStack legacy = baseStack();
-			if (program != null) ShowItems.write(legacy, program.encode());
-			ShowItems.progress(legacy, fired);
-			entityData.set(LOAD, legacy);
-			entityData.set(FIRED, fired);
-			if (inheritedFireworks != null) setFireworks(inheritedFireworks);
-		}
-		boolean ignited = tag.contains("Ignited") ? tag.getBoolean("Ignited") : this instanceof FireworkTubeEntity;
-		if (!tag.contains("ShowWait") && ignited && tag.getInt("FuseTicks") == 0 && entityData.get(FIRED) > 0 && !isSpentTube()) {
-			waitTicks = salvoInterval();
-		}
+		loadProgram(ItemStack.parseOptional(registryAccess(), tag.getCompound("ShowLoad")));
 	}
 
 	@Override
@@ -392,8 +430,12 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 			tag.putBoolean("HoneycombWaterproof", true);
 		}
 		tag.put("ShowLoad", recoveryStack().save(registryAccess()));
-		if (waitTicks > 0) tag.putInt("ShowWait", waitTicks);
-		if (rack != null) tag.putLong("ShowRack", rack.asLong());
+		if (waitTicks > 0) {
+			tag.putInt("ShowWait", waitTicks);
+		}
+		if (rack != null) {
+			tag.putLong("ShowRack", rack.asLong());
+		}
 		tag.putBoolean(FUSE_EXPOSED_TAG, fuseEnvironmentExposed);
 		if (isChainDetonationScheduled()) {
 			tag.putLong(CHAIN_DETONATE_TICK_TAG, chainDetonateTick);
@@ -427,38 +469,14 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 				new FireworkBurstPayload(position, large, inheritedExplosions()));
 	}
 
-	public final boolean replaceBlockAndClaimBasin(ServerLevel server, BlockPos pos, BlockState original) {
-		if (!server.addFreshEntity(this)) {
-			return false;
-		}
-		if (!isRemoved() && server.getBlockState(pos) == original) {
-			claimBasin(pos.above());
-		}
-		if (isRemoved() || server.getBlockState(pos) != original || !server.removeBlock(pos, false)) {
-			discard();
-			return false;
-		}
-		return true;
-	}
-
 	protected final void claimBasin() {
-		claimBasin(null);
-	}
-
-	private void claimBasin(@Nullable BlockPos blockTop) {
-		if (isSalvo()) return;
+		if (isSalvo()) {
+			return;
+		}
 		if (!(level() instanceof ServerLevel server) || !isAddedToLevel() || isRemoved() || carriedBasin() != null) {
 			return;
 		}
-		OrientedBox carrierBox = EntityContactBoxes.at(this);
-		OrientedBox top = mouthZone(carrierBox);
-		if (blockTop != null) {
-			double difference = blockTop.getY() - mouthCenter(carrierBox).y;
-			OrientedBox originalTop = BasinHeadLandingUtil.shifted(top, new Vec3(0.0, difference, 0.0));
-			if (catchBasin(server, originalTop, originalTop)) {
-				return;
-			}
-		}
+		OrientedBox top = mouthZone(EntityContactBoxes.at(this));
 		catchBasin(server, top, top);
 	}
 
@@ -486,7 +504,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 				|| BasinHeadLandingEvents.isContinuous(this, oldPosition)) {
 			return false;
 		}
-
 		boolean caught = catchBasin(server, oldTop, newTop);
 		if (!caught) {
 			Vec3 endPosition = position();
@@ -534,7 +551,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		if (topStart == topEnd) {
 			return topEnd.intersects(bottomEnd) ? 0.0 : Double.POSITIVE_INFINITY;
 		}
-
 		OrientedBox basinStart = BasinHeadLandingEvents.startBox(server, basin, basinEnd);
 		if (basinStart == null) {
 			return topEnd.intersects(bottomEnd) ? 1.0 : Double.POSITIVE_INFINITY;
@@ -551,7 +567,9 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	}
 
 	private boolean attachBasin(FlyingBasinEntity basin) {
-		if (isSalvo()) return false;
+		if (isSalvo()) {
+			return false;
+		}
 		if (!isAlive() || carriedBasin() != null || !basin.isAlive() || basin.isPassenger() || basin.level() != level()) {
 			return false;
 		}

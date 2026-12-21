@@ -22,11 +22,6 @@ public final class CaishenProjectile extends ThrowableItemProjectile {
 		super(type, level);
 	}
 
-	@Override
-	protected Item getDefaultItem() {
-		return YearEchoItems.COPPER_COIN.get();
-	}
-
 	static void launch(Caishen boss, Item item, Vec3 origin, Vec3 velocity) {
 		Level level = boss.level();
 		CaishenProjectile shot = new CaishenProjectile(YearEchoEntityTypes.CAISHEN_PROJECTILE.get(), level);
@@ -35,7 +30,14 @@ public final class CaishenProjectile extends ThrowableItemProjectile {
 		shot.setPos(origin);
 		shot.setNoGravity(true);
 		shot.setDeltaMovement(velocity);
-		if (level.hasChunkAt(shot.blockPosition()) && level.noCollision(shot)) level.addFreshEntity(shot);
+		if (level.hasChunkAt(shot.blockPosition()) && level.noCollision(shot)) {
+			level.addFreshEntity(shot);
+		}
+	}
+
+	@Override
+	protected Item getDefaultItem() {
+		return YearEchoItems.COPPER_COIN.get();
 	}
 
 	@Override
@@ -54,13 +56,17 @@ public final class CaishenProjectile extends ThrowableItemProjectile {
 
 	@Override
 	protected void onHit(HitResult hit) {
-		if (!(level() instanceof ServerLevel server)) return;
+		if (!(level() instanceof ServerLevel server)) {
+			return;
+		}
 		if (getItem().is(YearEchoItems.GOLD_INGOT_SYCEE.get())) {
 			Vec3 point = hit.getLocation();
 			setPos(point);
 			server.sendParticles(ParticleTypes.CRIT, getX(), getY(), getZ(), 24, .8, .25, .8, .12);
 			for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(2.5))) {
-				if (player.position().distanceToSqr(point) <= 6.25 && player.hasLineOfSight(this)) strike(player, 9);
+				if (player.position().distanceToSqr(point) <= 6.25 && player.hasLineOfSight(this)) {
+					strike(player, 9);
+				}
 			}
 		} else if (hit instanceof EntityHitResult contact && contact.getEntity() instanceof Player player) {
 			if (getItem().is(YearEchoItems.RED_ENVELOPE.get())) {

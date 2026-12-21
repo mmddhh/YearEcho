@@ -5,11 +5,14 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/** World-space contact patch of two convex box parts. Normal points toward the first box. */
+/**
+ * 两个凸盒部件在世界空间的接触区域。法线指向第一个盒子。
+ */
 public final class ContactManifold {
 	private static final double EPSILON = 1.0E-6;
 
-	private ContactManifold() {}
+	private ContactManifold() {
+	}
 
 	public static List<Vec3> points(OrientedBox first, OrientedBox second, Vec3 normal) {
 		int a = alignedAxis(first, normal);
@@ -32,7 +35,9 @@ public final class ContactManifold {
 		List<Vec3> polygon = List.of(center.add(u).add(v), center.subtract(u).add(v),
 				center.subtract(u).subtract(v), center.add(u).subtract(v));
 		for (int i = 0; i < 3; i++) {
-			if (i == face) continue;
+			if (i == face) {
+				continue;
+			}
 			Vec3 side = axis(reference, i);
 			double half = half(reference, i);
 			polygon = clip(polygon, reference.center(), side, half);
@@ -42,15 +47,21 @@ public final class ContactManifold {
 		List<Vec3> points = new ArrayList<>(polygon.size());
 		for (Vec3 vertex : polygon) {
 			double depth = plane.subtract(vertex).dot(outward);
-			// Retain the support polygon through small changes in tilt between solver iterations.
-			if (depth >= -0.002) points.add(vertex.add(outward.scale(depth * 0.5)));
+			// 解算迭代中倾角发生微小变化时，保留已有的支撑多边形。
+			if (depth >= -0.002) {
+				points.add(vertex.add(outward.scale(depth * 0.5)));
+			}
 		}
-		if (points.isEmpty()) return List.of(incident.sharedContactPoint(reference, outward));
+		if (points.isEmpty()) {
+			return List.of(incident.sharedContactPoint(reference, outward));
+		}
 		return points;
 	}
 
 	private static List<Vec3> clip(List<Vec3> polygon, Vec3 origin, Vec3 axis, double distance) {
-		if (polygon.isEmpty()) return polygon;
+		if (polygon.isEmpty()) {
+			return polygon;
+		}
 		List<Vec3> result = new ArrayList<>(polygon.size() + 1);
 		Vec3 previous = polygon.get(polygon.size() - 1);
 		double from = previous.subtract(origin).dot(axis) - distance;
@@ -59,7 +70,9 @@ public final class ContactManifold {
 			if ((from < 0 && to > 0) || (from > 0 && to < 0)) {
 				result.add(previous.lerp(point, from / (from - to)));
 			}
-			if (to <= 0) result.add(point);
+			if (to <= 0) {
+				result.add(point);
+			}
 			previous = point;
 			from = to;
 		}
@@ -90,7 +103,9 @@ public final class ContactManifold {
 	private static Vec3 edgeCenter(OrientedBox box, int edge, Vec3 normal) {
 		Vec3 center = box.center();
 		for (int i = 0; i < 3; i++) {
-			if (i != edge) center = center.add(axis(box, i).scale(Math.copySign(half(box, i), axis(box, i).dot(normal))));
+			if (i != edge) {
+				center = center.add(axis(box, i).scale(Math.copySign(half(box, i), axis(box, i).dot(normal))));
+			}
 		}
 		return center;
 	}
@@ -98,7 +113,9 @@ public final class ContactManifold {
 	private static int edgeAxis(OrientedBox box, Vec3 normal) {
 		int edge = 0;
 		for (int i = 1; i < 3; i++) {
-			if (Math.abs(axis(box, i).dot(normal)) < Math.abs(axis(box, edge).dot(normal))) edge = i;
+			if (Math.abs(axis(box, i).dot(normal)) < Math.abs(axis(box, edge).dot(normal))) {
+				edge = i;
+			}
 		}
 		return edge;
 	}
@@ -106,7 +123,9 @@ public final class ContactManifold {
 	private static int alignedAxis(OrientedBox box, Vec3 normal) {
 		int face = 0;
 		for (int i = 1; i < 3; i++) {
-			if (Math.abs(axis(box, i).dot(normal)) > Math.abs(axis(box, face).dot(normal))) face = i;
+			if (Math.abs(axis(box, i).dot(normal)) > Math.abs(axis(box, face).dot(normal))) {
+				face = i;
+			}
 		}
 		return face;
 	}

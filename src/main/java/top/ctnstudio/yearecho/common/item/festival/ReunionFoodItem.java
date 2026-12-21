@@ -17,25 +17,6 @@ public final class ReunionFoodItem extends Item {
 		super(properties);
 	}
 
-	@Override
-	public UseAnim getUseAnimation(ItemStack stack) {
-		return this == YearEchoItems.GINGER_COLA.get() ? UseAnim.DRINK : super.getUseAnimation(stack);
-	}
-
-	@Override
-	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
-		ItemStack remaining = super.finishUsingItem(stack, level, user);
-		if (user instanceof ServerPlayer player) {
-			if (this == YearEchoItems.DUMPLING.get()) {
-				giveFortune(player);
-				FestivalProgress.trigger(player, "dumpling_luck");
-			} else if (this == YearEchoItems.TANGYUAN.get() || this == YearEchoItems.YUANXIAO.get()) {
-				FestivalProgress.trigger(player, "eat_yuanxiao");
-			}
-		}
-		return remaining;
-	}
-
 	private static void giveFortune(ServerPlayer player) {
 		Item prize;
 		MobEffectInstance blessing;
@@ -56,5 +37,24 @@ public final class ReunionFoodItem extends Item {
 		player.addEffect(blessing);
 		player.displayClientMessage(Component.translatable("message.yearecho.dumpling.fortune",
 				prize.getDefaultInstance().getHoverName(), Component.translatable(blessing.getDescriptionId())), true);
+	}
+
+	@Override
+	public UseAnim getUseAnimation(ItemStack stack) {
+		return this == YearEchoItems.GINGER_COLA.get() ? UseAnim.DRINK : super.getUseAnimation(stack);
+	}
+
+	@Override
+	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
+		ItemStack remaining = super.finishUsingItem(stack, level, user);
+		if (user instanceof ServerPlayer player) {
+			if (this == YearEchoItems.DUMPLING.get()) {
+				giveFortune(player);
+				FestivalProgress.trigger(player, "dumpling_luck");
+			} else if (this == YearEchoItems.TANGYUAN.get() || this == YearEchoItems.YUANXIAO.get()) {
+				FestivalProgress.trigger(player, "eat_yuanxiao");
+			}
+		}
+		return remaining;
 	}
 }

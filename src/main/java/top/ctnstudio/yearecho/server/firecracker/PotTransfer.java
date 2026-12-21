@@ -22,28 +22,44 @@ public final class PotTransfer {
 	public static boolean atMouth(ServerLevel level, Vec3 foot, ItemStack stack, @Nullable Entity owner) {
 		BlockPos pos = BlockPos.containing(foot.add(0, -0.01, 0));
 		if (Math.abs(foot.y - pos.getY() - 1) > 0.01 || Math.abs(foot.x - pos.getX() - 0.5) > 0.25
-				|| Math.abs(foot.z - pos.getZ() - 0.5) > 0.25) return false;
+				|| Math.abs(foot.z - pos.getZ() - 0.5) > 0.25) {
+			return false;
+		}
 		return insert(level, pos, stack, owner);
 	}
 
 	public static void dropped(ServerLevel level, ItemEntity item) {
-		if (item.isRemoved() || !item.onGround() || !item.getItem().is(YearEchoItemTags.FIRECRACKERS)) return;
-		if (atMouth(level, item.position(), item.getItem(), item.getOwner())) item.discard();
+		if (item.isRemoved() || !item.onGround() || !item.getItem().is(YearEchoItemTags.FIRECRACKERS)) {
+			return;
+		}
+		if (atMouth(level, item.position(), item.getItem(), item.getOwner())) {
+			item.discard();
+		}
 	}
 
 	public static void placeLit(ServerLevel level, BlockPos pos, Player player, ItemStack held) {
-		if (!insert(level, pos, held.copyWithCount(1), player)) return;
+		if (!insert(level, pos, held.copyWithCount(1), player)) {
+			return;
+		}
 		held.shrink(1);
 	}
 
 	private static boolean insert(ServerLevel level, BlockPos pos, ItemStack stack, @Nullable Entity owner) {
 		if (!stack.is(YearEchoItemTags.FIRECRACKERS) || !level.hasChunkAt(pos)
-				|| !(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity pot) || pot.getLootTable() != null) return false;
-		if (owner instanceof Player player && (!player.mayBuild() || !level.mayInteract(player, pos))) return false;
+				|| !(level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity pot) || pot.getLootTable() != null) {
+			return false;
+		}
+		if (owner instanceof Player player && (!player.mayBuild() || !level.mayInteract(player, pos))) {
+			return false;
+		}
 		ItemStack stored = pot.getTheItem();
-		if (!stored.isEmpty() && !ItemStack.isSameItemSameComponents(stored, stack)) return false;
+		if (!stored.isEmpty() && !ItemStack.isSameItemSameComponents(stored, stack)) {
+			return false;
+		}
 		int count = stored.getCount() + stack.getCount();
-		if (count > stack.getMaxStackSize()) return false;
+		if (count > stack.getMaxStackSize()) {
+			return false;
+		}
 		ItemStack deposit = stack.copyWithCount(count);
 		FuseState fuse = FuseStackUtil.explosiveFuse(deposit);
 		if (stored.isEmpty() && fuse != null) {

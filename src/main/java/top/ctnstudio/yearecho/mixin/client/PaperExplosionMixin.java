@@ -15,6 +15,8 @@ public abstract class PaperExplosionMixin {
 	@Inject(method = "handleExplosion", at = @At("TAIL"))
 	private void yearEcho$disturbPaper(ClientboundExplodePacket packet, CallbackInfo callback) {
 		var level = Minecraft.getInstance().level;
-		if (level != null) PaperDebris.burst(level, new Vec3(packet.getX(), packet.getY(), packet.getZ()), 0);
+		if (level != null) {
+			PaperDebris.burst(level, new Vec3(packet.getX(), packet.getY(), packet.getZ()), 0);
+		}
 	}
 }

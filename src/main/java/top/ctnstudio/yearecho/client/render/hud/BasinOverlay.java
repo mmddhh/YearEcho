@@ -23,10 +23,13 @@ public final class BasinOverlay {
 		Minecraft minecraft = Minecraft.getInstance();
 		var player = minecraft.player;
 		if (player == null || minecraft.screen != null || minecraft.getCameraEntity() != player
-				|| !minecraft.options.getCameraType().isFirstPerson()) return;
+				|| !minecraft.options.getCameraType().isFirstPerson()) {
+			return;
+		}
 		BasinHeadwear headwear = BasinHeadwear.of(player.getItemBySlot(EquipmentSlot.HEAD));
-		if (headwear == null) return;
-
+		if (headwear == null) {
+			return;
+		}
 		int width = graphics.guiWidth();
 		int solid = solidHeight(headwear, graphics.guiHeight());
 		int fade = fadeHeight(graphics.guiHeight());

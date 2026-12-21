@@ -16,10 +16,10 @@ public final class FestivalWidgets {
 	private static final ResourceLocation SLIDER_HANDLE = ResourceLocation.withDefaultNamespace("widget/slider_handle");
 	private static final ResourceLocation SLIDER_HANDLE_HIGHLIGHTED = ResourceLocation.withDefaultNamespace("widget/slider_handle_highlighted");
 
-	public enum Tile { PANEL, BUTTON, HOVER, SELECTED, DISABLED, SLOT, PREVIEW, TRACK, KNOB, CONFIRM, FOCUS, JOIN }
-
 	public static void draw(GuiGraphics graphics, Tile tile, int left, int top, int width, int height) {
-		if (width <= 0 || height <= 0) return;
+		if (width <= 0 || height <= 0) {
+			return;
+		}
 		var sprite = switch (tile) {
 			case BUTTON -> BUTTON;
 			case SELECTED, CONFIRM, HOVER -> BUTTON_HIGHLIGHTED;
@@ -75,7 +75,9 @@ public final class FestivalWidgets {
 	}
 
 	private static void region(GuiGraphics graphics, ResourceLocation texture, int left, int top, int width, int height,
-	                         int sourceX, int sourceY, int sourceWidth, int sourceHeight) {
-		graphics.blit(texture, left, top, width, height, (float)sourceX, (float)sourceY, sourceWidth, sourceHeight, 256, 256);
+	                           int sourceX, int sourceY, int sourceWidth, int sourceHeight) {
+		graphics.blit(texture, left, top, width, height, (float) sourceX, (float) sourceY, sourceWidth, sourceHeight, 256, 256);
 	}
+
+	public enum Tile {PANEL, BUTTON, HOVER, SELECTED, DISABLED, SLOT, PREVIEW, TRACK, KNOB, CONFIRM, FOCUS, JOIN}
 }

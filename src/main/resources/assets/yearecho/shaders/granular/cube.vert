@@ -58,7 +58,7 @@ vec3 lightAt(Group group,vec3 p) {
     return vec3(.06+.94*max(light.x,light.y)/15.);
 }
 void main() {
-    // Ordinary records are pose/drift pairs. Compact records follow the indirect header.
+    // 普通记录由姿态和漂移量成对组成，紧凑记录紧跟在间接绘制命令头之后。
     vec4 entry=joined ? records[gl_InstanceID+2] :
             vec4(records[2*gl_InstanceID].w,records[2*gl_InstanceID+1].w,0.,-1.);
     Group group=groups[int(entry.y)];
@@ -72,13 +72,13 @@ void main() {
     vec3 p=mix(s.previous.xyz,s.pose.xyz,alpha);
     if(group.origin.w==6.) {
         vec4 clip=viewProjection*vec4(group.origin.xyz+p/16.,1.);
-        // Reject individual off-screen grains before rotation, noise, lighting and contact shadows.
+        // 在计算旋转、噪声、光照和接触阴影前，先逐粒剔除屏幕外的颗粒。
         if(any(greaterThan(abs(clip.xyz),vec3(clip.w+.35)))) {
             gl_Position=vec4(2.,2.,2.,1.);return;
         }
     }
     if(contactPass) {
-        // Only the lowest layer touching a horizontal support casts a small contact patch.
+        // 只有接触水平支撑面的最下层颗粒才投射小片接触阴影。
         vec3 center=group.origin.xyz+p/16.;
         if(group.origin.w!=6. || s.velocity.w<1.99 || dot(center,center)>144.) {
             gl_Position=vec4(2.,2.,2.,1.);return;
@@ -117,8 +117,8 @@ void main() {
         vec3 along=normalize(span);
         vec3 side=normalize(cross(along,vec3(0,1,0)));
         vec3 up=cross(side,along);
-        // Taper the ends independently. Two atlas texels across the long axis keep
-        // the grain of the original sprite instead of stretching a single texel.
+        // 两端分别收窄。长轴方向采样图集中的两个纹素，
+        // 保留原贴图的纹理，避免拉伸单个纹素。
         float endScale=scale*(1.+.12*noise(key+(corner.x<0. ? 31u : 37u)));
         offset=span*(.5+corner.x)+along*corner.x*scale+(up*corner.y+side*corner.z)*endScale;
         texel.x+=corner.x+.5;
@@ -126,7 +126,7 @@ void main() {
     position=group.origin.xyz+(p+offset)/16.;
     sprite=group.uv;
     snow=group.props.y;
-    // Keep the vanilla lightmap as the baseline. Wetness, packed contacts and occlusion share a darkening budget.
+    // 以原版光照贴图为基准，湿度、挤压和遮挡造成的总暗化程度有共同上限。
     float occlusion=mix(.12,.075,snow)*min(s.previous.w/7.,1.);
     float contact=.06*(.5-turn(q,corner).y)*step(1.,s.velocity.w);
     float moisture=mix(.09,.04,snow)*s.surface.x;

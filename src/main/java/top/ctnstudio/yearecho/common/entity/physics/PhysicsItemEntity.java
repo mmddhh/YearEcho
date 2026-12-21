@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.common.entity.physics;
 
-import top.ctnstudio.yearecho.api.physics.BlastField;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -17,11 +16,11 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.collision.PropPoseUtil;
-
 
 public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 	private static final EntityDataAccessor<Quaternionf> ROTATION = SynchedEntityData.defineId(
@@ -67,7 +66,9 @@ public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 		Vec3 change = impulse.scale(mass.inverseMass);
 		setDeltaMovement(getDeltaMovement().add(change));
 		spin.add(mass.angularResponse(shape, arm.cross(impulse)).scale(180 / Math.PI).toVector3f());
-		if (change.y > .01) setAirborne(true);
+		if (change.y > .01) {
+			setAirborne(true);
+		}
 		hasImpulse = true;
 		hurtMarked = true;
 	}

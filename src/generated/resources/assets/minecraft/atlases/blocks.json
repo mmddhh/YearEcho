@@ -2,31 +2,7 @@
   "sources": [
     {
       "type": "minecraft:single",
-      "resource": "yearecho:geo/entity/firecracker/normal"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "yearecho:geo/entity/firework/tube/normal"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "yearecho:geo/entity/firecracker/two_stage"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "yearecho:geo/entity/firework/tube/large"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "yearecho:geo/entity/firecracker/match"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "yearecho:geo/entity/firecracker/chain"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "yearecho:geo/entity/firecracker/large"
+      "resource": "yearecho:entity/firecracker/large"
     }
   ]
 }

@@ -12,7 +12,6 @@ import java.util.List;
 public final class TntBasinContact {
 	private static final double EPSILON = 1.0E-7;
 
-
 	public static boolean entersTop(AABB tnt, Vec3 start, Vec3 end) {
 		BlockHitResult hit = AABB.clip(List.of(tnt), start, end, BlockPos.ZERO);
 		return hit != null && hit.getDirection() == Direction.UP;

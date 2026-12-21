@@ -99,9 +99,9 @@ public final class CreativeTabLayout {
 		private final List<Category> categories = new ArrayList<>();
 		private final List<Group> groups = new ArrayList<>();
 		private final List<Filter> filters = new ArrayList<>();
-		private boolean toggleFilters;
 		private final HashSet<ResourceLocation> categoryIds = new HashSet<>();
 		private final HashSet<ResourceLocation> groupIds = new HashSet<>();
+		private boolean toggleFilters;
 
 		@SafeVarargs
 		public final Builder category(ResourceLocation id, Component title, Predicate<ItemStack>... members) {
@@ -134,7 +134,9 @@ public final class CreativeTabLayout {
 
 		public Builder childGroup(ResourceLocation parent, ResourceLocation id, Component title, int priority,
 		                          boolean expanded, Predicate<ItemStack> matcher) {
-			if (!groupIds.contains(parent)) throw new IllegalArgumentException("Missing parent group " + parent);
+			if (!groupIds.contains(parent)) {
+				throw new IllegalArgumentException("Missing parent group " + parent);
+			}
 			group(id, title, priority, null, expanded, matcher);
 			groups.get(groups.size() - 1).parent = parent;
 			return this;
@@ -204,15 +206,13 @@ public final class CreativeTabLayout {
 	}
 
 	public static final class Group {
-		private @Nullable ResourceLocation parent;
-
-		public @Nullable ResourceLocation parent() { return parent; }
 		private final ResourceLocation id;
 		private final Component title;
 		private final int priority;
 		private final @Nullable ResourceLocation sprite;
 		private final boolean defaultExpanded;
 		private final Predicate<ItemStack> matcher;
+		private @Nullable ResourceLocation parent;
 
 		private Group(ResourceLocation id, Component title, int priority, @Nullable ResourceLocation sprite,
 		              boolean defaultExpanded, Predicate<ItemStack> matcher) {
@@ -222,6 +222,10 @@ public final class CreativeTabLayout {
 			this.sprite = sprite;
 			this.defaultExpanded = defaultExpanded;
 			this.matcher = matcher;
+		}
+
+		public @Nullable ResourceLocation parent() {
+			return parent;
 		}
 
 		public ResourceLocation id() {

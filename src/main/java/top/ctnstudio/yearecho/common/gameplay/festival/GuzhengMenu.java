@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.common.gameplay.festival;
 
-import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import top.ctnstudio.yearecho.registry.GuzhengMenus;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+
+import java.util.Arrays;
 
 public final class GuzhengMenu extends AbstractContainerMenu {
 	public static final int RECORD = 21;
@@ -53,35 +54,58 @@ public final class GuzhengMenu extends AbstractContainerMenu {
 		player.openMenu(new SimpleMenuProvider((id, inventory, user) -> {
 			GuzhengMenu menu = new GuzhengMenu(id, inventory, pos);
 			menu.playback = score;
-			if (score.length > 0) menu.replay();
+			if (score.length > 0) {
+				menu.replay();
+			}
 			return menu;
 		}, YearEchoItems.GUZHENG.get().getDescription()));
 	}
 
-	public boolean recording() { return recording.get() != 0; }
-	public boolean playing() { return playing.get() != 0; }
-	public int count() { return count.get(); }
+	public boolean recording() {
+		return recording.get() != 0;
+	}
+
+	public boolean playing() {
+		return playing.get() != 0;
+	}
+
+	public int count() {
+		return count.get();
+	}
 
 	@Override
 	public boolean stillValid(Player player) {
-		if (level.isClientSide()) return true;
+		if (level.isClientSide()) {
+			return true;
+		}
 		if (player != owner || player.level() != level || !player.isAlive() || player.isSpectator()
-				|| !pos.closerToCenterThan(player.position(), 6) || !level.hasChunkAt(pos)) return false;
+				|| !pos.closerToCenterThan(player.position(), 6) || !level.hasChunkAt(pos)) {
+			return false;
+		}
 		BlockState state = level.getBlockState(pos);
 		return state.getBlock() instanceof GuzhengStandBlock && state.getValue(GuzhengStandBlock.HAS_GUZHENG);
 	}
 
 	@Override
 	public boolean clickMenuButton(Player player, int key) {
-		if (!(level instanceof ServerLevel server) || player.containerMenu != this || !stillValid(player)) return false;
+		if (!(level instanceof ServerLevel server) || player.containerMenu != this || !stillValid(player)) {
+			return false;
+		}
 		long now = level.getGameTime();
 		if (key == RECORD || key == REPLAY) {
-			if (now - lastControlTick < 4) return false;
+			if (now - lastControlTick < 4) {
+				return false;
+			}
 			lastControlTick = now;
 			if (key == REPLAY) {
-				if (recording() || playback.length == 0) return false;
-				if (playing()) playing.set(0);
-				else replay();
+				if (recording() || playback.length == 0) {
+					return false;
+				}
+				if (playing()) {
+					playing.set(0);
+				} else {
+					replay();
+				}
 			} else if (playing()) {
 				return false;
 			} else if (recording()) {
@@ -93,12 +117,16 @@ public final class GuzhengMenu extends AbstractContainerMenu {
 			}
 			return true;
 		}
-		if (playing() || key < 0 || key >= GuzhengScore.KEYS) return false;
+		if (playing() || key < 0 || key >= GuzhengScore.KEYS) {
+			return false;
+		}
 		if (lastKeyTick != now) {
 			lastKeyTick = now;
 			chord = 0;
 		}
-		if ((chord & (1 << key)) != 0 || Integer.bitCount(chord) >= 7) return false;
+		if ((chord & (1 << key)) != 0 || Integer.bitCount(chord) >= 7) {
+			return false;
+		}
 		chord |= 1 << key;
 		GuzhengScore.play(server, pos, key);
 		if (recording()) {
@@ -106,7 +134,9 @@ public final class GuzhengMenu extends AbstractContainerMenu {
 				notes[count()] = GuzhengScore.encode((int) (now - started), key);
 				count.set(count() + 1);
 			}
-			if (count() == notes.length || now - started >= GuzhengScore.MAX_TICKS) finish();
+			if (count() == notes.length || now - started >= GuzhengScore.MAX_TICKS) {
+				finish();
+			}
 		} else {
 			count.set(Math.min(Short.MAX_VALUE, count() + 1));
 		}
@@ -115,10 +145,14 @@ public final class GuzhengMenu extends AbstractContainerMenu {
 
 	private void finish() {
 		recording.set(0);
-		if (count() == 0) return;
+		if (count() == 0) {
+			return;
+		}
 		playback = Arrays.copyOf(notes, count());
 		ItemStack sheet = GuzhengScore.write(playback);
-		if (!owner.addItem(sheet)) owner.drop(sheet, false);
+		if (!owner.addItem(sheet)) {
+			owner.drop(sheet, false);
+		}
 	}
 
 	private void replay() {
@@ -130,16 +164,20 @@ public final class GuzhengMenu extends AbstractContainerMenu {
 
 	@Override
 	public void broadcastChanges() {
-		// Vanilla broadcasts the active menu every server tick. Extra broadcasts cannot replay a note twice.
+		// 原版每个服务端游戏刻都会同步当前菜单，额外同步时要避免同一个音符播放两次。
 		if (level instanceof ServerLevel server && owner.containerMenu == this && stillValid(owner)) {
 			long elapsed = level.getGameTime() - started;
-			if (recording() && elapsed >= GuzhengScore.MAX_TICKS) finish();
+			if (recording() && elapsed >= GuzhengScore.MAX_TICKS) {
+				finish();
+			}
 			if (playing()) {
 				while (cursor < playback.length && (playback[cursor] >>> 8) <= elapsed) {
 					GuzhengScore.play(server, pos, playback[cursor++] & 255);
 				}
 				count.set(cursor);
-				if (cursor == playback.length) playing.set(0);
+				if (cursor == playback.length) {
+					playing.set(0);
+				}
 			}
 		}
 		super.broadcastChanges();

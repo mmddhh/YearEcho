@@ -1,7 +1,5 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
-import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -23,7 +21,8 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
-import top.ctnstudio.yearecho.registry.YearEchoBlocks;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.entity.PropInteractionUtil;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
@@ -79,13 +78,15 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 	}
 
 	public void ignite(@Nullable UUID owner) {
-		if (isSpentTube()) return;
+		if (isSpentTube()) {
+			return;
+		}
 		freezePhysicsRotation();
 		this.ownerUuid = owner;
 		entityData.set(IGNITED, true);
 		resetFuseExposure();
 		PyroProgress.entityLit(this, owner);
-		setFuseTicks(delay(DEFAULT_FUSE_TICKS));
+		setFuseTicks(startFuse(DEFAULT_FUSE_TICKS));
 		setFlightTicks(0);
 	}
 
@@ -142,14 +143,18 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 
 	@Override
 	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
-		if (mounted() && player.getItemInHand(hand).isEmpty() && adjustRack(player, hand, recoveryStack())) return InteractionResult.SUCCESS;
+		if (mounted() && player.getItemInHand(hand).isEmpty() && adjustRack(player, hand, recoveryStack())) {
+			return InteractionResult.SUCCESS;
+		}
 		InteractionResult waxing = tryInteractWaxing(player, hand);
 		if (waxing.consumesAction()) {
 			return waxing;
 		}
 		ItemStack stack = player.getItemInHand(hand);
 		if (FuseIgnitionUtil.isIgniter(stack)) {
-			if (isSpentTube()) return InteractionResult.PASS;
+			if (isSpentTube()) {
+				return InteractionResult.PASS;
+			}
 			if (isIgnited()) {
 				return InteractionResult.PASS;
 			}
@@ -160,17 +165,13 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
 		}
-
 		if (!isIgnited() && PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
 			return InteractionResult.PASS;
 		}
-
 		if (!isIgnited() && getPassengers().isEmpty() && PropInteractionUtil.canRecover(player, hand)) {
 			return PropInteractionUtil.recover(this, player, hand, recoveryStack(),
 					SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
 		}
-
-
 		return InteractionResult.PASS;
 	}
 
@@ -186,7 +187,7 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 		}
 		if (!isIgnited() && !isAirborne() && getPassengers().isEmpty()) {
 			PropInteractionUtil.breakByPlayer(this, player, recoveryStack(),
-					YearEchoBlocks.FIREWORK_TUBE_LARGE.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
+					SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
 		}
 		return true;
 	}
@@ -194,26 +195,38 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 	@Override
 	protected void afterPhysicsTick() {
 		super.afterPhysicsTick();
-		if (isRemoved() || isSpentTube()) return;
+		if (isRemoved() || isSpentTube()) {
+			return;
+		}
 		if (level() instanceof ServerLevel server) {
 			if (isChainDetonationDue(server) || FuseIgnitionUtil.isInLavaHazard(server, this)) {
 				clearChainDetonation();
-				if (!isIgnited()) ignite(ownerUuid);
+				if (!isIgnited()) {
+					ignite(ownerUuid);
+				}
 				setFuseTicks(0);
 			} else if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
 				ignite(ownerUuid);
 				YearEchoSounds.ignite(server, this);
 			}
 			if (isIgnited() && !isChainDetonationScheduled()) {
-				if (getFuseTicks() > 0) setFuseTicks(getFuseTicks() - 1);
-				if (getFuseTicks() == 0) advanceSalvo(server, ownerUuid);
+				if (getFuseTicks() > 0) {
+					setFuseTicks(getFuseTicks() - 1);
+				}
+				if (getFuseTicks() == 0) {
+					advanceSalvo(server, ownerUuid);
+				}
 			}
 		}
 	}
 
 	public void detonateNow(ServerLevel server, @Nullable UUID owner) {
-		if (isRemoved()) return;
-		if (!isIgnited()) ignite(owner);
+		if (isRemoved()) {
+			return;
+		}
+		if (!isIgnited()) {
+			ignite(owner);
+		}
 		setFuseTicks(0);
 	}
 

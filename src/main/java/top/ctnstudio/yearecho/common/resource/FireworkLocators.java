@@ -15,13 +15,16 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
-/** Model-local positions in blocks, shared by server physics and client effects. */
+/**
+ * 服务端物理与客户端特效共用的模型局部坐标，单位为格。
+ */
 public final class FireworkLocators {
 	private static final JsonObject MODELS = readModels();
 	public static final List<Vec3> BURSTS = positions("firecracker_chain", "burst");
 	public static final Vec3 CHAIN_SPARK = spark("firecracker_chain");
 
-	private FireworkLocators() {}
+	private FireworkLocators() {
+	}
 
 	private static JsonObject readModels() {
 		var stream = FireworkLocators.class.getResourceAsStream("/assets/yearecho/firework_locators.json");
@@ -33,7 +36,7 @@ public final class FireworkLocators {
 	}
 
 	private static Vec3 point(JsonArray xyz) {
-		// GeckoLib reflects the model X axis when baking vertices.
+		// GeckoLib 烘焙顶点时会镜像模型的 X 轴。
 		return new Vec3(-xyz.get(0).getAsDouble(), xyz.get(1).getAsDouble(), xyz.get(2).getAsDouble());
 	}
 
@@ -53,9 +56,13 @@ public final class FireworkLocators {
 		return "cracker_" + (index < 9 ? "0" : "") + (index + 1);
 	}
 
+	public static double mouthHeight(String model) {
+		return MODELS.getAsJsonObject(model).getAsJsonArray("launch").get(0).getAsJsonArray().get(1).getAsDouble();
+	}
+
 	public static Vec3 launch(String model, UUID id, int fired) {
 		var ports = new ArrayList<>(positions(model, "launch"));
-		// A stable permutation keeps the next port reproducible after reloading a salvo.
+		// 固定发射口的排列顺序，确保连发中途读档后仍能选中同一个发射口。
 		Collections.shuffle(ports, new Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits()));
 		if (ports.size() == 1) {
 			double angle = fired * 2.3999632297;

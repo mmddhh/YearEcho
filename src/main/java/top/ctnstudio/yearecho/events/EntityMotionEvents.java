@@ -22,9 +22,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.mixin.entity.ServerPlayerTeleportSequenceAccessor;
 import top.ctnstudio.yearecho.server.physics.GrainToolContacts;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
@@ -176,7 +174,6 @@ public final class EntityMotionEvents {
 	}
 
 	private static void queueLanding(ServerLevel server, Entity entity) {
-		if (entity instanceof GranularPile) return;
 		WakeState state = WAKE_STATES.get(server);
 		if (state != null && !state.sleepers.isEmpty()) {
 			state.landings.add(entity);
@@ -186,15 +183,28 @@ public final class EntityMotionEvents {
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public static void beforeLevelTick(LevelTickEvent.Pre event) {
 		if (event.getLevel() instanceof ServerLevel server) {
+			expireFrame(server);
 			finishWakeSamples(server);
+			BasinHeadLandingEvents.beforeLevelTick(event);
 		}
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public static void afterVehicleTicks(LevelTickEvent.Post event) {
 		if (event.getLevel() instanceof ServerLevel server) {
-			for (ServerPlayer player : server.players()) GrainToolContacts.tick(server, player);
+			for (ServerPlayer player : server.players()) {
+				GrainToolContacts.tick(server, player);
+			}
 			finishWakeSamples(server);
+		}
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void afterLevelTick(LevelTickEvent.Post event) {
+		if (event.getLevel() instanceof ServerLevel server) {
+			finishPassengerMotions(server);
+			finishFreeMotion(server);
+			BasinHeadLandingEvents.finishPending(server);
 		}
 	}
 
@@ -272,9 +282,6 @@ public final class EntityMotionEvents {
 				&& previous.matchesShape(entity)
 				&& previous.isContinuous(entity, current);
 		AABB bounds = sweep ? current.sweptBounds(previous) : current.bounds;
-		if (entity instanceof ThrownSnapCracker) {
-			bounds = bounds.inflate(current.radiusFromPosition());
-		}
 		bounds = bounds.inflate(CONTACT_EPSILON);
 		SectionRange range = new SectionRange(bounds);
 		Set<PhysicsPropEntity> candidates = state.candidates(range);
@@ -345,7 +352,6 @@ public final class EntityMotionEvents {
 	@SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
 	public static void beforeEntityTick(EntityTickEvent.Pre event) {
 		Entity entity = event.getEntity();
-		if (entity instanceof GranularPile) return;
 		if (entity.level() instanceof ServerLevel server && !entity.isRemoved()
 				&& (!event.isCanceled() || entity.isPassenger())) {
 			WakeState state = WAKE_STATES.get(server);
@@ -371,7 +377,6 @@ public final class EntityMotionEvents {
 	}
 
 	public static void afterEntityTick(Entity entity) {
-		if (entity instanceof GranularPile) return;
 		if (!(entity.level() instanceof ServerLevel server)) {
 			return;
 		}
@@ -505,11 +510,9 @@ public final class EntityMotionEvents {
 		}
 
 		private Sample capture(Entity entity) {
-			oriented = entity instanceof PhysicsPropEntity || entity instanceof ThrownSnapCracker;
+			oriented = entity instanceof PhysicsPropEntity;
 			if (entity instanceof PhysicsPropEntity prop) {
 				prop.copyPhysicsRotation(rotation);
-			} else if (entity instanceof ThrownSnapCracker snap) {
-				rotation.set(snap.getFlightRotation(1.0F));
 			}
 			width = entity.getBbWidth();
 			height = entity.getBbHeight();
@@ -537,18 +540,16 @@ public final class EntityMotionEvents {
 		}
 
 		private OrientedBox restoreBox(Entity entity, Sample current, OrientedBox end) {
-			if (!oriented) {
+			if (!(entity instanceof PhysicsPropEntity prop)) {
 				return OrientedBox.fromAabb(bounds);
 			}
 			if (rotation.equals(current.rotation)) {
 				return end.move(position.subtract(current.position));
 			}
 			Quaternionf delta = new Quaternionf(current.rotation).conjugate().premul(rotation);
-			double pivotY = entity instanceof PhysicsPropEntity prop ? EntityContactBoxes.pivotY(prop) : 0.0;
-			Vec3 currentPivot = entity instanceof ThrownSnapCracker ? current.bounds.getCenter()
-					: current.position.add(0.0, pivotY, 0.0);
-			Vec3 previousPivot = entity instanceof ThrownSnapCracker ? bounds.getCenter()
-					: position.add(0.0, pivotY, 0.0);
+			double pivotY = EntityContactBoxes.pivotY(prop);
+			Vec3 currentPivot = current.position.add(0.0, pivotY, 0.0);
+			Vec3 previousPivot = position.add(0.0, pivotY, 0.0);
 			OrientedBox restored = rotateBox(end, currentPivot, previousPivot, delta);
 			return end.isHollow() ? restored.withParts(end.parts().stream()
 					.map(part -> rotateBox(part, currentPivot, previousPivot, delta)).toList()) : restored;

@@ -1,12 +1,12 @@
 package top.ctnstudio.yearecho.registry;
 
-import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import top.ctnstudio.yearecho.common.recipe.UnwaxingRecipe;
 import top.ctnstudio.yearecho.common.recipe.WaxingRecipe;
 

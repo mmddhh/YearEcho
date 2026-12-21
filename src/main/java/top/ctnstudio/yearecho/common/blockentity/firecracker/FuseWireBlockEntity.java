@@ -19,29 +19,18 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
-import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
-import top.ctnstudio.yearecho.common.block.firework.FirecrackerChainBlock;
-import top.ctnstudio.yearecho.common.block.firework.FireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.LargeFireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.TwoStageFirecrackerBlock;
-import top.ctnstudio.yearecho.common.blockentity.geo.GeoPropBlockEntity;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.registry.YearEchoBlockEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
-import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
 import java.util.Arrays;
@@ -97,9 +86,13 @@ public final class FuseWireBlockEntity extends BlockEntity {
 	}
 
 	public boolean extinguish(ServerLevel server) {
-		if (!burning || isRemoved()) return false;
+		if (!burning || isRemoved()) {
+			return false;
+		}
 		BlockState unlit = getBlockState().setValue(FuseWireBlock.LIT, false);
-		if (!server.setBlock(worldPosition, unlit, Block.UPDATE_CLIENTS)) return false;
+		if (!server.setBlock(worldPosition, unlit, Block.UPDATE_CLIENTS)) {
+			return false;
+		}
 		burning = false;
 		ownerUuid = null;
 		PyroProgress.stopWire(server, worldPosition);
@@ -306,7 +299,6 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			clientFinished = clientTicks >= blastBurnTicks;
 			return;
 		}
-
 		propagateArms(clientLevel, clientTicks, false);
 		if (clientTicks >= totalBurnTicks()) {
 			propagateArms(clientLevel, clientTicks, true);
@@ -414,8 +406,10 @@ public final class FuseWireBlockEntity extends BlockEntity {
 	}
 
 	public void tickServer(ServerLevel server) {
-		// A newly lit neighbor may still have its block entity tick ahead of it.
-		if (!burning || isRemoved() || server.getGameTime() == ignitionTick) return;
+		// 相邻引线刚被点燃时，它在本刻的方块实体更新可能还未执行。
+		if (!burning || isRemoved() || server.getGameTime() == ignitionTick) {
+			return;
+		}
 		PyroProgress.advanceWire(server, worldPosition, ownerUuid, () -> advanceWire(server));
 	}
 
@@ -433,7 +427,6 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			activatedCenter = true;
 			activateCenterTargets(server);
 		}
-
 		propagateArms(server, elapsedTicks, false);
 		if (elapsedTicks >= totalBurnTicks()) {
 			finishAndRemove(server);
@@ -531,103 +524,32 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			return;
 		}
 		BlockState state = server.getBlockState(pos);
-		if (state.getBlock() instanceof BigRedCrackerBlock) {
-			BigRedCrackerBlock.ignite(server, pos, ownerUuid);
-			return;
-		}
-		Block block = state.getBlock();
-		switch (block) {
-			case FirecrackerBlock ignored -> {
-				if (!state.getValue(FirecrackerBlock.LIT)
-						&& server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
-					blockEntity.ignite(server, ownerUuid);
-					YearEchoSounds.ignite(server, pos);
-				}
-				return;
-			}
-			case FirecrackerChainBlock simple -> {
-				if (server.removeBlock(pos, false)) {
-					FirecrackerChainBlock.spawnBurningString(server, Vec3.atBottomCenterOf(pos), ownerUuid);
-				}
-				return;
-			}
-			case TntBlock ignored -> {
-				block.onCaughtFire(state, server, pos, null, ownerUuid == null ? null : server.getServer().getPlayerList().getPlayer(ownerUuid));
-				server.removeBlock(pos, false);
-				return;
-			}
-			default -> {
-			}
-		}
-		GeoPropBlockEntity propBlock = server.getBlockEntity(pos) instanceof GeoPropBlockEntity geo ? geo : null;
-		switch (block) {
-			case FireworkTubeBlock ignored -> {
-				FireworkTubeEntity firework = new FireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(), server);
-				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-				if (propBlock != null) {
-					firework.setFireworks(propBlock.getFireworks());
-				}
-				firework.ignite(ownerUuid);
-				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-					PyroProgress.entityLit(firework, ownerUuid);
-					YearEchoSounds.ignite(server, pos);
-				}
-			}
-			case LargeFireworkTubeBlock bigFireworkBlock -> {
-				LargeFireworkTubeEntity firework = new LargeFireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), server);
-				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-				if (propBlock != null) {
-					firework.setFireworks(propBlock.getFireworks());
-				}
-				firework.ignite(ownerUuid);
-				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-					PyroProgress.entityLit(firework, ownerUuid);
-					YearEchoSounds.ignite(server, pos);
-				}
-			}
-			case TwoStageFirecrackerBlock twoStageFirecrackerBlock -> {
-				TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-						YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), server);
-				firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-				firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-				if (propBlock != null) {
-					firecracker.setFireworks(propBlock.getFireworks());
-				}
-				firecracker.ignite(ownerUuid);
-				if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
-					PyroProgress.entityLit(firecracker, ownerUuid);
-					YearEchoSounds.ignite(server, pos);
-				}
-			}
-			default -> {
-			}
+		if (state.getBlock() instanceof TntBlock tnt) {
+			tnt.onCaughtFire(state, server, pos, null, ownerUuid == null ? null : server.getServer().getPlayerList().getPlayer(ownerUuid));
+			server.removeBlock(pos, false);
 		}
 	}
 
 	private void activateTargetEntity(ServerLevel server, Entity entity) {
+		BigRedFirecracker red = BigRedFirecracker.from(entity);
+		if (red != null) {
+			// 以引线的位置选择最近的节段，使火从实际接触处开始传递。
+			red.igniteNear(server, ownerUuid, worldPosition.getCenter(), 1);
+			return;
+		}
 		switch (entity) {
 			case ThrownFirecracker thrown when !thrown.isLit() -> {
 				ItemStack lit = thrown.getItem().copyWithCount(1);
-				lit.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, thrown.fuseDuration()));
+				lit.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, 1));
 				thrown.setItem(lit);
 				PyroProgress.fuseLit(server, FuseStackUtil.explosiveFuse(lit));
 				thrown.checkFuse(server);
 				YearEchoSounds.ignite(server, thrown);
 			}
-			case FirecrackerChainEntity simple when !simple.isBurning() -> simple.ignite(server, ownerUuid);
-			case FireworkTubeEntity festival when !festival.isIgnited() -> {
-				festival.ignite(ownerUuid);
-				YearEchoSounds.ignite(server, festival);
-			}
-			case LargeFireworkTubeEntity rideable when !rideable.isIgnited() -> {
-				rideable.ignite(ownerUuid);
-				YearEchoSounds.ignite(server, rideable);
-			}
-			case TwoStageFirecrackerEntity twoStage when !twoStage.isIgnited() -> {
-				twoStage.ignite(ownerUuid);
-				YearEchoSounds.ignite(server, twoStage);
+			case FirecrackerChainEntity simple when !simple.isBurning() -> simple.igniteFromWire(server, ownerUuid);
+			case FireworkCarrierEntity carrier when !carrier.isIgnited() && !carrier.isSpentTube() -> {
+				carrier.igniteFromWire(ownerUuid);
+				YearEchoSounds.ignite(server, carrier);
 			}
 			case null, default -> {
 			}
@@ -707,7 +629,6 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			}
 			return;
 		}
-
 		resetArmEntries();
 		System.arraycopy(savedEntries, 0, armEntryTicks, 0, Math.min(4, savedEntries.length));
 		if (serverBurning && !clientBurning) {

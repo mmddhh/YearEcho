@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/grandmas_pickled_greens"
+    "layer0": "yearecho:item/food/grandmas_pickled_greens"
   }
 }

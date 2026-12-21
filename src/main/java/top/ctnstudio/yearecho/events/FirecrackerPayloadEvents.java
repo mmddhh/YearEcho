@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.events;
 
-import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -9,16 +8,19 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
-import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.DEDICATED_SERVER)
 public final class FirecrackerPayloadEvents {
 	@SubscribeEvent
 	public static void registerPayload(RegisterPayloadHandlersEvent event) {
-		GrainSync.register(event, (packet, context) -> {});
-		GrainMessage.Action.register(event, (packet, context) -> {});
+		GrainSync.register(event, (packet, context) -> {
+		});
+		GrainMessage.Action.register(event, (packet, context) -> {
+		});
 		GuidePayload.register(event, (payload, context) -> {
 			throw new IllegalStateException("Clientbound guide received on a dedicated server");
 		});

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/sky_monkey"
+    "layer0": "yearecho:item/firework/sky_monkey"
   }
 }

@@ -1,16 +1,16 @@
 {
   "variants": {
     "servings=1": {
-      "model": "yearecho:block/festival/poon_choi_1"
+      "model": "yearecho:block/food/poon_choi_1"
     },
     "servings=2": {
-      "model": "yearecho:block/festival/poon_choi_2"
+      "model": "yearecho:block/food/poon_choi_2"
     },
     "servings=3": {
-      "model": "yearecho:block/festival/poon_choi_3"
+      "model": "yearecho:block/food/poon_choi_3"
     },
     "servings=4": {
-      "model": "yearecho:block/festival/poon_choi_4"
+      "model": "yearecho:block/food/poon_choi_4"
     }
   }
 }

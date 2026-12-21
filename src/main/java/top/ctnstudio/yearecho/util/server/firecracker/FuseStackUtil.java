@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.util.server.firecracker;
 
-import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -9,6 +8,7 @@ import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerContainerIndex;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 
 import java.util.Set;
 import java.util.UUID;
@@ -60,7 +60,6 @@ public final class FuseStackUtil {
 		if (fuse == null || !fuse.isDue(now)) {
 			return false;
 		}
-
 		boolean first = consumed.add(fuse.id());
 		ItemStack remainder = FirecrackerContainerIndex.isExplosiveStack(stack)
 				? ItemStack.EMPTY
@@ -68,7 +67,6 @@ public final class FuseStackUtil {
 		if (!remainder.isEmpty()) {
 			remainder.remove(YearEchoDataComponents.FUSE.get());
 		}
-
 		write.accept(remainder);
 		if (first) {
 			trigger.accept(fuse);

@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.client.render.trajectory;
 
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -23,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerTrajectoryUtil;
 
 import java.util.ArrayList;
@@ -53,10 +53,9 @@ public class FirecrackerTrajectoryPreview {
 		Minecraft minecraft = Minecraft.getInstance();
 		Player player = minecraft.player;
 		if (player == null || minecraft.screen != null || !player.isUsingItem()
-				|| !(player.getUseItem().getItem() instanceof FirecrackerItem)) {
+				|| !FirecrackerItem.isThrowable(player.getUseItem())) {
 			return;
 		}
-
 		Level level = player.level();
 		FuseState fuse = player.getUseItem().get(YearEchoDataComponents.FUSE.get());
 		boolean lit = fuse != null;
@@ -70,7 +69,6 @@ public class FirecrackerTrajectoryPreview {
 			fuseLimited = remainingTicks <= PREVIEW_TICKS;
 			maxSteps = Math.min(PREVIEW_TICKS, remainingTicks);
 		}
-
 		float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
 		float chargeTicks = player.getTicksUsingItem() + partialTick;
 		Vec3 start = player.getEyePosition(partialTick).add(0.0, -0.1, 0.0);
@@ -83,7 +81,6 @@ public class FirecrackerTrajectoryPreview {
 		if (trajectory.points.size() < 2) {
 			return;
 		}
-
 		Vec3 camera = event.getCamera().getPosition();
 		var buffers = minecraft.renderBuffers().bufferSource();
 		RenderType renderType = RenderType.entityTranslucent(WHITE_TEXTURE, false);
@@ -102,7 +99,6 @@ public class FirecrackerTrajectoryPreview {
 			Vec3 endPoint = trajectory.points.getLast();
 			renderAirburstMarker(vertices, pose, camera, endPoint, red, green, blue);
 		}
-
 		buffers.endBatch(renderType);
 	}
 
@@ -143,11 +139,9 @@ public class FirecrackerTrajectoryPreview {
 				position = next;
 				points.add(position);
 			}
-
 			boolean inWater = level.getFluidState(BlockPos.containing(position)).is(FluidTags.WATER);
 			velocity = velocity.scale(inWater ? 0.8 : 0.99).add(0.0, -0.03, 0.0);
 		}
-
 		boolean airburst = fuseLimited && landingPoint == null;
 		return new Trajectory(points, landingPoint, landingNormal, airburst);
 	}
@@ -179,7 +173,6 @@ public class FirecrackerTrajectoryPreview {
 			if (side.lengthSqr() < 1.0E-8) {
 				side = new Vec3(1.0, 0.0, 0.0);
 			}
-
 			Vec3 offset = side.normalize().scale(RIBBON_HALF_WIDTH);
 			Vec3 relative = current.subtract(camera);
 			Vec3 left = relative.add(offset);

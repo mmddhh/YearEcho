@@ -42,7 +42,7 @@ vec4 rotateStep(vec4 q,vec3 radians) {
     return normalize(vec4(w*q.xyz+axis*q.w+cross(axis,q.xyz),w*q.w-dot(axis,q.xyz)));
 }
 
-// Reconstruct only on first observation. Subsequent deposits retain their last simulated pose.
+// 只在首次观察时重建，后续堆积保留上一次模拟的姿态。
 vec3 deposit(int local,float count,vec3 jitter) {
     float radius=max(1.,pow(count*1.5,1./3.));
     float t=(float(local)+.5)/count;
@@ -64,7 +64,7 @@ void start(inout State s,Group g,int local,int mode,vec3 jitter) {
     s.velocity=vec4(0);
     if(mode==6) {
         if(g.launch.w==2.) {
-            // Resume a quarter-block histogram cell in place, without a second throw animation.
+            // 在原位恢复边长四分之一格的统计单元，避免再次播放抛撒动画。
             int cols=clamp(int(ceil(pow(count,1./3.)-.0001)),1,16);
             vec3 offset=layer(local,cols);
             offset.y-=.5*ceil(count/float(cols*cols));
@@ -75,7 +75,7 @@ void start(inout State s,Group g,int local,int mode,vec3 jitter) {
             return;
         }
         if(g.launch.w==3.) {
-            // Orient the contact patch in the plane of the hit face, including vertical faces.
+            // 让接触区域与命中面的平面平行，竖直面也按此处理。
             vec3 normal=length(g.launch.xyz)>.01 ? normalize(-g.launch.xyz) : vec3(0,1,0);
             vec3 side=normalize(cross(normal,abs(normal.y)<.9 ? vec3(0,1,0) : vec3(1,0,0)));
             vec3 up=cross(normal,side);
@@ -97,7 +97,7 @@ void start(inout State s,Group g,int local,int mode,vec3 jitter) {
         s.pose.w=-float(slice)*.023;
         vec3 scatter=jitter;
         if(g.props.y>.5) {
-            // Nearby snow starts in small patches with correlated motion, not a shared target position.
+            // 近处的雪分成小片生成，同片颗粒的运动相关，但各有自己的目标位置。
             int row=local/mouth;
             uint patchKey=uint(g.props.z)*4099u+uint(row/2*mouth+local%mouth/2)*3u;
             vec3 patchDrift=vec3(noise(patchKey),noise(patchKey+1u),noise(patchKey+2u));
@@ -111,7 +111,7 @@ void start(inout State s,Group g,int local,int mode,vec3 jitter) {
         s.pose.xyz=turn(g.rotation,layer(local,10)-vec3(0,2.,0)+jitter*.09);
         s.rotation=rotateStep(g.rotation,jitter*.35);
     } else if(mode==1) {
-        // Feed consecutive layers through the source instead of materialising a whole block at once.
+        // 让各层依次通过发射源，避免一次生成整块物料。
         bool pouring=g.launch.w>0.;
         bool placed=g.travel.w==0. && g.scene.y>0.;
         int mouth=pouring ? 8 : width;
@@ -129,7 +129,7 @@ void start(inout State s,Group g,int local,int mode,vec3 jitter) {
     s.oldRotation=s.rotation;
 }
 
-// Nearest feature of an oriented box, expressed in the moving group's coordinate frame.
+// 在移动分组的坐标系内计算有向包围盒上最近的几何特征。
 bool collide(inout State s,int base,float snow,vec3 origin) {
     vec3 center=read4(base).xyz-origin;
     vec3 halfSize=read4(base+4).xyz;
@@ -143,10 +143,10 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
         s.velocity.xyz*=.5;
         return false;
     }
-    if(material==10)return false; // Consumed once before prediction, never during contact iterations.
+    if(material==10)return false; // 只在预测前消耗一次，接触迭代期间不能重复施加。
     if(material==8) {
         vec3 force=read4(base+12).xyz;
-        // Multiple bristle sections may overlap. Their speed is a target, never an additive kick.
+        // 多段刷毛可能重叠。刷毛速度是目标速度，不能逐段叠加为冲量。
         vec2 sweep=force.xz*min(1.,41.6/max(.001,length(force.xz)));
         s.velocity.xz=mix(s.velocity.xz,sweep,min(1.,delta*36.));
         s.surface.y=min(1.,max(0.,s.surface.y)+.32);
@@ -157,7 +157,7 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
     }
     if(material==1 || material==9) {
         s.surface.y=min(1.,max(0.,s.surface.y)+.45);
-        // Displace the whole column outwards, carrying some of the body's horizontal momentum.
+        // 整列颗粒向外移开，并带走刚体的部分水平动量。
         vec2 motion=read4(base+12).xz;
         float speed=length(motion);
         vec2 direction=speed>.01 ? motion/speed : vec2(1.,0.);
@@ -189,8 +189,8 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
     int axis=depth.x<depth.y ? 0 : 1;
     if(depth.z<depth[axis])axis=2;
     vec3 normal=vec3(0);
-    // Preserve the side of entry when a rotating thin face and neighbour correction
-    // move the centre across the plane in the same substep.
+    // 若旋转的薄面和相邻颗粒的位置修正在同一子步中使颗粒中心越过平面，
+    // 仍按颗粒进入时所在的一侧处理。
     vec3 prior=turn(vec4(-q.xyz,q.w),s.previous.xyz-center);
     float side=p[axis];
     if(abs(prior[axis])>halfSize[axis] && prior[axis]*side<0.) {
@@ -209,7 +209,7 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
     vec3 relative=s.velocity.xyz-carrier;
     float approach=dot(relative,normal);
     if(abs(normal.y)<.1 && snow>.75 && material==0 && dot(carrier,carrier)<.001 && approach< -1.8) {
-        // Negative values identify the face. Recheck the actual support when the tile changes.
+        // 负值用于标识附着面。分区变化时重新检查实际支撑。
         s.surface.y=normal.x>.5 ? -1. : normal.x<-.5 ? -2. : normal.z>.5 ? -3. : -4.;
         s.velocity.xyz=vec3(0);
         s.spin=vec4(0,0,0,12.);
@@ -221,7 +221,7 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
         if(material==3) { slip=.04; rebound=0.; }
         if(material==4)slip=.998;
         if(material==11 && normal.y>.5) {
-            // Limited traction on the floor. A sudden stop or steep tilt leaves tangential slip.
+            // 地面的摩擦力有限，急停或大幅倾斜时会出现切向滑动。
             float friction=mix(.55,2.1,smoothstep(.65,.95,normal.y));
             slip=max(0.,1.+approach*friction/max(.01,length(tangent)));
         }
@@ -278,7 +278,7 @@ bool sceneContacts(inout State s,int tile,vec3 origin,float stick) {
     return supported;
 }
 
-// Independent grains query the tile they occupy at each substep, including after correction.
+// 独立颗粒在每个子步都查询当前所在分区，位置修正后也要重新查询。
 bool worldStep(inout State s,Group g) {
     vec3 origin=anchor(g);
     if(g.scene.w<0. && substep==0 && s.surface.w==0.) {
@@ -308,8 +308,9 @@ bool worldStep(inout State s,Group g) {
     s.previous.xyz=s.pose.xyz;
     s.oldRotation=s.rotation;
     if(substep==0) {
-        // Explosions lead the moving colliders in each tile. Wake sleeping or bonded grains
-        // before any early return. The uploaded speed is an impulse, independent of step count.
+        bool supportedBeforeBlast=s.velocity.w>0.;
+        // 各分区的爆炸记录排在移动碰撞体之前。提前返回前，先唤醒休眠或黏结的颗粒。
+        // 上传的速度表示一次性冲量，与模拟步数无关。
         for(int i=0;i<int(data[t+4]);i++) {
             int base=t+133+16*i;
             if(data[base+15]!=10.)break;
@@ -318,7 +319,12 @@ bool worldStep(inout State s,Group g) {
             float falloff=1.-distance/data[base+4];
             if(falloff<=0.)continue;
             float speed=data[base+12]*falloff*mix(1.,.4,s.surface.x);
-            vec3 impulse=(offset/max(.001,distance)+vec3(0,.6,0))*speed;
+            // 高于地面的爆炸沿支撑面扩散，衰减仍按三维距离计算。
+            vec3 direction=offset/max(.001,distance);
+            if(supportedBeforeBlast && offset.y<0.) {
+                direction=vec3(offset.x,0.,offset.z)/max(1.,length(offset.xz));
+            }
+            vec3 impulse=(direction+vec3(0,.6,0))*speed;
             s.velocity=vec4(s.velocity.xyz+impulse,0.);
             s.spin.xyz+=cross(vec3(0,1,0),impulse)*.12;
             s.spin.w=0.;
@@ -355,7 +361,7 @@ bool worldStep(inout State s,Group g) {
         vec3 saved=s.pose.xyz;
         s.pose.y-=.04;
         bool floorContact=sceneContacts(s,t,origin,stick);
-        // A missing floor must wake the base even when every neighbour is asleep.
+        // 地面消失时，即使相邻颗粒都在休眠，也要唤醒底层颗粒。
         s.velocity.w=floorContact ? 2. : (s.velocity.w==1. ? 1. : 0.);
         if(s.velocity.w==0. || distance(s.pose.xyz,saved)>.06)s.spin.w=0.;
         else s.pose.xyz=saved;
@@ -412,7 +418,7 @@ void advance(inout State s,Group g,int mode) {
         if(supported && length(s.velocity.xz)<1.)s.velocity.xz*=mix(.80,.69,snow);
         s.velocity.w=supported ? 2. : min(1.,s.velocity.w);
     } else if(substep==0 && g.scene.w<2.) {
-        // Probe the actual support again when terrain or a nearby collider changes.
+        // 地形或附近碰撞体发生变化后，重新探测实际支撑。
         bool supported=false;
         vec3 saved=s.pose.xyz;
         s.pose.y-=.04;
@@ -423,7 +429,7 @@ void advance(inout State s,Group g,int mode) {
         if(s.velocity.w==0. || distance(s.pose.xyz,saved)>.06) s.spin.w=0.;
         else s.pose.xyz=saved;
     }
-    // Outlying grains keep their world trajectory. Retire only after falling clear of the scene.
+    // 越界颗粒仍沿世界空间中的轨迹运动，直到落出场景才移除。
     if(mode==0 && g.scene.y>0. && s.pose.y< -96.) {
         s.pose.w=-1e6;
         s.velocity.xyz=vec3(0);
@@ -445,7 +451,7 @@ void main() {
     if(phase==1) {
         if(!attached && s.pose.w>=0. && bodies[index].link.w>=0 && bodies[index].omega.w>=0.) {
             if(world && s.surface.y<0.) {
-                // A bonded grain resists weak neighbour corrections, but a strong impact can shear it off.
+                // 黏结颗粒能抵抗相邻颗粒的微小位置修正，强烈撞击仍能将它剥离。
                 if(dot(grains[index].drift.xyz,grains[index].drift.xyz)<144.) {
                     grains[index].pose.xyz=s.pose.xyz;
                     grains[index].drift.xyz=vec3(0);
@@ -459,8 +465,8 @@ void main() {
             s.pose.xyz=grains[index].pose.xyz;
             s.velocity.xyz=grains[index].drift.xyz;
             s.spin.xyz=bodies[index].nextSpin.xyz;
-            // A neighbour may push a grain against a thin moving wall after prediction.
-            // Clip the corrected pose before caching it or deciding to sleep.
+            // 预测完成后，相邻颗粒仍可能把当前颗粒推向移动的薄壁。
+            // 缓存姿态或判断是否休眠前，先对修正后的姿态做碰撞裁剪。
             int start=int(g.scene.x);
             if(world && dot(change,change)>1e-8) {
                 vec3 origin=anchor(g);
@@ -474,11 +480,11 @@ void main() {
             float contacts=bodies[index].nextSpin.w;
             s.previous.w=mod(abs(contacts),128.);
             if(s.velocity.w!=2.)s.velocity.w=abs(contacts)>=128. ? 1. : 0.;
-            // Sleep only after the terrain and neighbouring impulses have both been applied.
+            // 应用地形和相邻颗粒的冲量后，才能进入休眠。
             float speed=length(s.velocity.xyz);
             float displacement=distance(s.previous.xyz,s.pose.xyz);
-            // Inside a settled bed, positional constraints absorb part of the predicted fall.
-            // Do not carry that cancelled downward velocity into the next step.
+            // 在稳定的颗粒堆内部，位置约束会抵消部分预测下落量。
+            // 下一步不能沿用这部分已被抵消的向下速度。
             if(world && s.velocity.w==1. && s.previous.w>=3. && displacement<.04 && s.velocity.y<0.) {
                 float solved=(s.pose.y-s.previous.y)/delta;
                 s.velocity.y=max(s.velocity.y,min(0.,solved));
@@ -507,8 +513,8 @@ void main() {
         else {
             vec3 shift=transferred?g.transfer.xyz:g.travel.xyz;
             if(!transferred && g.launch.w<0. && dot(shift,shift)>1e-8) {
-                // A ground stroke moves the existing grains with the interpolated deposit.
-                // Shear them across the stroke instead of restarting the pile generator.
+                // 贴地扫动时，已有颗粒随插值后的堆积位置移动。
+                // 沿扫动路径横向错开颗粒，避免重新生成整堆物料。
                 float travel=length(shift.xz);
                 vec2 side=vec2(-shift.z,shift.x);
                 s.pose.xz+=side*jitter.x*.28+shift.xz*jitter.y*.13;

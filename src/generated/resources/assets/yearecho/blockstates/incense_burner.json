@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "yearecho:block/incense_burner"
+      "model": "yearecho:block/decoration/incense_burner"
     }
   }
 }

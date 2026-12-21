@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.common.decoration;
 
-import net.minecraft.world.level.block.TrapDoorBlock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -41,38 +41,6 @@ public class PaperBlock extends Block implements EntityBlock {
 	public PaperBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(stateDefinition.any().setValue(SPECIAL, false));
-	}
-
-	@Override
-	protected MapCodec<? extends PaperBlock> codec() {
-		return CODEC;
-	}
-
-	public static final class Strip extends PaperBlock {
-		private static final MapCodec<Strip> CODEC = simpleCodec(Strip::new);
-
-		public Strip(Properties properties) {
-			super(properties);
-		}
-
-		@Override
-		protected MapCodec<Strip> codec() {
-			return CODEC;
-		}
-
-		@Override
-		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-			builder.add(BlockStateProperties.HORIZONTAL_FACING, PART, SPECIAL);
-		}
-	}
-
-	@Override
-	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(BlockStateProperties.FACING, TURN, SPECIAL);
-	}
-
-	private Property<Direction> facing() {
-		return this instanceof Strip || this instanceof DoorPrintBlock ? BlockStateProperties.HORIZONTAL_FACING : BlockStateProperties.FACING;
 	}
 
 	public static Direction face(BlockState state) {
@@ -109,11 +77,29 @@ public class PaperBlock extends Block implements EntityBlock {
 	}
 
 	@Override
+	protected MapCodec<? extends PaperBlock> codec() {
+		return CODEC;
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(BlockStateProperties.FACING, TURN, SPECIAL);
+	}
+
+	private Property<Direction> facing() {
+		return this instanceof Strip || this instanceof DoorPrintBlock ? BlockStateProperties.HORIZONTAL_FACING : BlockStateProperties.FACING;
+	}
+
+	@Override
 	public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
 		Direction face = context.getClickedFace();
-		if (this instanceof Strip && face.getAxis().isVertical()) return null;
+		if (this instanceof Strip && face.getAxis().isVertical()) {
+			return null;
+		}
 		BlockState state = defaultBlockState().setValue(facing(), face);
-		if (!(this instanceof Strip)) state = state.setValue(TURN, 0);
+		if (!(this instanceof Strip)) {
+			state = state.setValue(TURN, 0);
+		}
 		return refresh(state, context.getLevel(), context.getClickedPos());
 	}
 
@@ -142,8 +128,12 @@ public class PaperBlock extends Block implements EntityBlock {
 			return DoorPrintBlock.updatePartner(state, neighbor);
 		}
 		if (direction == face(state).getOpposite()) {
-			if (!canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
-			if (level.getBlockEntity(pos) instanceof PaperEntity paper) paper.invalidateSurface();
+			if (!canSurvive(state, level, pos)) {
+				return Blocks.AIR.defaultBlockState();
+			}
+			if (level.getBlockEntity(pos) instanceof PaperEntity paper) {
+				paper.invalidateSurface();
+			}
 		} else if (!state.hasProperty(PART) || direction.getAxis() != along(state).getAxis()) {
 			return state;
 		}
@@ -161,14 +151,16 @@ public class PaperBlock extends Block implements EntityBlock {
 				default -> throw new IllegalStateException("Vertical chest front");
 			};
 		}
-		if (!(this instanceof Strip)) return switch (face(state)) {
-			case NORTH -> box(4, 4, 14, 12, 12, 16);
-			case SOUTH -> box(4, 4, 0, 12, 12, 2);
-			case WEST -> box(14, 4, 4, 16, 12, 12);
-			case EAST -> box(0, 4, 4, 2, 12, 12);
-			case UP -> box(4, 0, 4, 12, 2, 12);
-			case DOWN -> box(4, 14, 4, 12, 16, 12);
-		};
+		if (!(this instanceof Strip)) {
+			return switch (face(state)) {
+				case NORTH -> box(4, 4, 14, 12, 12, 16);
+				case SOUTH -> box(4, 4, 0, 12, 12, 2);
+				case WEST -> box(14, 4, 4, 16, 12, 12);
+				case EAST -> box(0, 4, 4, 2, 12, 12);
+				case UP -> box(4, 0, 4, 12, 2, 12);
+				case DOWN -> box(4, 14, 4, 12, 16, 12);
+			};
+		}
 		return switch (face(state)) {
 			case NORTH -> box(0, 0, 14, 16, 16, 16);
 			case SOUTH -> box(0, 0, 0, 16, 16, 2);
@@ -186,12 +178,20 @@ public class PaperBlock extends Block implements EntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (!player.getMainHandItem().isEmpty() || !player.mayBuild()) return InteractionResult.PASS;
-		if (this instanceof DoorPrintBlock) return DoorPrintBlock.flip(state, level, pos, player);
-		if (!state.hasProperty(TURN)) return InteractionResult.PASS;
+		if (!player.getMainHandItem().isEmpty() || !player.mayBuild()) {
+			return InteractionResult.PASS;
+		}
+		if (this instanceof DoorPrintBlock) {
+			return DoorPrintBlock.flip(state, level, pos, player);
+		}
+		if (!state.hasProperty(TURN)) {
+			return InteractionResult.PASS;
+		}
 		if (!level.isClientSide()) {
 			BlockState rotated = state.setValue(TURN, (state.getValue(TURN) + 1) % 4);
-			if (!level.setBlockAndUpdate(pos, rotated)) return InteractionResult.PASS;
+			if (!level.setBlockAndUpdate(pos, rotated)) {
+				return InteractionResult.PASS;
+			}
 			if (rotated.is(YearEchoBlocks.FU.get()) && player instanceof ServerPlayer serverPlayer) {
 				if (rotated.getValue(TURN) == 2) {
 					FestivalProgress.trigger(serverPlayer, "upside_down_fu");
@@ -216,7 +216,27 @@ public class PaperBlock extends Block implements EntityBlock {
 
 	@Override
 	public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
-		if (blockEntity instanceof PaperEntity paper && PaperRun.collect(level, pos, state, paper, player)) return;
+		if (blockEntity instanceof PaperEntity paper && PaperRun.collect(level, pos, state, paper, player)) {
+			return;
+		}
 		super.playerDestroy(level, player, pos, state, blockEntity, tool);
+	}
+
+	public static final class Strip extends PaperBlock {
+		private static final MapCodec<Strip> CODEC = simpleCodec(Strip::new);
+
+		public Strip(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		protected MapCodec<Strip> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			builder.add(BlockStateProperties.HORIZONTAL_FACING, PART, SPECIAL);
+		}
 	}
 }

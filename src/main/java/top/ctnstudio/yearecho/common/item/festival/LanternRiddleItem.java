@@ -26,6 +26,17 @@ public final class LanternRiddleItem extends Item {
 		super(properties);
 	}
 
+	public static boolean interactAtLantern(BlockState state, Player player, ItemStack held) {
+		if (!(held.getItem() instanceof LanternRiddleItem riddle)) {
+			return false;
+		}
+		if (!(state.getBlock() instanceof FestivalFixture.Lantern || state.getBlock() instanceof ClusterLantern)) {
+			return false;
+		}
+		riddle.read(player, held);
+		return true;
+	}
+
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
@@ -33,16 +44,13 @@ public final class LanternRiddleItem extends Item {
 		return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
 	}
 
-	public static boolean interactAtLantern(BlockState state, Player player, ItemStack held) {
-		if (!(held.getItem() instanceof LanternRiddleItem riddle)) return false;
-		if (!(state.getBlock() instanceof FestivalFixture.Lantern || state.getBlock() instanceof ClusterLantern)) return false;
-		riddle.read(player, held);
-		return true;
-	}
-
 	private void read(Player player, ItemStack stack) {
-		if (!(player instanceof ServerPlayer solver) || player.isSpectator()) return;
-		if (solver.getCooldowns().isOnCooldown(stack.getItem())) return;
+		if (!(player instanceof ServerPlayer solver) || player.isSpectator()) {
+			return;
+		}
+		if (solver.getCooldowns().isOnCooldown(stack.getItem())) {
+			return;
+		}
 		solver.getCooldowns().addCooldown(stack.getItem(), 6);
 		play(solver);
 	}

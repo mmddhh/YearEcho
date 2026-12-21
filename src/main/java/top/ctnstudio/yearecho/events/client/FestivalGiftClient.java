@@ -33,6 +33,6 @@ public final class FestivalGiftClient {
 	public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
 		event.registerEntityRenderer(YearEchoEntityTypes.FESTIVAL_CHILD.get(), context -> new GeoEntityRenderer<>(context,
 				new SimpleGeoModel<FestivalChild>(ModGeoResources.model("festival_child"), ModGeoResources.texture("festival_child"),
-						YearEcho.id("animations/entity/festival_child.animation.json"))));
+						YearEcho.id("animations/entity/mob/festival_child.animation.json"))));
 	}
 }

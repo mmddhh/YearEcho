@@ -3,12 +3,14 @@ package top.ctnstudio.yearecho.client.decoration;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.CameraType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
+import top.ctnstudio.yearecho.common.entity.firework.ChainSwing;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
@@ -18,6 +20,7 @@ import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
@@ -46,7 +49,6 @@ public final class FixtureChecks {
 			}
 		}
 	}
-
 	public static void run() throws IOException {
 		checkLocators();
 		checkHeadwear();
@@ -70,7 +72,7 @@ public final class FixtureChecks {
 			}
 		}
 		for (String name : List.of("red_lantern", "festival_lantern", "incense_burner")) {
-			var geometry = read("fixtures/" + name + ".geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+			var geometry = read("geo/fixture/" + name + ".geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
 			for (var element : geometry.getAsJsonArray("bones")) {
 				var bone = element.getAsJsonObject();
 				if (!bone.has("cubes")) {
@@ -79,15 +81,16 @@ public final class FixtureChecks {
 
 				String group = bone.get("name").getAsString();
 				String texture = group.matches("xiang[012]?") ? "incense" : name.equals("red_lantern") ? "lantern_round" : name;
-				if (FixtureChecks.class.getResource(ROOT + "textures/block/" + texture + ".png") == null) {
+				if (FixtureChecks.class.getResource(ROOT + "textures/block/decoration/" + texture + ".png") == null) {
 					throw new AssertionError("Missing fixture texture: " + texture);
 				}
 				new FixtureMesh(texture).bake(geometry, group, 0);
 			}
 		}
 		checkFirecrackers();
+		checkHeldChain();
 		checkBrush();
-		var flat = read("models/festival/gui/flat");
+		var flat = read("models/item/gui/common/flat");
 		var planes = flat.getAsJsonArray("elements");
 		if (!flat.get("gui_light").getAsString().equals("front") || planes.size() != 1) {
 			throw new AssertionError("Expected one front-lit GUI plane");
@@ -97,19 +100,21 @@ public final class FixtureChecks {
 				|| !plane.getAsJsonObject("faces").getAsJsonObject("south").get("texture").getAsString().equals("#layer0")) {
 			throw new AssertionError("GUI plane must use the item sprite");
 		}
-		for (String name : List.of("incense", "firecracker_large", "firework_sparkler", "firework_sparkler_lit")) {
-			String model = YearEcho.MOD_ID + ":festival/gui/" + ModGeoResources.path(name);
+		for (String name : List.of("incense", "firework_sparkler", "firework_sparkler_lit")) {
+			String model = YearEcho.MOD_ID + ":item/gui/" + ModGeoResources.path(name);
 			var definition = read("models/item/" + name);
 			var gui = definition.getAsJsonObject("perspectives").getAsJsonObject("gui");
 			if (!gui.get("parent").getAsString().equals(model) || !definition.has("base")
 					|| !definition.get("gui_light").getAsString().equals("front")) {
 				throw new AssertionError("Missing GUI transform: " + name);
 			}
-			var icon = read("models/festival/gui/" + ModGeoResources.path(name));
-			if (!icon.get("parent").getAsString().equals(YearEcho.MOD_ID + ":festival/gui/flat")
+			var icon = read("models/item/gui/" + ModGeoResources.path(name));
+			if (!icon.get("parent").getAsString().equals(YearEcho.MOD_ID + ":item/gui/common/flat")
 					|| !icon.getAsJsonObject("textures").get("layer0").getAsString().equals(YearEcho.MOD_ID + ":item/" + ModGeoResources.path(name))) {
 				throw new AssertionError("Expected an independent GUI sprite: " + name);
 			}
+		}
+		for (String name : List.of("incense", "firecracker_large", "firework_sparkler", "firework_sparkler_lit")) {
 			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "textures/item/" + ModGeoResources.path(name) + ".png")) {
 				if (input == null) {
 					throw new AssertionError("Missing item texture: " + name);
@@ -125,8 +130,18 @@ public final class FixtureChecks {
 			throw new AssertionError("Removed lighter block still present");
 		}
 	}
-
 	private static void checkFirecrackers() throws IOException {
+		var tube = read("geo/entity/firework/tube/long.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+		var mouth = FixtureMesh.locator(tube, "launch_points", "launch_01");
+		if (mouth.distance(FixtureMesh.locator(tube, "fuse", "spark")) > 1.0E-5F
+				|| mouth.distance(FireworkLocators.spark("firework_tube_long").toVector3f()) > 1.0E-5F) {
+			throw new AssertionError("Held long tube spark must share its launch point");
+		}
+		var large = read("models/item/firecracker_large");
+		if (!large.get("parent").getAsString().equals("minecraft:item/generated")
+				|| !large.getAsJsonObject("textures").get("layer0").getAsString().equals(YearEcho.MOD_ID + ":item/firecracker/large")) {
+			throw new AssertionError("Large firecracker must use its flat item sprite");
+		}
 		var model = read("geo/entity/firecracker/normal.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
 		var description = model.getAsJsonObject("description");
 		double width = YearEchoEntityTypes.FIRECRACKER_WIDTH;
@@ -146,7 +161,7 @@ public final class FixtureChecks {
 		}
 
 		for (String name : List.of("firecracker/normal", "firecracker/match")) {
-			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "textures/geo/entity/" + name + ".png")) {
+			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "textures/entity/" + name + ".png")) {
 				var image = input == null ? null : ImageIO.read(input);
 				if (image == null || image.getWidth() != description.get("texture_width").getAsInt()
 						|| image.getHeight() != description.get("texture_height").getAsInt()) {
@@ -155,12 +170,78 @@ public final class FixtureChecks {
 			}
 		}
 	}
+	private static void checkHeldChain() throws IOException {
+		var geometry = read("geo/entity/firecracker/chain.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+		var model = new HeldChainModel(geometry);
+		var swing = new ChainSwing(6);
+		swing.follow(Vec3.ZERO, 0);
+		var poses = new PoseStack();
+		var rest = new ChainVertices();
+		var tip = model.draw(poses, rest, 0, swing, 0);
+		if (!poses.clear() || rest.centres.size() != (24 * 3 + 6) * 6
+				|| tip.distance(FireworkLocators.CHAIN_SPARK.toVector3f().sub(0, 1, 0)) > 1.0E-5F) {
+			throw new AssertionError("Incomplete held chain or misplaced fuse");
+		}
+		for (var burst : FireworkLocators.BURSTS) {
+			if (!rest.hasFaceAt(burst.toVector3f().sub(0, 1, 0))) {
+				throw new AssertionError("Missing rotated cracker cap at " + burst);
+			}
+		}
+		var partial = new ChainVertices();
+		var next = model.draw(poses, partial, 0, swing, 5);
+		if (partial.centres.size() != (19 * 3 + 6) * 6 || !partial.hasFaceAt(next)) {
+			throw new AssertionError("Spent crackers or incorrect moving fuse");
+		}
+		swing.follow(new Vec3(0.24, 0, 0), 1);
+		var top = swing.link(0, new Vector3f());
+		if (top.x >= 0 || top.distance(swing.link(5, new Vector3f())) < 0.01F) {
+			throw new AssertionError("Chain did not flex behind the moving hand");
+		}
+		for (int i = 0; i < 6; i++) {
+			if (Math.abs(swing.link(i, new Vector3f()).length() - 1.0F / 6) > 1.0E-5F) {
+				throw new AssertionError("Held chain stretched at link " + i);
+			}
+		}
+		poses.mulPose(new Quaternionf().rotationYXZ(1.7F, -0.8F, 0));
+		poses.scale(0.4F, 0.4F, 0.4F);
+		var moving = new ChainVertices();
+		var movingTip = model.draw(poses, moving, 0, swing, 0);
+		if (!moving.hasFaceAt(movingTip)) {
+			throw new AssertionError("Held spark left the moving cracker cap");
+		}
+		swing.follow(new Vec3(100, 20, 0), 2);
+		if (swing.link(0, top).distance(0, -1.0F / 6, 0) > 1.0E-5F) {
+			throw new AssertionError("Held chain retained momentum across a teleport");
+		}
+	}
+	private static final class ChainVertices implements VertexConsumer {
+		private final List<Vector3f> centres = new ArrayList<>();
+		private final Vector3f sum = new Vector3f();
+		private int count;
 
+		boolean hasFaceAt(Vector3f point) {
+			return centres.stream().anyMatch(centre -> centre.distance(point) < 1.0E-5F);
+		}
+		@Override
+		public VertexConsumer addVertex(float x, float y, float z) {
+			sum.add(x, y, z);
+			if (++count % 4 == 0) {
+				centres.add(new Vector3f(sum).mul(0.25F));
+				sum.zero();
+			}
+			return this;
+		}
+		@Override public VertexConsumer setColor(int red, int green, int blue, int alpha) { return this; }
+		@Override public VertexConsumer setUv(float u, float v) { return this; }
+		@Override public VertexConsumer setUv1(int u, int v) { return this; }
+		@Override public VertexConsumer setUv2(int u, int v) { return this; }
+		@Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+	}
 	private static void checkBrush() throws IOException {
 		var item = read("models/item/writing_brush");
-		var tool = read("models/festival/brush_handheld");
+		var tool = read("models/item/tool/writing_brush_handheld");
 		var display = tool.getAsJsonObject("display");
-		if (!item.get("parent").getAsString().equals(YearEcho.MOD_ID + ":festival/brush_handheld")
+		if (!item.get("parent").getAsString().equals(YearEcho.MOD_ID + ":item/tool/writing_brush_handheld")
 				|| !tool.get("parent").getAsString().equals("minecraft:item/handheld") || display.has("gui")) {
 			throw new AssertionError("Brush must use tool transforms only in hand");
 		}
@@ -172,19 +253,21 @@ public final class FixtureChecks {
 			}
 		}
 	}
-
 	private static void checkSparkler() throws IOException {
 		var camera = new Quaternionf().rotationYXZ(1.7F, -0.8F, 0);
-		var hand = new Vector3f(0.2F, -0.4F, -0.6F);
-		var expected = camera.transform(new Vector3f(hand).mul(1.4F, 1.4F, 1));
-		camera.transform(hand);
-		HeldEffects.toCameraOffset(hand, camera, 1.4F);
-		if (hand.distance(expected) > 0.00001F) throw new AssertionError("First-person camera rotation applied twice");
-		for (String name : List.of("incense", "firework/sparkler", "firework/sparkler_lit")) {
+		var lighter = read("geo/fixture/lighter.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+		var grip = FixtureMesh.locator(lighter, "body", "grip");
+		var flame = FixtureMesh.locator(lighter, "body", "flame");
+		var pivot = FixtureMesh.pivot(lighter, "lid");
+		if (grip.distance(0, 2F / 16, 0) > 1E-5F || flame.distance(0.5F / 16, 5.4F / 16, 0) > 1E-5F
+				|| pivot.distance(-2F / 16, 4F / 16, 0) > 1E-5F) {
+			throw new AssertionError("Lighter grip, flame or hinge mismatch");
+		}
+		for (String name : List.of("incense", "firework_sparkler", "firework_sparkler_lit")) {
 			boolean incense = name.equals("incense");
-			var model = read("fixtures/held_" + (incense ? "incense" : "sparkler") + ".geo");
+			var model = read("geo/fixture/held_" + (incense ? "incense" : "sparkler") + ".geo");
 			var rod = new SparklerModel(model.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject(), name);
-			var parts = read("models/festival/" + name).getAsJsonArray("elements");
+			var parts = read("models/item/" + ModGeoResources.path(name)).getAsJsonArray("elements");
 			var part = parts.get(incense ? 0 : 1).getAsJsonObject();
 			float base = (part.getAsJsonArray("from").get(1).getAsFloat() - 8) / 16;
 			float top = (part.getAsJsonArray("to").get(1).getAsFloat() - 8) / 16;
@@ -208,7 +291,6 @@ public final class FixtureChecks {
 			}
 		}
 	}
-
 	private static void checkHeadwear() throws IOException {
 		if (BasinOverlay.solidHeight(BasinHeadwear.BASIN, 267) != 69 || BasinOverlay.solidHeight(BasinHeadwear.BASIN, 1080) != 281) {
 			throw new AssertionError("Basin must obscure the top 26% of the screen");
@@ -222,8 +304,8 @@ public final class FixtureChecks {
 		for (var headwear : BasinHeadwear.values()) {
 			boolean bucket = headwear == BasinHeadwear.BUCKET;
 			String name = bucket ? "iron_bucket" : "iron_basin";
-			var model = read("geo/entity/" + name + ".geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
-			if (FixtureChecks.class.getResource(ROOT + "textures/geo/entity/" + name + ".png") == null) {
+			var model = read("geo/entity/tool/" + name + ".geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+			if (FixtureChecks.class.getResource(ROOT + "textures/entity/tool/" + name + ".png") == null) {
 				throw new AssertionError("Missing headwear texture: " + name);
 			}
 			var poses = new PoseStack();
@@ -261,22 +343,21 @@ public final class FixtureChecks {
 			}
 		}
 	}
-
 	private static void checkSounds() throws IOException {
 		var definitions = read("sounds");
 		for (String name : List.of("ignite", "burn", "sparkler")) {
 			var sound = definitions.getAsJsonObject(name).getAsJsonArray("sounds").get(0).getAsString();
-			if (!sound.equals(YearEcho.MOD_ID + ":" + name)) {
+			String path = name.equals("sparkler") ? "common/sizzle" : name;
+			if (!sound.equals(YearEcho.MOD_ID + ":" + path)) {
 				throw new AssertionError("Wrong sound reference: " + name);
 			}
-			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "sounds/" + name + ".ogg")) {
+			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "sounds/" + path + ".ogg")) {
 				if (input == null || !new String(input.readNBytes(4), StandardCharsets.US_ASCII).equals("OggS")) {
 					throw new AssertionError("Missing or invalid Ogg: " + name);
 				}
 			}
 		}
 	}
-
 	private static JsonObject read(String path) throws IOException {
 		try (var input = FixtureChecks.class.getResourceAsStream(ROOT + path + ".json")) {
 			if (input == null) {

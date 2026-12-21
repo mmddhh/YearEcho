@@ -67,7 +67,6 @@ public final class YearEchoCriteriaTriggers {
 		registerFestival("hopper_or_gui_chest_prank");
 		registerFestival("chain_container_blast");
 		registerFestival("rain_snow_dud");
-		registerFestival("sparkler_relight");
 		registerFestival("flame_bow_auto_ignite");
 		registerFestival("long_range_snap_hit");
 		registerFestival("safe_viewing_distance");

@@ -14,7 +14,6 @@
 		"entity.ServerPlayerCollisionValidationMixin",
 		"entity.ServerPlayerTeleportSequenceAccessor",
 		"entity.SplashWaterFuseMixin",
-		"entity.ThrowableProjectileCollisionMixin",
 		"item.BucketEquipmentMixin"
 	],
 	"client": [
@@ -23,6 +22,8 @@
 		"client.PaperExplosionMixin",
 		"client.BasinHeadLayerMixin",
 		"client.HeldArmMixin",
+		"client.MolangParticleEngineMixin",
+		"client.ItemInHandRendererMixin",
 		"client.HeldItemLayerMixin",
 		"client.EntityRenderDispatcherMixin",
 		"client.FuseWireSectionCompilerMixin",

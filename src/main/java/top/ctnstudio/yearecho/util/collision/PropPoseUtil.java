@@ -22,12 +22,10 @@ public final class PropPoseUtil {
 		} else {
 			face.z = Math.copySign(1.0F, vertical.z);
 		}
-
 		rotation.transform(face);
 		if (face.y >= ALIGNED) {
 			return new Quaternionf(rotation);
 		}
-
 		Quaternionf correction = new Quaternionf().rotationTo(face.x, face.y, face.z, 0.0F, 1.0F, 0.0F);
 		return correction.mul(rotation).normalize();
 	}

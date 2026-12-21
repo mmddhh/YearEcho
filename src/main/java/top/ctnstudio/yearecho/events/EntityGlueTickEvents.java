@@ -43,7 +43,9 @@ public final class EntityGlueTickEvents {
 		}
 		participants.afterMotion.merge(prop, action, (first, next) -> () -> {
 			first.run();
-			if (!prop.isRemoved()) next.run();
+			if (!prop.isRemoved()) {
+				next.run();
+			}
 		});
 		return true;
 	}
@@ -104,7 +106,9 @@ public final class EntityGlueTickEvents {
 	}
 
 	private static void register(ServerLevel level, PhysicsPropEntity prop) {
-		if (prop.isRigidlyAttached()) return;
+		if (prop.isRigidlyAttached()) {
+			return;
+		}
 		UUID anchor = prop.ropeAnchorId();
 		if (anchor != null) {
 			LEVELS.computeIfAbsent(level, ignored -> new Participants()).children
@@ -179,17 +183,23 @@ public final class EntityGlueTickEvents {
 		participants.pending.clear();
 		bodies.removeIf(prop -> prop.isRemoved() || prop.level() != level);
 		bodies.sort(Comparator.comparing(PhysicsPropEntity::getUUID));
-		if (!bodies.isEmpty()) PropIslands.step(level, bodies, participants.sleeping);
-		// Parents may have ticked after their children, or just completed a physics step.
+		if (!bodies.isEmpty()) {
+			PropIslands.step(level, bodies, participants.sleeping);
+		}
+		// 父实体可能在子实体之后才更新，也可能刚完成一次物理模拟。
 		var chain = new ArrayDeque<PhysicsPropEntity>();
 		for (PhysicsPropEntity child : List.copyOf(participants.fixed)) {
 			while (participants.fixed.remove(child)) {
 				chain.push(child);
 				UUID parent = child.ropeAnchorId();
-				if (parent == null || !(level.getEntity(parent) instanceof PhysicsPropEntity prop)) break;
+				if (parent == null || !(level.getEntity(parent) instanceof PhysicsPropEntity prop)) {
+					break;
+				}
 				child = prop;
 			}
-			while (!chain.isEmpty()) chain.pop().followFixedAnchor();
+			while (!chain.isEmpty()) {
+				chain.pop().followFixedAnchor();
+			}
 		}
 		for (PhysicsPropEntity prop : bodies) {
 			EntityMotionEvents.afterEntityTick(prop);

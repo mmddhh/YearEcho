@@ -1,15 +1,15 @@
 {
   "base": {
-    "parent": "yearecho:festival/incense"
+    "parent": "yearecho:item/decoration/incense"
   },
   "gui_light": "front",
   "loader": "neoforge:separate_transforms",
   "perspectives": {
     "gui": {
-      "parent": "yearecho:festival/gui/incense"
+      "parent": "yearecho:item/gui/decoration/incense"
     }
   },
   "textures": {
-    "particle": "yearecho:item/incense"
+    "particle": "yearecho:item/decoration/incense"
   }
 }

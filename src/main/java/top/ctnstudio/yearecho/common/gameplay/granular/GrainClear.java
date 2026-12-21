@@ -12,12 +12,15 @@ import top.ctnstudio.yearecho.YearEcho;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
 public final class GrainClear {
+	private GrainClear() {
+	}
+
 	public static final int SNOW = 1, SAND = 2, PAPER = 4, ALL = SNOW | SAND | PAPER;
 
-	private GrainClear() {}
-
 	public static boolean matches(int mask, BlockState state) {
-		if (state.isAir()) return (mask & PAPER) != 0;
+		if (state.isAir()) {
+			return (mask & PAPER) != 0;
+		}
 		return (mask & (GrainTool.isSnow(state) ? SNOW : SAND)) != 0;
 	}
 
@@ -43,7 +46,9 @@ public final class GrainClear {
 		ledger.clear(mask);
 		var packet = new GrainSync(GrainSync.CLEAR, level.dimension().location(), ledger.namespace(),
 				mask, 0, level.getGameTime(), GrainSnapshot.EMPTY);
-		for (var player : level.players()) PacketDistributor.sendToPlayer(player, packet);
+		for (var player : level.players()) {
+			PacketDistributor.sendToPlayer(player, packet);
+		}
 		source.sendSuccess(() -> Component.translatable("grain.yearecho.clear." + name), true);
 		return 1;
 	}

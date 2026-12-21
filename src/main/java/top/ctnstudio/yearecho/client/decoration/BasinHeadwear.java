@@ -27,12 +27,21 @@ public enum BasinHeadwear {
 	}
 
 	public static @Nullable BasinHeadwear of(ItemStack head) {
-		if (head.is(YearEchoItems.IRON_BASIN.get())) return BASIN;
+		if (head.is(YearEchoItems.IRON_BASIN.get())) {
+			return BASIN;
+		}
 		return head.is(Items.BUCKET) ? BUCKET : null;
 	}
 
 	public static void reload(ResourceManager resources) {
-		for (var headwear : values()) headwear.bake(resources);
+		for (var headwear : values()) {
+			headwear.bake(resources);
+		}
+	}
+
+	static void foldHandle(PoseStack poses) {
+		poses.translate(0, 10.0F / 16, 0);
+		poses.mulPose(Axis.XP.rotationDegrees(90));
 	}
 
 	private void bake(ResourceManager resources) {
@@ -50,11 +59,6 @@ public enum BasinHeadwear {
 		float rim = this == BUCKET ? 3 : 5;
 		poses.translate(0, -(rim + height) / 16.0F, 0);
 		poses.scale(widthScale, 1, widthScale);
-	}
-
-	static void foldHandle(PoseStack poses) {
-		poses.translate(0, 10.0F / 16, 0);
-		poses.mulPose(Axis.XP.rotationDegrees(90));
 	}
 
 	public void renderBody(PoseStack poses, MultiBufferSource buffers, int light) {

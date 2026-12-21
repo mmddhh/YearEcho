@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/yuchi_gong_print"
+    "layer0": "yearecho:item/decoration/yuchi_gong_print"
   }
 }

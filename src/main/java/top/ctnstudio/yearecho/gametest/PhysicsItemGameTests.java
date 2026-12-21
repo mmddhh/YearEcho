@@ -87,7 +87,7 @@ public final class PhysicsItemGameTests {
 		FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, 64);
 		entities = nearby(level, player.position());
 		helper.assertTrue(entities.size() == 16 && entities.stream().allMatch(entity -> entity instanceof ThrownFirecracker cracker
-				&& cracker.isLarge()) && inventory.countItem(YearEchoItems.FIRECRACKER_LARGE.get()) + entities.size() == 36 * 32,
+						&& cracker.isLarge()) && inventory.countItem(YearEchoItems.FIRECRACKER_LARGE.get()) + entities.size() == 36 * 32,
 				"Burst budget or inventory remainder lost");
 		entities.forEach(Entity::discard);
 		inventory.clearContent();
@@ -122,9 +122,9 @@ public final class PhysicsItemGameTests {
 		helper.assertTrue(entities.size() <= 16 && large == 6 && rockets == 6,
 				"Mixed chest missed priority slots, payload or caps");
 		helper.assertTrue(chest.countItem(YearEchoItems.FIRECRACKER_LARGE.get()) == 0 && chest.countItem(Items.FIREWORK_ROCKET) == 0
-				&& large + remaining(chest, entities, YearEchoItems.FIRECRACKER_LARGE.get()) == 9
-				&& rockets + remaining(chest, entities, Items.FIREWORK_ROCKET) == 9
-				&& remaining(chest, entities, Items.COBBLESTONE) == (chest.getContainerSize() - 3) * 4,
+						&& large + remaining(chest, entities, YearEchoItems.FIRECRACKER_LARGE.get()) == 9
+						&& rockets + remaining(chest, entities, Items.FIREWORK_ROCKET) == 9
+						&& remaining(chest, entities, Items.COBBLESTONE) == (chest.getContainerSize() - 3) * 4,
 				"Mixed chest item counts changed");
 		entities.forEach(Entity::discard);
 		chest.clearContent();

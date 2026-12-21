@@ -45,7 +45,6 @@ public final class InkChecks {
 			check(count == 93, "Vanilla Unifont U+798F");
 		}
 	}
-
 	public static void run() throws IOException {
 		check(Ink.SIZE == 64 && Ink.encode(new byte[Ink.PIXELS]).isEmpty(), "Blank pixel tile");
 		byte[] noise = new byte[Ink.PIXELS];
@@ -149,7 +148,6 @@ public final class InkChecks {
 			check(packed.name(3).equals("test:sample") && artwork.equals(text.save(fonts)), "Pack TTF matches drag-in");
 		}
 	}
-
 	private static void checkPack() throws IOException {
 		var png = new ByteArrayOutputStream();
 		var image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
@@ -174,7 +172,6 @@ public final class InkChecks {
 		check(pixels[16 * 64] == -1 && pixels[47 * 64 + 31] == 0, "High priority bitmap after bad provider and cycle");
 		check(pixels[16 * 64 + 32] == -1 && pixels[47 * 64 + 63] == -1, "Lower priority unihex fallback");
 	}
-
 	private static PaperFonts pack(List<String> layers, Map<String, byte[]> files) {
 		var loader = InkChecks.class.getClassLoader();
 		var pack = (PackResources) Proxy.newProxyInstance(loader, new Class<?>[]{PackResources.class},
@@ -199,7 +196,6 @@ public final class InkChecks {
 		fonts.discover();
 		return fonts;
 	}
-
 	private static void check(boolean result, String message) {
 		if (!result) {
 			throw new AssertionError(message);

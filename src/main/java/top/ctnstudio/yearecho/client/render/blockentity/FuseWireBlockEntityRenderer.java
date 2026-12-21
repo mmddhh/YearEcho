@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.client.render.blockentity;
 
-import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;
@@ -18,6 +17,7 @@ import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
 
@@ -25,7 +25,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<FuseWireBlockEntity> {
-	private static final ResourceLocation TEXTURE = YearEcho.id("textures/block/fuse_wire.png");
+	private static final ResourceLocation TEXTURE = YearEcho.id("textures/block/firework/fuse_wire.png");
 	private static final float HALF_WIDTH = FuseWireBlock.MODEL_HALF_WIDTH / 16.0F;
 	private static final float HEIGHT = FuseWireBlock.MODEL_HEIGHT / 16.0F;
 	private static final float BASE_Y = FuseWireBlock.MODEL_BASE_Y / 16.0F;
@@ -236,7 +236,6 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
 				break;
 			}
 		}
-
 		float elapsed = wire.clientElapsedTicks(level.getGameTime(), partialTick);
 		float centerTicks = wire.centerArriveTicks();
 		float totalTicks = wire.totalBurnTicks();
@@ -252,12 +251,10 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
 			}
 			return;
 		}
-
 		if (elapsed <= centerTicks) {
 			drawBox(consumer, pose, 0.5F - HALF_WIDTH, BASE_Y, 0.5F - HALF_WIDTH,
 					0.5F + HALF_WIDTH, BASE_Y + HEIGHT, 0.5F + HALF_WIDTH, red, green, blue, packedLight);
 		}
-
 		for (Direction dir : Direction.Plane.HORIZONTAL) {
 			RedstoneSide side = wire.sideFor(dir);
 			if (side == RedstoneSide.NONE) {

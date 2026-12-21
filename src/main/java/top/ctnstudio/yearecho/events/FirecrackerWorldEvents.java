@@ -55,19 +55,12 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
-import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
-import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
-import top.ctnstudio.yearecho.common.block.firework.FirecrackerChainBlock;
-import top.ctnstudio.yearecho.common.block.firework.FireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.LargeFireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.TwoStageFirecrackerBlock;
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
-import top.ctnstudio.yearecho.common.blockentity.geo.GeoPropBlockEntity;
 import top.ctnstudio.yearecho.common.decoration.HomeDecoration;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.decoration.PaperItem;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
@@ -99,7 +92,6 @@ import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.entity.BasinHeadLandingUtil;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
@@ -119,23 +111,20 @@ public class FirecrackerWorldEvents {
 	public static void arrowLoose(ArrowLooseEvent event) {
 		Player player = event.getEntity();
 		ItemStack offhand = player.getOffhandItem();
-		boolean isFirecracker = offhand.getItem() instanceof FirecrackerItem;
+		boolean isFirecracker = FirecrackerItem.isThrowable(offhand);
 		boolean isSnapCracker = offhand.getItem() instanceof SnapCrackerItem;
 		if (!isFirecracker && !isSnapCracker) {
 			return;
 		}
-
 		float power = BowItem.getPowerForTime(event.getCharge());
 		if (power < MIN_BOW_POWER) {
 			return;
 		}
-
 		event.setCanceled(true);
 		Level level = event.getLevel();
 		if (!(level instanceof ServerLevel server)) {
 			return;
 		}
-
 		ItemStack ammo = offhand.copyWithCount(1);
 		Holder<Enchantment> flame = server.registryAccess()
 				.lookupOrThrow(Registries.ENCHANTMENT)
@@ -149,12 +138,13 @@ public class FirecrackerWorldEvents {
 				flameShot = ammo.is(YearEchoItems.FIRECRACKER_NORMAL.get());
 				ammo.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
 			}
-			if (ammo.has(YearEchoDataComponents.FUSE.get())) YearEchoSounds.ignite(server, player);
+			if (ammo.has(YearEchoDataComponents.FUSE.get())) {
+				YearEchoSounds.ignite(server, player);
+			}
 		}
-
 		boolean spawned;
 		if (isFirecracker) {
-			ThrownFirecracker thrown = new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), server);
+			ThrownFirecracker thrown = new ThrownFirecracker(FirecrackerItem.projectileType(ammo), server);
 			thrown.setOwner(player);
 			thrown.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
 			thrown.setItem(ammo);
@@ -173,7 +163,6 @@ public class FirecrackerWorldEvents {
 					power * BOW_LAUNCH_MULTIPLIER, 0.5F);
 			spawned = server.addFreshEntity(snap);
 		}
-
 		if (spawned) {
 			if (FuseStackUtil.explosiveFuse(ammo) != null && FuseStackUtil.explosiveFuse(offhand) == null) {
 				PyroProgress.lit(server, player.getUUID());
@@ -187,7 +176,9 @@ public class FirecrackerWorldEvents {
 					1.0F / (server.getRandom().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
 			if (player instanceof ServerPlayer serverPlayer) {
 				YearEchoCriteriaTriggers.BOW_SHOT.get().trigger(serverPlayer);
-				if (flameShot) FestivalProgress.trigger(serverPlayer, "flame_bow_auto_ignite");
+				if (flameShot) {
+					FestivalProgress.trigger(serverPlayer, "flame_bow_auto_ignite");
+				}
 			}
 		}
 	}
@@ -254,7 +245,6 @@ public class FirecrackerWorldEvents {
 		if (!(event.getLevel() instanceof ServerLevel server)) {
 			return;
 		}
-
 		Explosion explosion = event.getExplosion();
 		if (explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
 			FlyingBasinEntity.updateTntBasins(server, tnt);
@@ -267,10 +257,14 @@ public class FirecrackerWorldEvents {
 
 		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
 		List<Entity> bodies = server.getEntities((Entity) null, new AABB(center, center).inflate(range),
-				entity -> entity instanceof PhysicsBody && entity.isAlive() && entity.position().distanceToSqr(center) <= rangeSqr);
-		event.getAffectedEntities().removeIf(entity -> entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSqr);
+				entity -> entity instanceof PhysicsBody && entity.isAlive()
+						&& entity.position().distanceToSqr(center) <= rangeSqr);
+		event.getAffectedEntities().removeIf(entity -> entity instanceof PhysicsItemEntity
+				&& entity.position().distanceToSqr(center) <= rangeSqr);
 		for (Entity body : bodies) {
-			if (!(body instanceof FlyingBasinEntity basin)) continue;
+			if (!(body instanceof FlyingBasinEntity basin)) {
+				continue;
+			}
 			OrientedBox basinBox = EntityContactBoxes.at(basin);
 			if (center.subtract(BasinHeadLandingUtil.topCenter(basinBox)).dot(BasinHeadLandingUtil.upAxis(basinBox)) <= 0.1) {
 				OrientedBox riderZone = BasinHeadLandingUtil.riderZone(basinBox, 0.25, 0.8);
@@ -278,26 +272,25 @@ public class FirecrackerWorldEvents {
 						&& BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
 			}
 		}
-
 		if (explosion.getDirectSourceEntity() instanceof FireworkCarrierEntity carrier) {
 			FlyingBasinEntity carried = carrier.carriedBasin();
 			if (carried != null) {
 				carried.releaseFromFireworkBlast(field, launcher);
 			}
 		}
-
 		for (Entity body : bodies) {
 			if (body instanceof FlyingBasinEntity basin) {
 				basin.launchFromBlast(field, launcher);
 				continue;
 			}
-			if (body == explosion.getDirectSourceEntity() || !(body instanceof PhysicsBody prop)) continue;
+			if (body == explosion.getDirectSourceEntity() || !(body instanceof PhysicsBody prop)) {
+				continue;
+			}
 			boolean pushed = prop.applyBlastImpulse(field, 1.0F, 1.2F);
 			if (pushed && body instanceof FireworkCarrierEntity firework && explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
 				firework.markTntImpulse(tnt);
 			}
 		}
-
 		PyroProgress.chain(server, explosion, launcher == null ? null : launcher.getUUID(),
 				owner -> triggerExplosionChainReaction(server, event, explosion, center, owner));
 	}
@@ -336,7 +329,6 @@ public class FirecrackerWorldEvents {
 				}
 			}
 		}
-
 		List<Entity> candidateEntities = server.getEntities(sourceEntity,
 				new AABB(center, center).inflate(chainRadius),
 				entity -> entity.isAlive() && entity.position().distanceToSqr(center) <= chainRadiusSqr
@@ -354,7 +346,6 @@ public class FirecrackerWorldEvents {
 				igniteChainBlock(server, pos, state, ownerUuid);
 			}
 		}
-
 		for (BlockPos pos : candidateContainers) {
 			if (!server.hasChunkAt(pos)) {
 				continue;
@@ -364,33 +355,27 @@ public class FirecrackerWorldEvents {
 				FirecrackerContainerIndex.triggerByExplosion(server, container, ownerUuid);
 			}
 		}
-
 		for (Entity entity : candidateEntities) {
 			event.getAffectedEntities().remove(entity);
 			if (entity.isAlive() && !entity.isRemoved() && isChainCandidateEntity(entity)) {
-				igniteChainEntity(server, entity, ownerUuid);
+				igniteChainEntity(server, entity, ownerUuid, center);
 			}
 		}
 	}
 
 	private static boolean isChainCandidateBlock(ServerLevel server, BlockPos pos, BlockState state) {
-		Block block = state.getBlock();
-		if (block instanceof FirecrackerBlock) {
-			return true;
-		}
-		if (block instanceof FuseWireBlock) {
-			return !state.getValue(FuseWireBlock.LIT)
-					|| (server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire && wire.isBlastIgnited());
-		}
-		return block instanceof FireworkTubeBlock
-				|| block instanceof BigRedCrackerBlock
-				|| block instanceof LargeFireworkTubeBlock
-				|| block instanceof TwoStageFirecrackerBlock
-				|| block instanceof FirecrackerChainBlock;
+		return state.getBlock() instanceof FuseWireBlock && (!state.getValue(FuseWireBlock.LIT)
+				|| server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire && wire.isBlastIgnited());
 	}
 
 	private static boolean isChainCandidateEntity(Entity entity) {
-		if (entity instanceof FireworkCarrierEntity carrier && carrier.isSpentTube()) return false;
+		BigRedFirecracker red = BigRedFirecracker.from(entity);
+		if (red != null) {
+			return !red.isBurning();
+		}
+		if (entity instanceof FireworkCarrierEntity carrier && carrier.isSpentTube()) {
+			return false;
+		}
 		if (entity instanceof ThrownFirecracker || entity instanceof ThrownSnapCracker
 				|| entity instanceof FireworkTubeEntity || entity instanceof LargeFireworkTubeEntity
 				|| entity instanceof TwoStageFirecrackerEntity) {
@@ -406,94 +391,17 @@ public class FirecrackerWorldEvents {
 	}
 
 	private static void igniteChainBlock(ServerLevel server, BlockPos pos, BlockState state, @Nullable UUID owner) {
-		if (state.getBlock() instanceof BigRedCrackerBlock) {
-			BigRedCrackerBlock.ignite(server, pos, owner);
-			return;
-		}
-		Block block = state.getBlock();
-		switch (block) {
-			case FirecrackerBlock firecracker -> {
-				if (server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
-					long now = FuseState.now(server);
-					FuseState existing = blockEntity.itemFuse(server);
-					if (existing == null) {
-						FuseState next = FuseState.igniteFromBlast(now, owner, firecracker.fuseDuration());
-						PyroProgress.fuseLit(server, next);
-						blockEntity.startFuse(server, next);
-					} else if (existing.deadline() <= now + FuseState.DEFAULT_BLAST_DURATION) {
-						if (!existing.wasEnvironmentExposed()) {
-							blockEntity.startFuse(server, existing.withEnvironmentExposed(true));
-						}
-					} else {
-						blockEntity.startFuse(server,
-								existing.withRemaining(now, FuseState.DEFAULT_BLAST_DURATION).withEnvironmentExposed(true));
-					}
-				}
-				return;
-			}
-			case FuseWireBlock fuseWire -> {
-				if (server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
-					wire.igniteFromBlast(server, owner, fuseWire.tier().blastFuseTicks());
-				}
-				return;
-			}
-			case FirecrackerChainBlock simple -> {
-				if (server.removeBlock(pos, false)) {
-					FirecrackerChainEntity entity = new FirecrackerChainEntity(YearEchoEntityTypes.FIRECRACKER_CHAIN.get(), server);
-					entity.setPos(Vec3.atBottomCenterOf(pos));
-					entity.setOldPosAndRot();
-					if (server.addFreshEntity(entity)) {
-						entity.igniteForChain(server, owner);
-					}
-				}
-				return;
-			}
-			default -> {
-			}
-		}
-		GeoPropBlockEntity propBlock = server.getBlockEntity(pos) instanceof GeoPropBlockEntity geo ? geo : null;
-		switch (block) {
-			case FireworkTubeBlock ignored -> {
-				FireworkTubeEntity firework = new FireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(), server);
-				firework.setIgnited(false);
-				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-				if (propBlock != null) {
-					firework.setFireworks(propBlock.getFireworks());
-				}
-				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-					firework.igniteForChainDetonation(server, owner);
-				}
-			}
-			case LargeFireworkTubeBlock ignored -> {
-				LargeFireworkTubeEntity firework = new LargeFireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), server);
-				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-				if (propBlock != null) {
-					firework.setFireworks(propBlock.getFireworks());
-				}
-				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-					firework.igniteForChainDetonation(server, owner);
-				}
-			}
-			case TwoStageFirecrackerBlock ignored -> {
-				TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-						YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), server);
-				firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-				firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-				if (propBlock != null) {
-					firecracker.setFireworks(propBlock.getFireworks());
-				}
-				if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
-					firecracker.igniteForChainDetonation(server, owner);
-				}
-			}
-			default -> {
-			}
+		if (state.getBlock() instanceof FuseWireBlock fuseWire && server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
+			wire.igniteFromBlast(server, owner, fuseWire.tier().blastFuseTicks());
 		}
 	}
 
-	private static void igniteChainEntity(ServerLevel server, Entity entity, @Nullable UUID owner) {
+	private static void igniteChainEntity(ServerLevel server, Entity entity, @Nullable UUID owner, Vec3 center) {
+		BigRedFirecracker red = BigRedFirecracker.from(entity);
+		if (red != null) {
+			red.igniteNear(server, owner, center, BigRedFirecracker.INITIAL_DELAY);
+			return;
+		}
 		if (entity instanceof ThrownFirecracker thrown) {
 			ItemStack stack = thrown.getItem();
 			ItemStack lit = FuseStackUtil.igniteForChain(server, stack, owner);
@@ -555,7 +463,9 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent
 	public static void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-		if (event.getEntity() instanceof ServerPlayer player) PyroProgress.claim(player);
+		if (event.getEntity() instanceof ServerPlayer player) {
+			PyroProgress.claim(player);
+		}
 	}
 
 	@SubscribeEvent
@@ -588,7 +498,6 @@ public class FirecrackerWorldEvents {
 		if (event.getLevel() instanceof ServerLevel level) {
 			FirecrackerScheduler.levelUnloaded(level);
 			EntityMotionEvents.levelUnloaded(level);
-			SnapCrackerTickEvents.levelUnloaded(level);
 		}
 	}
 

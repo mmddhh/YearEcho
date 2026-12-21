@@ -1,7 +1,7 @@
 {
   "ambientocclusion": false,
   "textures": {
-    "particle": "yearecho:block/fuse_wire",
-    "wire": "yearecho:block/fuse_wire"
+    "particle": "yearecho:block/firework/fuse_wire",
+    "wire": "yearecho:block/firework/fuse_wire"
   }
 }

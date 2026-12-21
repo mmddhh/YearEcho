@@ -37,38 +37,46 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 
 	public static void open(PlayerInteractEvent.RightClickBlock event) {
 		if (!event.getLevel().isClientSide() || !event.getItemStack().is(YearEchoItems.WRITING_BRUSH.get())
-				|| !event.getEntity().mayBuild() || event.getEntity().isSpectator()) return;
+				|| !event.getEntity().mayBuild() || event.getEntity().isSpectator()) {
+			return;
+		}
 		PaperRun run = PaperRun.find(event.getLevel(), event.getPos());
-		if (run == null) return;
+		if (run == null) {
+			return;
+		}
 		event.setCancellationResult(InteractionResult.SUCCESS);
 		event.setCanceled(true);
 		Minecraft.getInstance().setScreen(new PaperScreen(event.getPos(), run));
 	}
 
-	@Override
-	public void render(PaperEntity paper, float partialTick, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
-		if (paper.ink().isEmpty() && !paper.getBlockState().getValue(PaperBlock.SPECIAL)) return;
-		draw(paper.surface(), paper.ink(), poses, buffers, light, false, true);
-	}
-
 	public static void preview(RenderLevelStageEvent event) {
-		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+			return;
+		}
 		InkTextures.nextFrame();
 		Minecraft minecraft = Minecraft.getInstance();
 		var player = minecraft.player;
 		if (player == null || player.isSpectator() || minecraft.options.hideGui
-				|| !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+				|| !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+			return;
+		}
 		InteractionHand hand = player.getMainHandItem().getItem() instanceof PaperItem ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
 		var stack = player.getItemInHand(hand);
-		if (!(stack.getItem() instanceof PaperItem item)) return;
+		if (!(stack.getItem() instanceof PaperItem item)) {
+			return;
+		}
 		String data = PaperItem.read(stack);
-		if (data.isEmpty()) return;
+		if (data.isEmpty()) {
+			return;
+		}
 		if (!data.equals(previewData)) {
 			previewTiles = Ink.tiles(data);
 			previewData = data;
 		}
 		var tiles = previewTiles;
-		if (tiles.isEmpty()) return;
+		if (tiles.isEmpty()) {
+			return;
+		}
 		var context = new BlockPlaceContext(player, hand, stack, hit);
 		BlockState state = item.getBlock().getStateForPlacement(context);
 		boolean valid = state != null && context.canPlace() && PaperItem.fits(context, state, tiles.size());
@@ -105,9 +113,12 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 			case EAST -> poses.mulPose(Axis.YP.rotationDegrees(90));
 			case UP -> poses.mulPose(Axis.XP.rotationDegrees(-90));
 			case DOWN -> poses.mulPose(Axis.XP.rotationDegrees(90));
-			case SOUTH -> {}
+			case SOUTH -> {
+			}
 		}
-		if (surface.turn != 0) poses.mulPose(Axis.ZP.rotationDegrees(-90 * surface.turn));
+		if (surface.turn != 0) {
+			poses.mulPose(Axis.ZP.rotationDegrees(-90 * surface.turn));
+		}
 		int color = preview ? valid ? 0x94FFFFFF : 0xBEFF3030 : 0xFFFFFFFF;
 		if (surface.chest) {
 			if (surface.state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
@@ -127,7 +138,9 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 		if (!ink.isEmpty()) {
 			var texture = InkTextures.ink(ink);
 			poses.translate(0, 0, 0.0015);
-			if (texture != null) layer(poses, buffers, texture, light, color, false);
+			if (texture != null) {
+				layer(poses, buffers, texture, light, color, false);
+			}
 		}
 		poses.popPose();
 	}
@@ -144,5 +157,13 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 	private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, int light, int color, float column, float row, boolean flipped) {
 		vertices.addVertex(pose, column - 0.5F, 0.5F - row, 0).setColor(color).setUv(flipped ? 1 - column : column, row)
 				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 0, 1);
+	}
+
+	@Override
+	public void render(PaperEntity paper, float partialTick, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
+		if (paper.ink().isEmpty() && !paper.getBlockState().getValue(PaperBlock.SPECIAL)) {
+			return;
+		}
+		draw(paper.surface(), paper.ink(), poses, buffers, light, false, true);
 	}
 }

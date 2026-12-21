@@ -8,7 +8,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -18,6 +17,7 @@ import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 
@@ -49,17 +49,25 @@ public final class FireworkEffects {
 					true));
 
 	public static void launchSmoke(Level level, Vec3 center) {
-		if (cameraDistanceSquared(center) > VANILLA_RANGE_SQUARED) return;
+		if (cameraDistanceSquared(center) > VANILLA_RANGE_SQUARED) {
+			return;
+		}
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_SMOKE));
 	}
 
 	public static void tickFlightEffects(Entity entity) {
-		if (!entity.level().isClientSide()) return;
+		if (!entity.level().isClientSide()) {
+			return;
+		}
 		if (entity instanceof FireworkRocketEntity rocket) {
-			// Vanilla draws the near trail. Only supplement distant tube shots.
-			if (!inDistantRange(cameraDistanceSquared(rocket.position()))) return;
+			// 近处的尾迹由原版绘制，这里只补绘远处礼花筒发射的尾迹。
+			if (!inDistantRange(cameraDistanceSquared(rocket.position()))) {
+				return;
+			}
 			var stack = rocket.getItem();
-			if (!stack.has(YearEchoDataComponents.TUBE_LAUNCH.get())) return;
+			if (!stack.has(YearEchoDataComponents.FIREWORK_TUBE_LAUNCH.get())) {
+				return;
+			}
 			Vec3 speed = rocket.getDeltaMovement().scale(-0.5);
 			rocket.level().addParticle(ParticleTypes.FIREWORK, true, rocket.getX(), rocket.getY(), rocket.getZ(),
 					speed.x, speed.y, speed.z);
@@ -70,11 +78,15 @@ public final class FireworkEffects {
 				|| firework.getFuseTicks() != 0) {
 			return;
 		}
-		if ((firework.tickCount + firework.getId()) % 4 != 0) return;
+		if ((firework.tickCount + firework.getId()) % 4 != 0) {
+			return;
+		}
 		boolean large = firework instanceof LargeFireworkTubeEntity;
 		Vec3 bottom = EntityContactBoxes.localToWorldPosition(firework, new Vec3(0.0, large ? -0.06 : -0.04, 0.0), 1.0F);
 		double distance = cameraDistanceSquared(bottom);
-		if (!inDistantRange(distance)) return;
+		if (!inDistantRange(distance)) {
+			return;
+		}
 		Vec3 axis = FireworkFlightUtil.direction(EntityContactBoxes.rotation(firework, 1.0F));
 		Vec3 velocity = FireworkFlightUtil.exhaust(axis, large ? 0.43 : 0.32);
 		firework.level().addParticle(ParticleTypes.FIREWORK, true, bottom.x, bottom.y, bottom.z,

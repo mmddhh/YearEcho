@@ -24,7 +24,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -89,15 +91,17 @@ public final class YearEchoJeiPlugin implements IModPlugin {
 		};
 	}
 
+	private static String subtype(ItemStack stack) {
+		boolean waxed = FirecrackerWaterproof.hasCoating(stack);
+		if (FirecrackerAdhesion.isSticky(stack)) {
+			return waxed ? "sticky_waxed" : "sticky";
+		}
+		return waxed ? "waxed" : "";
+	}
+
 	@Override
 	public @NotNull ResourceLocation getPluginUid() {
 		return YearEcho.id("jei_plugin");
-	}
-
-	private static String subtype(ItemStack stack) {
-		boolean waxed = FirecrackerWaterproof.hasCoating(stack);
-		if (FirecrackerAdhesion.isSticky(stack)) return waxed ? "sticky_waxed" : "sticky";
-		return waxed ? "waxed" : "";
 	}
 
 	@Override

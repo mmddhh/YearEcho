@@ -13,10 +13,14 @@ public final class FestivalBook {
 	public static void open(GuidePayload guide) {
 		int current = guide.page();
 		var names = FestivalGuideItem.PAGES;
-		if (current < 0 || current >= names.size()) return;
+		if (current < 0 || current >= names.size()) {
+			return;
+		}
 		List<Component> pages = new ArrayList<>();
 		for (String name : names) {
-			if (name.equals("reunion") && current < names.size() - 1) break;
+			if (name.equals("reunion") && current < names.size() - 1) {
+				break;
+			}
 			pages.add(Component.translatable("item.yearecho.festival_guide." + name));
 		}
 		var screen = new BookViewScreen(new BookViewScreen.BookAccess(pages));

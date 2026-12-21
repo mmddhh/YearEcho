@@ -7,9 +7,7 @@ import net.minecraft.world.level.block.Block;
 import top.ctnstudio.yearecho.YearEcho;
 
 public final class YearEchoBlockTags {
-	public static final TagKey<Block> FIRECRACKERS = common("firecrackers");
-	public static final TagKey<Block> FIREWORKS = common("fireworks");
-	public static final TagKey<Block> PYROTECHNICS = common("pyrotechnics");
+
 	public static final TagKey<Block> FUSES = create("fuses");
 	public static final TagKey<Block> LANTERNS = common("lanterns");
 	public static final TagKey<Block> WRITABLE_PAPERS = create("writable_papers");

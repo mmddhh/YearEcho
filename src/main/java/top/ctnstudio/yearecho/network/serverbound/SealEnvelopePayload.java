@@ -25,7 +25,9 @@ public final class SealEnvelopePayload implements CustomPacketPayload {
 	public static void register(RegisterPayloadHandlersEvent event) {
 		event.registrar("1").playToServer(TYPE, CODEC, (packet, context) -> {
 			if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof RedEnvelopeMenu menu
-					&& menu.containerId == packet.menuId) menu.seal(player, packet.wish);
+					&& menu.containerId == packet.menuId) {
+				menu.seal(player, packet.wish);
+			}
 		});
 	}
 

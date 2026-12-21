@@ -14,7 +14,9 @@ import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 
-/** Conditions at ignition are checked again at the actual bloom, including delayed salvos. */
+/**
+ * 实际绽放时重新核对点火时记录的条件，延迟连发也遵循这一规则。
+ */
 final class LaunchSite {
 	private final Vec3 origin;
 	private final boolean open;
@@ -30,19 +32,6 @@ final class LaunchSite {
 		clear = tag.getBoolean("Clear");
 		quiet = tag.getBoolean("Quiet");
 		safe = tag.getBoolean("Safe");
-	}
-
-	CompoundTag save() {
-		CompoundTag tag = new CompoundTag();
-		tag.putDouble("X", origin.x);
-		tag.putDouble("Y", origin.y);
-		tag.putDouble("Z", origin.z);
-		tag.putDouble("Surface", surface);
-		tag.putBoolean("Open", open);
-		tag.putBoolean("Clear", clear);
-		tag.putBoolean("Quiet", quiet);
-		tag.putBoolean("Safe", safe);
-		return tag;
 	}
 
 	LaunchSite(ServerLevel level, Vec3 origin) {
@@ -64,23 +53,6 @@ final class LaunchSite {
 				&& (tube.onGround() || !level.noCollision(tube, tube.getBoundingBox().move(0, -0.1, 0)));
 	}
 
-	void bloom(ServerLevel level, ServerPlayer owner, Entity rocket, boolean finished) {
-		if (rocket.getY() > surface && !level.getFluidState(rocket.blockPosition()).is(FluidTags.WATER)) {
-			FestivalProgress.trigger(owner, "waxed_underwater_firework");
-		}
-		BlockPos pos = BlockPos.containing(origin);
-		if (!open || !level.hasChunkAt(pos) || !outdoors(level, pos)) {
-			safe = false;
-			return;
-		}
-		if (clear && clearOfFuel(level, pos)) FestivalProgress.trigger(owner, "open_air_safe_launch");
-		if (quiet && quietTime(level, origin) && noSleepers(level, rocket.position())) {
-			FestivalProgress.trigger(owner, "civilized_firework_time");
-		}
-		safe &= owner.level() == level && owner.isAlive() && !owner.isSpectator() && owner.distanceToSqr(origin) >= 64;
-		if (finished && safe) FestivalProgress.trigger(owner, "safe_viewing_distance");
-	}
-
 	private static boolean outdoors(ServerLevel level, BlockPos pos) {
 		return level.dimensionType().hasSkyLight() && level.canSeeSky(pos)
 				&& level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY();
@@ -88,12 +60,20 @@ final class LaunchSite {
 
 	private static boolean clearOfFuel(ServerLevel level, BlockPos center) {
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -5, -5), center.offset(5, 5, 5))) {
-			if (pos.distSqr(center) > 25) continue;
-			if (!level.hasChunkAt(pos)) return false;
+			if (pos.distSqr(center) > 25) {
+				continue;
+			}
+			if (!level.hasChunkAt(pos)) {
+				return false;
+			}
 			var state = level.getBlockState(pos);
-			if (state.isAir()) continue;
+			if (state.isAir()) {
+				continue;
+			}
 			for (Direction face : Direction.values()) {
-				if (state.isFlammable(level, pos, face)) return false;
+				if (state.isFlammable(level, pos, face)) {
+					return false;
+				}
 			}
 		}
 		return true;
@@ -119,7 +99,43 @@ final class LaunchSite {
 			}
 		}
 		BlockPos top = BlockPos.containing(bounds.getCenter().x, bounds.maxY - 0.001, bounds.getCenter().z);
-		while (level.getFluidState(top.above()).is(FluidTags.WATER)) top = top.above();
+		while (level.getFluidState(top.above()).is(FluidTags.WATER)) {
+			top = top.above();
+		}
 		return top.getY() + level.getFluidState(top).getHeight(level, top);
+	}
+
+	CompoundTag save() {
+		CompoundTag tag = new CompoundTag();
+		tag.putDouble("X", origin.x);
+		tag.putDouble("Y", origin.y);
+		tag.putDouble("Z", origin.z);
+		tag.putDouble("Surface", surface);
+		tag.putBoolean("Open", open);
+		tag.putBoolean("Clear", clear);
+		tag.putBoolean("Quiet", quiet);
+		tag.putBoolean("Safe", safe);
+		return tag;
+	}
+
+	void bloom(ServerLevel level, ServerPlayer owner, Entity rocket, boolean finished) {
+		if (rocket.getY() > surface && !level.getFluidState(rocket.blockPosition()).is(FluidTags.WATER)) {
+			FestivalProgress.trigger(owner, "waxed_underwater_firework");
+		}
+		BlockPos pos = BlockPos.containing(origin);
+		if (!open || !level.hasChunkAt(pos) || !outdoors(level, pos)) {
+			safe = false;
+			return;
+		}
+		if (clear && clearOfFuel(level, pos)) {
+			FestivalProgress.trigger(owner, "open_air_safe_launch");
+		}
+		if (quiet && quietTime(level, origin) && noSleepers(level, rocket.position())) {
+			FestivalProgress.trigger(owner, "civilized_firework_time");
+		}
+		safe &= owner.level() == level && owner.isAlive() && !owner.isSpectator() && owner.distanceToSqr(origin) >= 64;
+		if (finished && safe) {
+			FestivalProgress.trigger(owner, "safe_viewing_distance");
+		}
 	}
 }

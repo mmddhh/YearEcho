@@ -8,15 +8,19 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.util.TimeUnits;
 
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 public final class FuseState {
-	public static final int STANDARD_DURATION = 100;
-	public static final int MATCH_CRACKER_DURATION = 20;
-	public static final int DEFAULT_BLAST_DURATION = 1;
+	public static final double STANDARD_DURATION_SECONDS = 5.0;
+	public static final double MATCH_CRACKER_DURATION_SECONDS = 1.0;
+	public static final double DEFAULT_BLAST_DURATION_SECONDS = 0.05;
+	public static final int STANDARD_DURATION = TimeUnits.secondsToTicks(STANDARD_DURATION_SECONDS);
+	public static final int MATCH_CRACKER_DURATION = TimeUnits.secondsToTicks(MATCH_CRACKER_DURATION_SECONDS);
+	public static final int DEFAULT_BLAST_DURATION = TimeUnits.secondsToTicks(DEFAULT_BLAST_DURATION_SECONDS);
 	public static final Codec<FuseState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			UUIDUtil.CODEC.fieldOf("id").forGetter(FuseState::id),
 			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("duration").forGetter(FuseState::duration),
@@ -25,7 +29,7 @@ public final class FuseState {
 			Codec.BOOL.optionalFieldOf("environment_exposed", false).forGetter(FuseState::wasEnvironmentExposed),
 			Codec.BOOL.optionalFieldOf("blast_ignited", false).forGetter(FuseState::isBlastIgnited)
 	).apply(instance, (id, duration, deadline, owner, exposed, blast) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed, blast)));
-	// Only the server chooses the burst effect. Keep the existing client fuse layout.
+	// 爆响效果只由服务端决定，客户端引信数据无需携带该字段。
 	public static final StreamCodec<ByteBuf, FuseState> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, FuseState::id,
 			ByteBufCodecs.VAR_INT, FuseState::duration,

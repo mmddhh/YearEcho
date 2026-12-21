@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/caishen_statue"
+    "layer0": "yearecho:item/decoration/caishen_statue"
   }
 }

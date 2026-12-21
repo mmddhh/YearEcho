@@ -38,10 +38,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.common.block.firework.FirecrackerChainBlock;
-import top.ctnstudio.yearecho.common.block.firework.FireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.LargeFireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.TwoStageFirecrackerBlock;
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
 import top.ctnstudio.yearecho.registry.YearEchoBlockEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
@@ -163,15 +159,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
 	}
 
 	public static boolean canConnectTo(BlockState state) {
-		Block block = state.getBlock();
-		return block instanceof FuseWireBlock
-				|| block instanceof FirecrackerBlock
-				|| block instanceof BigRedCrackerBlock
-				|| block instanceof FirecrackerChainBlock
-				|| block instanceof FireworkTubeBlock
-				|| block instanceof LargeFireworkTubeBlock
-				|| block instanceof TwoStageFirecrackerBlock
-				|| block instanceof TntBlock;
+		return state.getBlock() instanceof FuseWireBlock || state.getBlock() instanceof TntBlock;
 	}
 
 	public static EnumProperty<RedstoneSide> propertyFor(Direction direction) {

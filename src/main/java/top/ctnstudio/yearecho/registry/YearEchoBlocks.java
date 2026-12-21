@@ -1,30 +1,25 @@
 package top.ctnstudio.yearecho.registry;
 
-import top.ctnstudio.yearecho.common.block.festival.CaishenStatueBlock;
-import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
-import top.ctnstudio.yearecho.common.firework.ShowBlock;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainBlock;
-import top.ctnstudio.yearecho.common.gameplay.granular.TrashBinBlock;
-import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
-import net.minecraft.world.level.material.PushReaction;
-import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
-import top.ctnstudio.yearecho.common.decoration.DoorPrintBlock;
-import top.ctnstudio.yearecho.common.decoration.PaperBlock;
-import top.ctnstudio.yearecho.common.decoration.WindowCutout;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
-import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
+import top.ctnstudio.yearecho.common.block.festival.CaishenStatueBlock;
 import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
+import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
+import top.ctnstudio.yearecho.common.block.festival.PorcelainPlateBlock;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
-import top.ctnstudio.yearecho.common.block.firework.LargeFireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.FireworkTubeBlock;
-import top.ctnstudio.yearecho.common.block.firework.FirecrackerChainBlock;
-import top.ctnstudio.yearecho.common.block.firework.TwoStageFirecrackerBlock;
+import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
+import top.ctnstudio.yearecho.common.decoration.DoorPrintBlock;
+import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
+import top.ctnstudio.yearecho.common.decoration.PaperBlock;
+import top.ctnstudio.yearecho.common.decoration.WindowCutout;
+import top.ctnstudio.yearecho.common.firework.ShowBlock;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainBlock;
+import top.ctnstudio.yearecho.common.gameplay.granular.TrashBinBlock;
 
 public final class YearEchoBlocks {
 	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(YearEcho.MOD_ID);
@@ -33,28 +28,10 @@ public final class YearEchoBlocks {
 	public static final DeferredBlock<TrashBinBlock> TRASH_BIN = BLOCKS.register("trash_bin", () ->
 			new TrashBinBlock(BlockBehaviour.Properties.of().strength(1.5f).noOcclusion().sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
 
-	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER_NORMAL = BLOCKS.register(
-			"firecracker_normal", () -> new FirecrackerBlock(bambooProperties(0.2F)));
-	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER_MATCH = BLOCKS.register(
-			"firecracker_match", () -> new FirecrackerBlock(bambooProperties(0.2F)));
-
-	public static final DeferredBlock<TwoStageFirecrackerBlock> FIRECRACKER_TWO_STAGE = BLOCKS.register(
-			"firecracker_two_stage", () -> new TwoStageFirecrackerBlock(bambooProperties(0.25F)));
-
 	public static final DeferredBlock<ShowBlock> FIREWORK_RACK = BLOCKS.register(
 			"firework_rack", () -> new ShowBlock(BlockBehaviour.Properties.of().strength(1.5F).noOcclusion().sound(SoundType.WOOD)));
 	public static final DeferredBlock<ShowBlock> FIREWORK_WORKBENCH = BLOCKS.register(
 			"firework_workbench", () -> new ShowBlock(BlockBehaviour.Properties.of().strength(1.5F).noOcclusion().sound(SoundType.WOOD)));
-	public static final DeferredBlock<FireworkTubeBlock> FIREWORK_TUBE_NORMAL = BLOCKS.register(
-			"firework_tube_normal", () -> new FireworkTubeBlock(bambooProperties(0.3F)));
-
-	public static final DeferredBlock<LargeFireworkTubeBlock> FIREWORK_TUBE_LARGE = BLOCKS.register(
-			"firework_tube_large", () -> new LargeFireworkTubeBlock(bambooProperties(0.5F)));
-
-	public static final DeferredBlock<FirecrackerChainBlock> FIRECRACKER_CHAIN = BLOCKS.register(
-			"firecracker_chain", () -> new FirecrackerChainBlock(
-					bambooProperties(0.25F)));
-
 
 	public static final DeferredBlock<FuseWireBlock> GREEN_FUSE = BLOCKS.register(
 			"green_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.GREEN));
@@ -90,9 +67,6 @@ public final class YearEchoBlocks {
 			"incense", () -> new FestivalFixture.Stick(fuseProperties()
 					.lightLevel(FestivalFixture::light)));
 
-	public static final DeferredBlock<Block> FIRECRACKER_BIG_RED = BLOCKS.register(
-			"firecracker_big_red", () -> new BigRedCrackerBlock(BlockBehaviour.Properties.of()
-					.strength(0.3F).noOcclusion()));
 	public static final DeferredBlock<WindowCutout> PAPER_CUT = BLOCKS.register(
 			"paper_cut", () -> new WindowCutout(fuseProperties().dynamicShape()));
 	public static final DeferredBlock<PaperBlock> VERTICAL_COUPLET = BLOCKS.register(
@@ -111,13 +85,16 @@ public final class YearEchoBlocks {
 			"zhong_kui_print", () -> new DoorPrintBlock(fuseProperties().dynamicShape()));
 	public static final DeferredBlock<DoorPrintBlock> CAISHEN_PRINT = BLOCKS.register(
 			"caishen_print", () -> new DoorPrintBlock.Caishen(fuseProperties().dynamicShape()));
+	public static final DeferredBlock<Block> PORCELAIN_PLATE = BLOCKS.register("porcelain_plate",
+			() -> new PorcelainPlateBlock(blockProperties(0.2F, SoundType.GLASS)
+					.pushReaction(PushReaction.DESTROY)));
 	public static final DeferredBlock<Block> WHOLE_FISH = feast("whole_fish");
 	public static final DeferredBlock<Block> POON_CHOI = feast("poon_choi");
 	public static final DeferredBlock<Block> RICE_CAKE = feast("rice_cake");
 	public static final DeferredBlock<Block> KITCHEN_GOD_ALTAR = BLOCKS.register("kitchen_god_altar",
-				() -> new Block(BlockBehaviour.Properties.of()
-						.strength(0.3F)
-						.noOcclusion()));
+			() -> new Block(BlockBehaviour.Properties.of()
+					.strength(0.3F)
+					.noOcclusion()));
 	public static final DeferredBlock<CaishenStatueBlock> CAISHEN_STATUE = BLOCKS.register("caishen_statue", () ->
 			new CaishenStatueBlock(BlockBehaviour.Properties.of().strength(2).noOcclusion().sound(SoundType.STONE)));
 	public static final DeferredBlock<GuzhengStandBlock> GUZHENG_STAND = BLOCKS.register("guzheng_stand", () ->
@@ -133,10 +110,6 @@ public final class YearEchoBlocks {
 				.strength(strength)
 				.sound(sound)
 				.noOcclusion();
-	}
-
-	private static BlockBehaviour.Properties bambooProperties(float strength) {
-		return blockProperties(strength, SoundType.BAMBOO);
 	}
 
 	private static BlockBehaviour.Properties fuseProperties() {

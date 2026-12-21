@@ -32,7 +32,7 @@ bin/
 ### Mac OS ###
 .DS_Store
 
-### Minecraft Modding ###
+### Minecraft 模组开发 ###
 /logs/
 run/
 !**/src/**/run/

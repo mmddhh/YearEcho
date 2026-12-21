@@ -1,11 +1,11 @@
 package top.ctnstudio.yearecho.common.entity.physics;
 
-import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
-import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
+import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
+import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
 final class FreeMotion {
 	private static final int MAX_STEPS = 24;
@@ -16,13 +16,13 @@ final class FreeMotion {
 	private final double restitution;
 	private final double tangentDamping;
 	private final double friction;
-	private boolean frictionApplied;
 	Vec3 velocity;
 	Vec3 spin;
 	boolean hitGround;
 	boolean hitWall;
 	boolean hitCeiling;
 	boolean supported;
+	private boolean frictionApplied;
 
 	FreeMotion(Vec3 velocity, Vec3 spin, double restitution, double tangentDamping, double friction) {
 		this.velocity = velocity;
@@ -32,54 +32,19 @@ final class FreeMotion {
 		this.friction = friction;
 	}
 
-	void integrate(PhysicsPropEntity body, OrientedBox initial) {
-		Vec3 half = initial.halfExtents();
-		double angularTravel = Math.toRadians(spin.length()) * half.length();
-		double thickness = initial.isHollow() ? 0.03125 : Math.min(half.x, Math.min(half.y, half.z));
-		int steps = Mth.clamp((int)Math.ceil(Math.max(velocity.length(), angularTravel / Math.max(0.02, thickness * 0.75))), 1, MAX_STEPS);
-		double fraction = 1.0 / steps;
-		boolean sticky = body.sticksOnContact();
-		if (!sticky) separate(body, this);
-		for (int step = 0; step < steps; step++) {
-			if (sticky && StickyContact.attach(body, velocity.scale(fraction))) return;
-			translate(body, fraction);
-			if (body.isRemoved()) return;
-			if (spin.lengthSqr() > 1.0E-10) {
-				body.advanceRotation((float)(spin.x * fraction), (float)(spin.y * fraction), (float)(spin.z * fraction));
-				if (sticky && StickyContact.attach(body, Vec3.ZERO)) return;
-				separate(body, this);
-			}
-			if (supported && velocity.lengthSqr() < 1.0E-10 && spin.lengthSqr() < 1.0E-8) break;
-		}
-	}
-
-	private void translate(PhysicsPropEntity body, double remaining) {
-		for (int pass = 0; pass < CONTACT_PASSES && remaining > 1.0E-8; pass++) {
-			Vec3 desired = velocity.scale(remaining);
-			if (desired.lengthSqr() < 1.0E-16) return;
-			Vec3 travel = EntityMovementContacts.clipHollowPropMotion(body, desired);
-			if (!travel.equals(desired)) velocity = travel.scale(1.0 / remaining);
-			OrientedBox.Impact impact = sweep(body, travel);
-			if (impact == null) {
-				body.setPos(body.position().add(travel));
-				return;
-			}
-			body.setPos(body.position().add(travel.scale(impact.time())).add(impact.normal().scale(SKIN)));
-			if (impact.normal().y > 0.99 && body.onGroundContact()) return;
-			remaining *= 1.0 - impact.time();
-			resolve(body, impact.normal());
-		}
-	}
-
 	static @Nullable OrientedBox.Impact sweep(PhysicsPropEntity body, Vec3 travel) {
 		OrientedBox box = EntityContactBoxes.at(body);
 		var bounds = box.bounds().expandTowards(travel).inflate(SKIN);
 		OrientedBox.Impact first = null;
 		for (var shape : body.level().getBlockCollisions(body, bounds)) {
 			for (var obstacle : shape.toAabbs()) {
-				if (!bounds.intersects(obstacle)) continue;
+				if (!bounds.intersects(obstacle)) {
+					continue;
+				}
 				var impact = box.firstImpact(OrientedBox.fromAabb(obstacle), travel);
-				if (impact != null && (first == null || impact.time() < first.time())) first = impact;
+				if (impact != null && (first == null || impact.time() < first.time())) {
+					first = impact;
+				}
 			}
 		}
 		return first;
@@ -92,18 +57,87 @@ final class FreeMotion {
 			for (var shape : body.level().getBlockCollisions(body, box.bounds())) {
 				for (var obstacle : shape.toAabbs()) {
 					Vec3 delta = box.minimumTranslationVector(OrientedBox.fromAabb(obstacle));
-					if (delta != null && delta.lengthSqr() > correction.lengthSqr()) correction = delta;
+					if (delta != null && delta.lengthSqr() > correction.lengthSqr()) {
+						correction = delta;
+					}
 				}
 			}
-			if (correction.lengthSqr() < 1.0E-14) return;
+			if (correction.lengthSqr() < 1.0E-14) {
+				return;
+			}
 			body.setPos(body.position().add(correction));
-			if (motion != null) motion.resolve(body, correction.normalize());
+			if (motion != null) {
+				motion.resolve(body, correction.normalize());
+			}
+		}
+	}
+
+	private static double adjust(double current, double change) {
+		return Mth.clamp(current + Mth.clamp(change, -PhysicsPropEntity.MAX_CONTACT_TORQUE_DEG,
+						PhysicsPropEntity.MAX_CONTACT_TORQUE_DEG), -PhysicsPropEntity.MAX_ANGULAR_SPEED_DEG,
+				PhysicsPropEntity.MAX_ANGULAR_SPEED_DEG);
+	}
+
+	void integrate(PhysicsPropEntity body, OrientedBox initial) {
+		Vec3 half = initial.halfExtents();
+		double angularTravel = Math.toRadians(spin.length()) * half.length();
+		double thickness = initial.isHollow() ? 0.03125 : Math.min(half.x, Math.min(half.y, half.z));
+		int steps = Mth.clamp((int) Math.ceil(Math.max(velocity.length(), angularTravel / Math.max(0.02, thickness * 0.75))), 1, MAX_STEPS);
+		double fraction = 1.0 / steps;
+		boolean sticky = body.sticksOnContact();
+		if (!sticky) {
+			separate(body, this);
+		}
+		for (int step = 0; step < steps; step++) {
+			if (sticky && StickyContact.attach(body, velocity.scale(fraction))) {
+				return;
+			}
+			translate(body, fraction);
+			if (body.isRemoved()) {
+				return;
+			}
+			if (spin.lengthSqr() > 1.0E-10) {
+				body.advanceRotation((float) (spin.x * fraction), (float) (spin.y * fraction), (float) (spin.z * fraction));
+				if (sticky && StickyContact.attach(body, Vec3.ZERO)) {
+					return;
+				}
+				separate(body, this);
+			}
+			if (supported && velocity.lengthSqr() < 1.0E-10 && spin.lengthSqr() < 1.0E-8) {
+				break;
+			}
+		}
+	}
+
+	private void translate(PhysicsPropEntity body, double remaining) {
+		for (int pass = 0; pass < CONTACT_PASSES && remaining > 1.0E-8; pass++) {
+			Vec3 desired = velocity.scale(remaining);
+			if (desired.lengthSqr() < 1.0E-16) {
+				return;
+			}
+			Vec3 travel = EntityMovementContacts.clipHollowPropMotion(body, desired);
+			if (!travel.equals(desired)) {
+				velocity = travel.scale(1.0 / remaining);
+			}
+			OrientedBox.Impact impact = sweep(body, travel);
+			if (impact == null) {
+				body.setPos(body.position().add(travel));
+				return;
+			}
+			body.setPos(body.position().add(travel.scale(impact.time())).add(impact.normal().scale(SKIN)));
+			if (impact.normal().y > 0.99 && body.onGroundContact()) {
+				return;
+			}
+			remaining *= 1.0 - impact.time();
+			resolve(body, impact.normal());
 		}
 	}
 
 	private void resolve(PhysicsPropEntity body, Vec3 normal) {
 		double closing = -velocity.dot(normal);
-		if (closing <= 1.0E-9) return;
+		if (closing <= 1.0E-9) {
+			return;
+		}
 		double impulse = normal.y > 0.5 ? Math.min(closing, body.getPhysicsGravity()) : 0;
 		impulse += (closing - impulse) * PhysicsPropEntity.IMPACT_IMPULSE_FACTOR;
 		Vec3 moment = body.computeContactTorqueDeg(EntityContactBoxes.at(body), normal, impulse);
@@ -114,7 +148,9 @@ final class FreeMotion {
 			ceiling();
 		} else {
 			wall(normal);
-			if (normal.y > 0.5 && closing <= PhysicsPropEntity.SETTLE_SPEED_Y) supported = true;
+			if (normal.y > 0.5 && closing <= PhysicsPropEntity.SETTLE_SPEED_Y) {
+				supported = true;
+			}
 		}
 	}
 
@@ -122,15 +158,11 @@ final class FreeMotion {
 		spin = new Vec3(adjust(spin.x, pitch), adjust(spin.y, yaw), adjust(spin.z, roll));
 	}
 
-	private static double adjust(double current, double change) {
-		return Mth.clamp(current + Mth.clamp(change, -PhysicsPropEntity.MAX_CONTACT_TORQUE_DEG,
-				PhysicsPropEntity.MAX_CONTACT_TORQUE_DEG), -PhysicsPropEntity.MAX_ANGULAR_SPEED_DEG,
-				PhysicsPropEntity.MAX_ANGULAR_SPEED_DEG);
-	}
-
 	void wall(Vec3 normal) {
 		double approach = -velocity.dot(normal);
-		if (approach <= 0.0) return;
+		if (approach <= 0.0) {
+			return;
+		}
 		Vec3 tangent = velocity.add(normal.scale(approach));
 		if (approach <= MIN_BOUNCE) {
 			velocity = tangent;
@@ -142,10 +174,14 @@ final class FreeMotion {
 	}
 
 	void ceiling() {
-		if (velocity.y <= 0.0) return;
+		if (velocity.y <= 0.0) {
+			return;
+		}
 		boolean bounce = velocity.y > MIN_BOUNCE;
 		velocity = new Vec3(velocity.x, bounce ? -velocity.y * restitution : 0.0, velocity.z);
-		if (bounce) spin = spin.scale(SPIN_DAMPING);
+		if (bounce) {
+			spin = spin.scale(SPIN_DAMPING);
+		}
 		hitWall |= bounce;
 		hitCeiling = true;
 	}
@@ -157,12 +193,16 @@ final class FreeMotion {
 		double drag = frictionApplied ? 1.0 : friction;
 		velocity = new Vec3(velocity.x * drag, supported ? 0.0 : rebound, velocity.z * drag);
 		frictionApplied = true;
-		if (!supported) spin = spin.scale(0.55);
+		if (!supported) {
+			spin = spin.scale(0.55);
+		}
 	}
 
 	void settle() {
 		boolean resting = velocity.horizontalDistanceSqr() < PhysicsPropEntity.SETTLE_SPEED_HORIZ_SQR;
-		if (resting) velocity = new Vec3(0.0, velocity.y, 0.0);
+		if (resting) {
+			velocity = new Vec3(0.0, velocity.y, 0.0);
+		}
 		spin = spin.scale(resting ? 0.50 : 0.65);
 	}
 }

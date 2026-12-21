@@ -37,11 +37,15 @@ public final class FestivalChild extends PathfinderMob implements GeoEntity {
 
 	public static void visit(Villager villager) {
 		Level level = villager.level();
-		if (!level.getEntitiesOfClass(FestivalChild.class, villager.getBoundingBox().inflate(32)).isEmpty()) return;
+		if (!level.getEntitiesOfClass(FestivalChild.class, villager.getBoundingBox().inflate(32)).isEmpty()) {
+			return;
+		}
 		FestivalChild child = new FestivalChild(YearEchoEntityTypes.FESTIVAL_CHILD.get(), level);
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
 			var pos = villager.blockPosition().relative(direction);
-			if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) continue;
+			if (!level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+				continue;
+			}
 			child.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 			if (level.noCollision(child) && level.getFluidState(pos).isEmpty() && level.addFreshEntity(child)) {
 				child.triggerAnim("festival", "greet");
@@ -61,7 +65,9 @@ public final class FestivalChild extends PathfinderMob implements GeoEntity {
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		ItemStack held = player.getItemInHand(hand);
-		if (!player.isAlive() || player.isSpectator() || !isAlive()) return InteractionResult.PASS;
+		if (!player.isAlive() || player.isSpectator() || !isAlive()) {
+			return InteractionResult.PASS;
+		}
 		if (!held.isEmpty() && !held.is(YearEchoItems.LUCKY_MONEY.get()) && RedEnvelopeItem.gift(held).isEmpty()) {
 			return super.mobInteract(player, hand);
 		}

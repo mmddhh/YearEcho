@@ -36,11 +36,9 @@ final class MixinChecks {
 			throw new AssertionError(String.join("\n", checks.failures));
 		}
 	}
-
 	private static InputStream resource(String name) {
 		return MixinChecks.class.getClassLoader().getResourceAsStream(name);
 	}
-
 	private static ClassNode readClass(String name) throws IOException {
 		try (InputStream input = resource(name.replace('.', '/') + ".class")) {
 			if (input == null) {
@@ -52,7 +50,6 @@ final class MixinChecks {
 			return node;
 		}
 	}
-
 	private void checkMixin(ClassNode mixin) throws IOException {
 		boolean optional = mixin.invisibleAnnotations.stream().anyMatch(annotation -> annotation.desc.endsWith("/Pseudo;"));
 		AnnotationNode binding = mixin.invisibleAnnotations.stream()
@@ -88,7 +85,6 @@ final class MixinChecks {
 			}
 		}
 	}
-
 	private void checkSelector(ClassNode target, MethodNode handler, String selector, AnnotationNode injection) {
 		String label = target.name + "." + selector + " -> " + handler.name;
 		List<MethodNode> matches = target.methods.stream()
@@ -122,7 +118,6 @@ final class MixinChecks {
 			}
 		}
 	}
-
 	private static List<?> list(Object value) {
 		if (value == null) {
 			return List.of();
@@ -130,7 +125,6 @@ final class MixinChecks {
 
 		return value instanceof List<?> entries ? entries : List.of(value);
 	}
-
 	private static Object value(AnnotationNode annotation, String key) {
 		if (annotation.values == null) {
 			return null;

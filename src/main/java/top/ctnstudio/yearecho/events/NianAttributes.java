@@ -9,7 +9,8 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
 public final class NianAttributes {
-	private NianAttributes() {}
+	private NianAttributes() {
+	}
 
 	@SubscribeEvent
 	public static void register(EntityAttributeCreationEvent event) {

@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.data.client.lang;
 
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import top.ctnstudio.yearecho.YearEcho;
@@ -11,6 +10,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoCreativeModeTabs;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 public final class ZhCnLanguageProvider extends LanguageProvider {
@@ -36,21 +36,22 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("yearecho.configuration.range.tooltip", "控制精细碰撞距离。远处简化求解或暂停模拟，设为 0 时按画质等级调整。");
 		add("yearecho.configuration.adaptive", "自动降档");
 		add("yearecho.configuration.adaptive.tooltip", "持续卡顿时缩短精细碰撞距离，帧率稳定后逐步恢复。");
-		add(YearEchoBlocks.FIREWORK_TUBE_LARGE.get(), "大礼花");
-		add(YearEchoBlocks.FIRECRACKER_BIG_RED.get(), "大地红");
+		add(YearEchoItems.FIREWORK_TUBE_LARGE.get(), "大礼花");
+		add(YearEchoItems.BIG_RED_FIRECRACKER.get(), "大地红");
+		add(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), "大地红");
 		add(YearEchoBlocks.CAISHEN_PRINT.get(), "财神门画");
 		add(YearEchoBlocks.CAISHEN_STATUE.get(), "财神像");
 		add(YearEchoBlocks.COUPLET_BANNER.get(), "横批");
 		add(YearEchoBlocks.VERTICAL_COUPLET.get(), "竖联");
 		add(YearEchoBlocks.YELLOW_FUSE.get(), "黄色引线");
-		add(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get(), "礼花");
+		add(YearEchoItems.FIREWORK_TUBE_NORMAL.get(), "礼花");
 		add(YearEchoBlocks.FESTIVAL_LANTERN.get(), "灯笼");
 		add(YearEchoBlocks.MEDIUM_RED_LANTERN.get(), "中号灯笼");
 		add(YearEchoBlocks.LARGE_RED_LANTERN.get(), "大号灯笼");
 		add(YearEchoBlocks.MEDIUM_FESTIVAL_LANTERN.get(), "中号灯笼");
 		add(YearEchoBlocks.LARGE_FESTIVAL_LANTERN.get(), "大号灯笼");
-		add(YearEchoBlocks.FIRECRACKER_NORMAL.get(), "鞭炮");
-		add(YearEchoBlocks.FIRECRACKER_CHAIN.get(), "挂鞭");
+		add(YearEchoItems.FIRECRACKER_NORMAL.get(), "鞭炮");
+		add(YearEchoItems.FIRECRACKER_CHAIN.get(), "挂鞭");
 		add(YearEchoBlocks.FU.get(), "福");
 		add(YearEchoBlocks.GREEN_FUSE.get(), "绿色引线");
 		add(YearEchoBlocks.GUZHENG_STAND.get(), "琴架");
@@ -64,7 +65,6 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.help.broom", "右键挥扫，潜行聚拢，副手簸箕接取。按住 Ctrl 滚轮调范围");
 		add("grain.yearecho.help.grain_shovel", "副手持雪、沙、沙砾或混凝土粉末。右键撒料，潜行细撒，左键抛撒，Ctrl 滚轮调量");
 		add("grain.yearecho.help.dustpan", "长按倾倒，潜行放置，空手取回。副手持握可配合扫把");
-		add("grain.yearecho.help.iron_basin", "空盆右键正放，潜行倒扣。装料后长按倾倒，潜行正放。空手取回");
 		add("grain.yearecho.radius", "清扫半径 %s 格");
 		add("grain.yearecho.rate", "每次 %s 粒");
 		add("grain.yearecho.space", "已装 %s · 剩余容量 %s");
@@ -76,7 +76,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.share", "%s × %s（%s%%）");
 		add("grain.yearecho.sample", "副手放入雪、沙、沙砾或混凝土粉末，撒料不消耗样本");
 		add(YearEchoItems.LIGHTER.get(), "打火机");
-		add(YearEchoBlocks.FIRECRACKER_MATCH.get(), "擦炮");
+		add(YearEchoItems.FIRECRACKER_MATCH.get(), "擦炮");
 		add(YearEchoBlocks.PAPER_CUT.get(), "窗花");
 		add(YearEchoBlocks.POON_CHOI.get(), "盆菜");
 		add(YearEchoBlocks.QIN_QIONG_PRINT.get(), "秦琼门画");
@@ -84,7 +84,8 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.RICE_CAKE.get(), "年糕");
 		add(YearEchoBlocks.RED_FUSE.get(), "红色引线");
 		add(YearEchoBlocks.WHITE_FUSE.get(), "白色引线");
-		add(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get(), "二踢脚");
+		add(YearEchoItems.FIRECRACKER_TWO_STAGE.get(), "二踢脚");
+		add(YearEchoBlocks.PORCELAIN_PLATE.get(), "青花瓷盘");
 		add(YearEchoBlocks.WHOLE_FISH.get(), "整鱼");
 		add(YearEchoBlocks.YUCHI_GONG_PRINT.get(), "尉迟恭门画");
 		add(YearEchoBlocks.ZHONG_KUI_PRINT.get(), "钟馗门画");
@@ -201,8 +202,6 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("chain_container_blast"), "由一次爆炸连锁引爆至少 3 个装有烟花爆竹的容器。");
 		add(ModAdvancementProvider.titleKey("rain_snow_dud"), "扫兴哑炮");
 		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "在雨天或雪地中点燃未上蜡的鞭炮，使其被雨雪浇灭哑火（引导玩家使用蜜脾上蜡防水）。");
-		add(ModAdvancementProvider.titleKey("sparkler_relight"), "死灰复燃");
-		add(ModAdvancementProvider.descriptionKey("sparkler_relight"), "将一根中途被水熄灭、仍有剩余燃烧时长的仙女棒重新点燃。");
 		add(ModAdvancementProvider.titleKey("flame_bow_auto_ignite"), "烈焰穿杨");
 		add(ModAdvancementProvider.descriptionKey("flame_bow_auto_ignite"), "使用带有「火矢」附魔的弓，直接将副手中未点燃的普通鞭炮自动点燃并射出。");
 		add(ModAdvancementProvider.titleKey("long_range_snap_hit"), "百步穿炮");
@@ -287,6 +286,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.limit", "最多输入 256 个字符、24 行");
 
 		add("tooltip.yearecho.drawn", "已绘制");
+		add("message.yearecho.big_red_firecracker_length", "%s  剩余 (%s/%s) 节");
+		add("tooltip.yearecho.big_red", "%s/%s节");
+		add("tooltip.yearecho.firecracker_chain", "%s/%s响");
 		add("tooltip.yearecho.empty_tube", "已放空");
 		add(YearEchoItems.FIRECRACKER_LARGE.get(), "大鞭炮");
 		add(YearEchoEntityTypes.FIRECRACKER_LARGE.get(), "大鞭炮");
@@ -373,15 +375,10 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("show.yearecho.shape.heart", "爱心");
 		add("show.yearecho.shape.smile", "笑脸");
 		add("show.yearecho.shape.custom", "自绘图案");
-		add("creative.yearecho.group.fireworks", "烟花");
-		add("creative.yearecho.group.lanterns", "灯笼");
-		add("creative.yearecho.group.firecrackers", "爆竹类");
-		add("creative.yearecho.group.tubes", "礼花类");
-		add("creative.yearecho.filter.fireworks", "烟花");
-		add("creative.yearecho.filter.food", "食物");
-		add("creative.yearecho.filter.decoration", "装饰");
-		add("creative.yearecho.filter.next_page", "下一组筛选");
-		add("creative.yearecho.filter.previous_page", "上一组筛选");
+		add("creative.yearecho.banner.fireworks", "烟花爆竹");
+		add("creative.yearecho.banner.decoration", "装饰");
+		add("creative.yearecho.banner.food", "美食");
+		add("creative.yearecho.banner.other", "其他");
 		add(CreativeTabLayout.OTHER_TITLE_KEY, "其他");
 		add(YearEchoCreativeModeTabs.TITLE_KEY, "年声送福");
 

@@ -68,7 +68,7 @@ void main() {
     ivec3 home=ivec3(floor(center*.5));
     if(!countOnly && bodies[index].omega.w<0.)return;
     if(countOnly && gridMask!=0 && bodies[index].link.w>=12) {
-        // Sleeping grains remain in the hash as obstacles. Only active neighbours require a new solve.
+        // 休眠颗粒仍作为障碍物留在哈希表中，只有活跃的相邻颗粒需要重新解算。
         bool disturbed=false;
         for(int i=0;i<27;i++) {
             ivec3 neighbor=home+ivec3(i%3,i/3%3,i/9)-1;
@@ -78,7 +78,7 @@ void main() {
             }
         }
         if(!disturbed) {
-            // Both passes see the same neighbour grid until the next integration step.
+            // 下次积分前，两轮计算共用同一份邻域网格。
             bodies[index].omega.w=-1.;
             return;
         }
@@ -96,12 +96,12 @@ void main() {
             if(any(notEqual(ivec3(floor(target*.5)),cell)))continue;
             vec3 diff=center-target;
             float distance2=dot(diff,diff);
-            // A compact, two-grain density kernel estimates the free surface even between interlocking cubes.
+            // 用覆盖两粒范围的紧支撑密度核估算自由表面，即使立方颗粒相互嵌合也能估算。
             if(loose && !countOnly && distance2<4.)gradient+=diff*(1.-distance2*.25);
             if(distance2>=3.)continue;
             if(!countOnly && diff.y>.28 && diff.y<1.03 && distance2<1.07 && bodies[other].center.w>0.)bearing=true;
             bool snowPair=loose && min(bodies[index].speed.w,bodies[other].speed.w)>.75;
-            // Only neighbours in contact share momentum. A broken bond has no target to spring back to.
+            // 只有接触的相邻颗粒才交换动量。黏结断开后，不再有回弹目标。
             bool freePair=bodies[index].center.w==0. && bodies[other].center.w==0.;
             if(snowPair && !countOnly && distance2<1.54 && distance2>.00001) {
                 vec3 relative=bodies[index].speed.xyz-bodies[other].speed.xyz;
@@ -112,7 +112,7 @@ void main() {
                     float strength=(1.-smoothstep(1.12,1.54,distance2))*(1.-smoothstep(49.,196.,speed2));
                     float share=strength/max(3.,max(bodies[index].omega.w,bodies[other].omega.w));
                     if(!freePair) {
-                        // Compression from a foot or a tool forms a firm bond. Fresh snowfall still spreads.
+                        // 脚踩或工具挤压会压实颗粒，新落的雪仍能散开。
                         float packedSnow=smoothstep(.825,.91,bodies[index].speed.w);
                         bonds+=strength*packedSnow;
                         share*=mix(.13,.75,packedSnow);
@@ -142,7 +142,7 @@ void main() {
                 if(lateral<.69) {
                     float overlap=sqrt(.95-lateral)-diff.y;
                     lift=max(lift,overlap);
-                    // A resting grain still has a support normal when no penetration correction is needed.
+                    // 静止颗粒即使无需穿透修正，也仍有支撑法线。
                     if(loose && diff.y>.28 && distance2<1.07) {
                         float load=max(overlap,.025);
                         downhill+=diff.xz*load;
@@ -163,7 +163,7 @@ void main() {
             float bounce=snowPair && freePair ? .015 : mix(.24,.06,snow);
             if(closing>-.5)bounce=0.;
             float force=max(0.,-(1.+bounce)*closing)/inverseMass(left,right,normal);
-            // Damp separation for slow contacts in snow and wet sand. Fast impacts break the bond.
+            // 对雪和湿沙的低速分离施加阻尼，高速撞击则会破坏黏结。
             float adhesion=snow*clamp(closing,0.,1.5)*max(0.,1.-closing/6.)*(snowPair && freePair ? .5 : .32);
             vec3 change=(force-adhesion)*normal;
             vec3 shear=relative-normal*closing;
@@ -172,9 +172,9 @@ void main() {
                 vec3 tangent=shear/speed;
                 change-=tangent*min(mix(.48,.85,snow)*(force+adhesion),speed/inverseMass(left,right,tangent));
             }
-            // Use the same relaxation for both ends of every contact, even in uneven piles.
+            // 即使颗粒堆不均匀，同一接触点两端也使用相同的松弛系数。
             float weight=1./max(1.,max(bodies[index].omega.w,bodies[other].omega.w));
-            // Propagate vertical loads up from supported grains, without forcing a lower layer through the floor.
+            // 从已有支撑的颗粒向上传递竖向载荷，避免把下层颗粒压进地面。
             float share=.5;
             if(normal.y>.45 && bodies[other].center.w>0.)share=1.;
             if(normal.y<-.45 && bodies[index].center.w>0.)share=0.;
@@ -200,12 +200,12 @@ void main() {
             vec3 normal=normalize(vec3(slope.x,height,slope.y));
             vec3 velocity=grains[particle].drift.xyz;
             float approach=min(0.,dot(normal,velocity));
-            // Static friction stops slow motion on a supported slope. Excess tangential speed slides downhill.
+            // 静摩擦能阻止颗粒在有支撑的斜面上缓慢移动，切向速度过大时仍会下滑。
             vec3 tangent=velocity-normal*approach;
             float friction=mix(.045,.085,bodies[index].speed.w)+.48*min(1.,bonds);
             float speed=length(tangent);
             grains[particle].drift.xyz=tangent*max(0.,1.+approach*friction/max(.001,speed));
-            // Distributed support absorbs small impulses inside a pile. Free surfaces can still slide.
+            // 颗粒堆内部的分散支撑可吸收小冲量，表层颗粒仍能滑动。
             if((hits>=3 && speed<5. && dot(slope,slope)<.16) || (bonds>.6 && speed<3.5)) {
                 grains[particle].drift.xyz*=.25;
                 spin-=bodies[index].omega.xyz*.28;
@@ -219,7 +219,7 @@ void main() {
         }
     }
     if(loose && bearing && bodies[index].center.w<2.) {
-        // Terrain takes the load at the base. Above it, a surface steeper than the friction angle yields sideways.
+        // 底部由地形承重。上层坡度超过摩擦角时，颗粒向侧面滑落。
         float side=length(gradient.xz);
         float friction=mix(.55,.76,bodies[index].speed.w);
         float excess=side-max(.5,gradient.y)*friction-min(.85,bonds*.45);

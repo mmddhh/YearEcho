@@ -20,34 +20,8 @@ import org.jetbrains.annotations.Nullable;
 public abstract class ClusterLantern extends FestivalFixture {
 	private static final IntegerProperty MEDIUM_PART = IntegerProperty.create("part", 0, 7);
 	private static final IntegerProperty LARGE_PART = IntegerProperty.create("part", 0, 26);
-	private final BlockPos[] offsets;
 	public final int size;
-
-	public static final class Medium extends ClusterLantern {
-		private static final MapCodec<Medium> CODEC = simpleCodec(Medium::new);
-
-		public Medium(Properties properties) {
-			super(properties, 2);
-		}
-
-		@Override
-		protected MapCodec<Medium> codec() {
-			return CODEC;
-		}
-	}
-
-	public static final class Large extends ClusterLantern {
-		private static final MapCodec<Large> CODEC = simpleCodec(Large::new);
-
-		public Large(Properties properties) {
-			super(properties, 3);
-		}
-
-		@Override
-		protected MapCodec<Large> codec() {
-			return CODEC;
-		}
-	}
+	private final BlockPos[] offsets;
 
 	private ClusterLantern(Properties properties, int size) {
 		super(properties);
@@ -87,20 +61,120 @@ public abstract class ClusterLantern extends FestivalFixture {
 
 	@Override
 	public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-		if (context.getClickedFace() != Direction.DOWN || !context.canPlace()) return null;
+		if (context.getClickedFace() != Direction.DOWN || !context.canPlace()) {
+			return null;
+		}
 		var level = context.getLevel();
 		var origin = context.getClickedPos();
 		var player = context.getPlayer();
-		if (!canSurvive(defaultBlockState(), level, origin)) return null;
+		if (!canSurvive(defaultBlockState(), level, origin)) {
+			return null;
+		}
 		for (BlockPos offset : offsets) {
 			var pos = origin.offset(offset);
 			if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
 					|| !level.getBlockState(pos).canBeReplaced(context) || level.getBlockEntity(pos) != null
-					|| player != null && (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, Direction.DOWN, context.getItemInHand()))) return null;
+					|| player != null && (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, Direction.DOWN, context.getItemInHand()))) {
+				return null;
+			}
 		}
 		boolean powered = powered(level, origin);
 		return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite())
 				.setValue(POWERED, powered).setValue(LIT, powered);
+	}
+
+	private boolean powered(Level level, BlockPos origin) {
+		for (BlockPos offset : offsets) {
+			if (level.hasNeighborSignal(origin.offset(offset))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public void toggle(Level level, BlockPos pos, BlockState state) {
+		sync(level, anchor(pos, state), state.getValue(POWERED), !state.getValue(LIT));
+	}
+
+	private void sync(Level level, BlockPos origin, boolean powered, boolean lit) {
+		for (int index = 0; index < offsets.length; index++) {
+			BlockPos pos = origin.offset(offsets[index]);
+			var state = level.getBlockState(pos);
+			if (state.is(this) && state.getValue(part()) == index) {
+				level.setBlock(pos, state.setValue(POWERED, powered).setValue(LIT, lit), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+			}
+		}
+	}
+
+	@Override
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos changed, boolean moved) {
+		if (level.isClientSide() || neighbor == this) {
+			return;
+		}
+		var origin = anchor(pos, state);
+		boolean powered = powered(level, origin);
+		if (powered != state.getValue(POWERED)) {
+			sync(level, origin, powered, powered);
+		}
+	}
+
+	@Override
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
+	                              BlockPos pos, BlockPos neighborPos) {
+		return direction == Direction.UP && state.getValue(part()) == 0 && !canSurvive(state, level, pos)
+				? Blocks.AIR.defaultBlockState() : state;
+	}
+
+	@Override
+	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+		super.onRemove(state, level, pos, next, moved);
+		if (!level.isClientSide() && !next.is(this)) {
+			removeParts(level, pos, state);
+		}
+	}
+
+	private void removeParts(Level level, BlockPos pos, BlockState state) {
+		BlockPos origin = anchor(pos, state);
+		if (!origin.equals(pos)) {
+			var root = level.getBlockState(origin);
+			if (root.is(this) && root.getValue(part()) == 0) {
+				level.removeBlock(origin, false);
+			}
+			return;
+		}
+		for (int index = 1; index < offsets.length; index++) {
+			var target = origin.offset(offsets[index]);
+			var cell = level.getBlockState(target);
+			if (cell.is(this) && cell.getValue(part()) == index) {
+				level.removeBlock(target, false);
+			}
+		}
+	}
+
+	public static final class Medium extends ClusterLantern {
+		private static final MapCodec<Medium> CODEC = simpleCodec(Medium::new);
+
+		public Medium(Properties properties) {
+			super(properties, 2);
+		}
+
+		@Override
+		protected MapCodec<Medium> codec() {
+			return CODEC;
+		}
+	}
+
+	public static final class Large extends ClusterLantern {
+		private static final MapCodec<Large> CODEC = simpleCodec(Large::new);
+
+		public Large(Properties properties) {
+			super(properties, 3);
+		}
+
+		@Override
+		protected MapCodec<Large> codec() {
+			return CODEC;
+		}
 	}
 
 	public static final class Placement extends BlockItem {
@@ -124,64 +198,10 @@ public abstract class ClusterLantern extends FestivalFixture {
 					return false;
 				}
 			}
-			for (BlockPos offset : lantern.offsets) level.updateNeighborsAt(origin.offset(offset), lantern);
-			return true;
-		}
-	}
-
-	private boolean powered(Level level, BlockPos origin) {
-		for (BlockPos offset : offsets) {
-			if (level.hasNeighborSignal(origin.offset(offset))) return true;
-		}
-		return false;
-	}
-
-	public void toggle(Level level, BlockPos pos, BlockState state) {
-		sync(level, anchor(pos, state), state.getValue(POWERED), !state.getValue(LIT));
-	}
-
-	private void sync(Level level, BlockPos origin, boolean powered, boolean lit) {
-		for (int index = 0; index < offsets.length; index++) {
-			BlockPos pos = origin.offset(offsets[index]);
-			var state = level.getBlockState(pos);
-			if (state.is(this) && state.getValue(part()) == index) {
-				level.setBlock(pos, state.setValue(POWERED, powered).setValue(LIT, lit), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+			for (BlockPos offset : lantern.offsets) {
+				level.updateNeighborsAt(origin.offset(offset), lantern);
 			}
-		}
-	}
-
-	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos changed, boolean moved) {
-		if (level.isClientSide() || neighbor == this) return;
-		var origin = anchor(pos, state);
-		boolean powered = powered(level, origin);
-		if (powered != state.getValue(POWERED)) sync(level, origin, powered, powered);
-	}
-
-	@Override
-	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
-								  BlockPos pos, BlockPos neighborPos) {
-		return direction == Direction.UP && state.getValue(part()) == 0 && !canSurvive(state, level, pos)
-				? Blocks.AIR.defaultBlockState() : state;
-	}
-
-	@Override
-	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
-		super.onRemove(state, level, pos, next, moved);
-		if (!level.isClientSide() && !next.is(this)) removeParts(level, pos, state);
-	}
-
-	private void removeParts(Level level, BlockPos pos, BlockState state) {
-		BlockPos origin = anchor(pos, state);
-		if (!origin.equals(pos)) {
-			var root = level.getBlockState(origin);
-			if (root.is(this) && root.getValue(part()) == 0) level.removeBlock(origin, false);
-			return;
-		}
-		for (int index = 1; index < offsets.length; index++) {
-			var target = origin.offset(offsets[index]);
-			var cell = level.getBlockState(target);
-			if (cell.is(this) && cell.getValue(part()) == index) level.removeBlock(target, false);
+			return true;
 		}
 	}
 }

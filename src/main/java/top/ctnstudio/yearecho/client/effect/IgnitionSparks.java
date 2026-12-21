@@ -1,16 +1,16 @@
 package top.ctnstudio.yearecho.client.effect;
 
-import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
@@ -18,19 +18,25 @@ public final class IgnitionSparks {
 	public static final Vec3 FIRECRACKER_TIP = FireworkLocators.spark("firecracker_normal");
 
 	public static void emit(Level level, Vec3 position) {
-		if (!level.isClientSide()) return;
-		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, position, ModParticleEffects.TWO_STAGE_SPARK));
+		if (!level.isClientSide()) {
+			return;
+		}
+		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, position, ModParticleEffects.IGNITION_SPARK));
 	}
 
 	public static void emitSparkler(Level level, Vec3 position) {
-		if (!level.isClientSide()) return;
-		ParticleEmitter emitter = new ParticleEmitter(level, position, ModParticleEffects.TWO_STAGE_SPARK);
+		if (!level.isClientSide()) {
+			return;
+		}
+		ParticleEmitter emitter = new ParticleEmitter(level, position, ModParticleEffects.IGNITION_SPARK);
 		emitter.getVars().setValue("variable.yearecho_size_reduction", instance -> 0.5F);
 		MolangParticleEngine.INSTANCE.addEmitter(emitter);
 	}
 
 	public static void tick(Entity entity) {
-		if (!entity.level().isClientSide() || (entity.tickCount + entity.getId()) % 2 != 0) return;
+		if (!entity.level().isClientSide() || (entity.tickCount + entity.getId()) % 2 != 0) {
+			return;
+		}
 		Vec3 tip;
 		if (entity instanceof ThrownFirecracker cracker && cracker.isLit()) {
 			Vec3 local = cracker.isLarge() ? FireworkLocators.spark("firecracker_large") : FIRECRACKER_TIP;

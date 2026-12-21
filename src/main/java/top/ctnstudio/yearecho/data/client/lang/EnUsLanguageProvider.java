@@ -1,6 +1,5 @@
 package top.ctnstudio.yearecho.data.client.lang;
 
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import top.ctnstudio.yearecho.YearEcho;
@@ -11,6 +10,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoCreativeModeTabs;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 public final class EnUsLanguageProvider extends LanguageProvider {
@@ -36,21 +36,22 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("yearecho.configuration.range.tooltip", "Range of precise collision tests. Distant grains use simplified contacts or pause. Set to 0 for automatic range.");
 		add("yearecho.configuration.adaptive", "Adaptive Detail");
 		add("yearecho.configuration.adaptive.tooltip", "Shorten the detailed collision range during sustained slow frames and restore it as performance improves.");
-		add(YearEchoBlocks.FIREWORK_TUBE_LARGE.get(), "Grand Aerial Salute");
-		add(YearEchoBlocks.FIRECRACKER_BIG_RED.get(), "Big Red Firecrackers");
+		add(YearEchoItems.FIREWORK_TUBE_LARGE.get(), "Grand Aerial Salute");
+		add(YearEchoItems.BIG_RED_FIRECRACKER.get(), "Big Red Firecrackers");
+		add(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), "Big Red Firecrackers");
 		add(YearEchoBlocks.CAISHEN_PRINT.get(), "Caishen Door Print");
 		add(YearEchoBlocks.CAISHEN_STATUE.get(), "Caishen Statue");
 		add(YearEchoBlocks.COUPLET_BANNER.get(), "Horizontal Couplet");
 		add(YearEchoBlocks.VERTICAL_COUPLET.get(), "Vertical Couplet");
 		add(YearEchoBlocks.YELLOW_FUSE.get(), "Yellow Fuse");
-		add(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get(), "Aerial Salute");
+		add(YearEchoItems.FIREWORK_TUBE_NORMAL.get(), "Aerial Salute");
 		add(YearEchoBlocks.FESTIVAL_LANTERN.get(), "Lantern");
 		add(YearEchoBlocks.MEDIUM_RED_LANTERN.get(), "Medium Lantern");
 		add(YearEchoBlocks.LARGE_RED_LANTERN.get(), "Large Lantern");
 		add(YearEchoBlocks.MEDIUM_FESTIVAL_LANTERN.get(), "Medium Lantern");
 		add(YearEchoBlocks.LARGE_FESTIVAL_LANTERN.get(), "Large Lantern");
-		add(YearEchoBlocks.FIRECRACKER_NORMAL.get(), "Firecracker");
-		add(YearEchoBlocks.FIRECRACKER_CHAIN.get(), "Hanging Firecrackers");
+		add(YearEchoItems.FIRECRACKER_NORMAL.get(), "Firecracker");
+		add(YearEchoItems.FIRECRACKER_CHAIN.get(), "Hanging Firecrackers");
 		add(YearEchoBlocks.FU.get(), "Fu");
 		add(YearEchoBlocks.GREEN_FUSE.get(), "Green Fuse");
 		add(YearEchoBlocks.GUZHENG_STAND.get(), "Guzheng Stand");
@@ -64,7 +65,6 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.help.broom", "Use to sweep, sneak to gather. Hold a dustpan offhand. Ctrl + scroll adjusts reach.");
 		add("grain.yearecho.help.grain_shovel", "Hold snow, sand, gravel or concrete powder in your offhand. Hold use to sprinkle, sneak for less, attack to toss. Ctrl + scroll adjusts flow.");
 		add("grain.yearecho.help.dustpan", "Hold to tip, sneak to place. Use with an empty hand to pick up. Carry offhand with a broom.");
-		add("grain.yearecho.help.iron_basin", "Use to place an empty basin, sneak to invert. When filled, hold to pour or sneak to place upright. Pick up with an empty hand.");
 		add("grain.yearecho.radius", "Radius %s blocks");
 		add("grain.yearecho.rate", "%s grains per use");
 		add("grain.yearecho.space", "%s loaded · %s space left");
@@ -76,7 +76,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.share", "%s × %s (%s%%)");
 		add("grain.yearecho.sample", "Hold snow, sand, gravel or concrete powder in your offhand. The sample is reusable.");
 		add(YearEchoItems.LIGHTER.get(), "Lighter");
-		add(YearEchoBlocks.FIRECRACKER_MATCH.get(), "Match Cracker");
+		add(YearEchoItems.FIRECRACKER_MATCH.get(), "Match Cracker");
 		add(YearEchoBlocks.PAPER_CUT.get(), "Paper Window Cutout");
 		add(YearEchoBlocks.POON_CHOI.get(), "Poon Choi");
 		add(YearEchoBlocks.QIN_QIONG_PRINT.get(), "Qin Qiong Door Print");
@@ -84,7 +84,8 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.RICE_CAKE.get(), "Rice Cake");
 		add(YearEchoBlocks.RED_FUSE.get(), "Red Fuse");
 		add(YearEchoBlocks.WHITE_FUSE.get(), "White Fuse");
-		add(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get(), "Two-Stage Firecracker");
+		add(YearEchoItems.FIRECRACKER_TWO_STAGE.get(), "Two-Stage Firecracker");
+		add(YearEchoBlocks.PORCELAIN_PLATE.get(), "Blue and White Porcelain Plate");
 		add(YearEchoBlocks.WHOLE_FISH.get(), "Whole Fish");
 		add(YearEchoBlocks.YUCHI_GONG_PRINT.get(), "Yuchi Gong Door Print");
 		add(YearEchoBlocks.ZHONG_KUI_PRINT.get(), "Zhong Kui Door Print");
@@ -201,8 +202,6 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("chain_container_blast"), "Chain explosions through three containers of fireworks");
 		add(ModAdvancementProvider.titleKey("rain_snow_dud"), "Damp Squib");
 		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "Let rain or snow put out an unwaxed cracker");
-		add(ModAdvancementProvider.titleKey("sparkler_relight"), "Rekindled");
-		add(ModAdvancementProvider.descriptionKey("sparkler_relight"), "Relight a sparkler that went out in water");
 		add(ModAdvancementProvider.titleKey("flame_bow_auto_ignite"), "Flaming Arrow");
 		add(ModAdvancementProvider.descriptionKey("flame_bow_auto_ignite"), "Shoot an unlit regular cracker with a Flame bow and ignite it automatically");
 		add(ModAdvancementProvider.titleKey("long_range_snap_hit"), "Long Shot");
@@ -287,6 +286,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.limit", "Limit: 256 characters, 24 lines");
 
 		add("tooltip.yearecho.drawn", "Painted");
+		add("message.yearecho.big_red_firecracker_length", "%s  (%s/%s) crackers left");
+		add("tooltip.yearecho.big_red", "%s/%s sections");
+		add("tooltip.yearecho.firecracker_chain", "%s/%s pops");
 		add("tooltip.yearecho.empty_tube", "Empty");
 		add(YearEchoItems.FIRECRACKER_LARGE.get(), "Large Firecracker");
 		add(YearEchoEntityTypes.FIRECRACKER_LARGE.get(), "Large Firecracker");
@@ -373,15 +375,10 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("show.yearecho.shape.heart", "Heart");
 		add("show.yearecho.shape.smile", "Smile");
 		add("show.yearecho.shape.custom", "Custom");
-		add("creative.yearecho.group.fireworks", "Fireworks");
-		add("creative.yearecho.group.lanterns", "Lanterns");
-		add("creative.yearecho.group.firecrackers", "Firecrackers");
-		add("creative.yearecho.group.tubes", "Aerial Salutes");
-		add("creative.yearecho.filter.fireworks", "Fireworks");
-		add("creative.yearecho.filter.food", "Food");
-		add("creative.yearecho.filter.decoration", "Decor");
-		add("creative.yearecho.filter.next_page", "Next filters");
-		add("creative.yearecho.filter.previous_page", "Previous filters");
+		add("creative.yearecho.banner.fireworks", "Fireworks & Firecrackers");
+		add("creative.yearecho.banner.decoration", "Decorations");
+		add("creative.yearecho.banner.food", "Food");
+		add("creative.yearecho.banner.other", "Other");
 		add(CreativeTabLayout.OTHER_TITLE_KEY, "Other");
 		add(YearEchoCreativeModeTabs.TITLE_KEY, "YearEcho");
 

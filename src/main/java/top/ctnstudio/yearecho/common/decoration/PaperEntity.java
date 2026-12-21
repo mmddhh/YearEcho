@@ -22,7 +22,9 @@ public final class PaperEntity extends BlockEntity {
 	}
 
 	public void setInk(String value) {
-		if (ink.equals(value) || !Ink.valid(value)) return;
+		if (ink.equals(value) || !Ink.valid(value)) {
+			return;
+		}
 		ink = value;
 		setChanged();
 		if (level != null && !level.isClientSide()) {

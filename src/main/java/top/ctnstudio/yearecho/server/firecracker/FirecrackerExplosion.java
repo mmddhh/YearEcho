@@ -1,7 +1,5 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
-import net.minecraft.world.entity.monster.Creeper;
-import top.ctnstudio.yearecho.api.physics.BlastField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -14,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -22,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
@@ -67,9 +67,11 @@ public class FirecrackerExplosion {
 			PacketDistributor.sendToPlayersTrackingChunk(level, chunk, effect);
 			return;
 		}
-		// Older clients interpret unknown burst styles as a standard explosion.
+		// 只向支持该消息的客户端发送点火预效，避免误播成普通爆炸。
 		for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(chunk, false)) {
-			if (player.connection.hasChannel(effect)) PacketDistributor.sendToPlayer(player, effect);
+			if (player.connection.hasChannel(effect)) {
+				PacketDistributor.sendToPlayer(player, effect);
+			}
 		}
 	}
 
@@ -116,18 +118,6 @@ public class FirecrackerExplosion {
 				LIGHT_KNOCKBACK_STRENGTH, LIGHT_KNOCKBACK_MIN_LIFT, DAMAGE_LIGHT, style, 1.0F);
 	}
 
-	private static final class Burst extends Explosion {
-		private final BlastField field;
-
-		private Burst(ServerLevel level, @Nullable Entity directSource, DamageSource damageSource, Vec3 pos,
-		              float explosionRadius, float impulseScale) {
-			super(level, directSource, damageSource,
-					null, pos.x, pos.y, pos.z, explosionRadius, false, Explosion.BlockInteraction.KEEP,
-					ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE);
-			this.field = new BlastField(level, pos, explosionRadius, impulseScale);
-		}
-	}
-
 	public static BlastField fieldFor(Explosion explosion, ServerLevel level, Vec3 center, float power) {
 		return explosion instanceof Burst burst ? burst.field : new BlastField(level, center, power, 1.0F);
 	}
@@ -154,7 +144,6 @@ public class FirecrackerExplosion {
 		if (EventHooks.onExplosionStart(level, explosion)) {
 			return;
 		}
-
 		PyroProgress.exploded(level, explosion, source, owner);
 		level.gameEvent(directSource, GameEvent.EXPLODE, pos);
 
@@ -177,9 +166,10 @@ public class FirecrackerExplosion {
 				retreat(level, mob, pos, owner);
 			}
 		}
-
 		ServerPlayer ownerPlayer = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-		if (shattered && ownerPlayer != null) YearEchoCriteriaTriggers.SHATTER_FRAGILE.get().trigger(ownerPlayer);
+		if (shattered && ownerPlayer != null) {
+			YearEchoCriteriaTriggers.SHATTER_FRAGILE.get().trigger(ownerPlayer);
+		}
 		handleUnderwaterBlastFishing(level, pos, damageSource, ownerPlayer);
 		PyroProgress.afterDamage(level, explosion);
 
@@ -194,7 +184,6 @@ public class FirecrackerExplosion {
 		if (!level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER)) {
 			return;
 		}
-
 		level.sendParticles(ParticleTypes.BUBBLE, pos.x, pos.y, pos.z, 24, 0.8, 0.5, 0.8, 0.15);
 		level.sendParticles(ParticleTypes.SPLASH, pos.x, pos.y + 0.3, pos.z, 20, 0.9, 0.4, 0.9, 0.2);
 
@@ -209,7 +198,6 @@ public class FirecrackerExplosion {
 			fish.push(0.0, 0.45, 0.0);
 			fish.hurtMarked = true;
 		}
-
 		if (hitAny && ownerPlayer != null) {
 			YearEchoCriteriaTriggers.BLAST_FISHING.get().trigger(ownerPlayer);
 		}
@@ -223,12 +211,16 @@ public class FirecrackerExplosion {
 	}
 
 	private static void retreat(ServerLevel level, PathfinderMob mob, Vec3 pos, UUID owner) {
-		if (!mob.isAlive()) return;
+		if (!mob.isAlive()) {
+			return;
+		}
 		boolean eligible = !(mob instanceof Creeper creeper) || creeper.getSwellDir() > 0;
 		Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);
 		if (destination != null && destination.distanceToSqr(pos) > mob.distanceToSqr(pos)
 				&& mob.getNavigation().moveTo(destination.x, destination.y, destination.z, RETREAT_SPEED) && eligible) {
-			if (mob instanceof Creeper creeper) creeper.setSwellDir(-1);
+			if (mob instanceof Creeper creeper) {
+				creeper.setSwellDir(-1);
+			}
 			PyroProgress.award(level, owner, "bamboo_scare_mobs");
 		}
 	}
@@ -269,7 +261,7 @@ public class FirecrackerExplosion {
 	}
 
 	private static void pushAway(LivingEntity living, BlastField field, double knockbackStrength,
-	                            double knockbackMinLift, double falloff) {
+	                             double knockbackMinLift, double falloff) {
 		Vec3 delta = living.getBoundingBox().getCenter().subtract(field.origin());
 		double length = delta.length();
 		double strength = knockbackStrength * falloff;
@@ -279,5 +271,17 @@ public class FirecrackerExplosion {
 		Vec3 impulse = field.focus(living.getBoundingBox(), new Vec3(pushX, pushY, pushZ));
 		living.push(impulse.x, impulse.y, impulse.z);
 		living.hurtMarked = true;
+	}
+
+	private static final class Burst extends Explosion {
+		private final BlastField field;
+
+		private Burst(ServerLevel level, @Nullable Entity directSource, DamageSource damageSource, Vec3 pos,
+		              float explosionRadius, float impulseScale) {
+			super(level, directSource, damageSource,
+					null, pos.x, pos.y, pos.z, explosionRadius, false, Explosion.BlockInteraction.KEEP,
+					ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE);
+			this.field = new BlastField(level, pos, explosionRadius, impulseScale);
+		}
 	}
 }

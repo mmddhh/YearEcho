@@ -1,14 +1,13 @@
 package top.ctnstudio.yearecho.common.decoration;
 
-import net.minecraft.world.phys.AABB;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -24,13 +23,14 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
-import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoBlockEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 public abstract class FestivalFixture extends Block implements EntityBlock {
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -42,18 +42,29 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 		registerDefaultState(stateDefinition.any().setValue(LIT, false));
 	}
 
+	public static int light(BlockState state) {
+		if (!state.getValue(LIT)) {
+			return 0;
+		}
+		if (state.hasProperty(COUNT)) {
+			return state.getValue(COUNT) * 5;
+		}
+		return state.hasProperty(POWERED) ? 15 : 5;
+	}
+
+	private static void ember(Level level, BlockPos pos, Direction direction, double offset, double height) {
+		double horizontal = pos.getX() + 0.5 + direction.getStepX() * offset;
+		double depth = pos.getZ() + 0.5 + direction.getStepZ() * offset;
+		level.addParticle(ParticleTypes.SMOKE, horizontal, pos.getY() + height, depth, 0, 0.015, 0);
+		level.addParticle(ParticleTypes.SMALL_FLAME, horizontal, pos.getY() + height, depth, 0, 0, 0);
+	}
+
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
 		if (placer instanceof ServerPlayer player && (state.is(YearEchoBlocks.RED_LANTERN.get())
 				|| state.is(YearEchoBlocks.MEDIUM_RED_LANTERN.get()) || state.is(YearEchoBlocks.LARGE_RED_LANTERN.get()))) {
 			FestivalProgress.trigger(player, "hang_lantern");
 		}
-	}
-
-	public static int light(BlockState state) {
-		if (!state.getValue(LIT)) return 0;
-		if (state.hasProperty(COUNT)) return state.getValue(COUNT) * 5;
-		return state.hasProperty(POWERED) ? 15 : 5;
 	}
 
 	@Override
@@ -68,7 +79,9 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 
 	@Override
 	public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-		if (!state.getValue(LIT) || state.hasProperty(POWERED)) return;
+		if (!state.getValue(LIT) || state.hasProperty(POWERED)) {
+			return;
+		}
 		if (state.hasProperty(COUNT)) {
 			Direction right = state.getValue(BlockStateProperties.HORIZONTAL_FACING).getCounterClockWise();
 			for (int index = 0; index < state.getValue(COUNT); index++) {
@@ -81,13 +94,6 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 		}
 	}
 
-	private static void ember(Level level, BlockPos pos, Direction direction, double offset, double height) {
-		double horizontal = pos.getX() + 0.5 + direction.getStepX() * offset;
-		double depth = pos.getZ() + 0.5 + direction.getStepZ() * offset;
-		level.addParticle(ParticleTypes.SMOKE, horizontal, pos.getY() + height, depth, 0, 0.015, 0);
-		level.addParticle(ParticleTypes.SMALL_FLAME, horizontal, pos.getY() + height, depth, 0, 0, 0);
-	}
-
 	public static final class Display extends BlockEntity {
 		public Display(BlockPos pos, BlockState state) {
 			super(YearEchoBlockEntityTypes.FESTIVAL_FIXTURE.get(), pos, state);
@@ -95,7 +101,9 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 
 		public AABB bounds() {
 			var box = new AABB(getBlockPos());
-			if (!(getBlockState().getBlock() instanceof ClusterLantern cluster)) return box;
+			if (!(getBlockState().getBlock() instanceof ClusterLantern cluster)) {
+				return box;
+			}
 			int reach = cluster.size - 1;
 			return box.expandTowards(1, 0, 1).expandTowards(1 - reach, -reach, 1 - reach).inflate(0.35);
 		}
@@ -122,7 +130,9 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 
 		@Override
 		public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-			if (context.getClickedFace() != Direction.DOWN) return null;
+			if (context.getClickedFace() != Direction.DOWN) {
+				return null;
+			}
 			boolean powered = context.getLevel().hasNeighborSignal(context.getClickedPos());
 			BlockState state = defaultBlockState()
 					.setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite())
@@ -144,7 +154,9 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 
 		@Override
 		public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos changed, boolean moved) {
-			if (level.isClientSide()) return;
+			if (level.isClientSide()) {
+				return;
+			}
 			boolean powered = level.hasNeighborSignal(pos);
 			if (powered != state.getValue(POWERED)) {
 				level.setBlockAndUpdate(pos, state.setValue(POWERED, powered).setValue(LIT, powered));
@@ -220,7 +232,9 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 		@Override
 		public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
 			Direction face = context.getClickedFace();
-			if (face == Direction.DOWN) return null;
+			if (face == Direction.DOWN) {
+				return null;
+			}
 			return defaultBlockState().setValue(BlockStateProperties.FACING, face)
 					.setValue(LIT, IncenseItem.isLit(context.getItemInHand()));
 		}

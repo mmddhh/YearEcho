@@ -26,18 +26,23 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 		super(output, registries, blockTags, YearEcho.MOD_ID, existingFiles);
 	}
 
+	private static Item[] items(Block[] blocks) {
+		return Arrays.stream(blocks).map(Block::asItem).toArray(Item[]::new);
+	}
+
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
-		tag(YearEchoItemTags.CHARGEABLE_FIRECRACKERS).add(YearEchoItems.FIRECRACKER_NORMAL.get(), YearEchoItems.FIRECRACKER_MATCH.get());
+		tag(YearEchoItemTags.CHARGEABLE_FIRECRACKERS).add(YearEchoItems.FIRECRACKER_NORMAL.get(), YearEchoItems.FIRECRACKER_MATCH.get(),
+				YearEchoItems.FIRECRACKER_LARGE.get());
 		tag(YearEchoItemTags.THROWABLE_FIRECRACKERS).addTag(YearEchoItemTags.CHARGEABLE_FIRECRACKERS)
 				.add(YearEchoItems.FIRECRACKER_SNAP.get());
 		tag(YearEchoItemTags.PLACEABLE_FIRECRACKERS).addTag(YearEchoItemTags.CHARGEABLE_FIRECRACKERS)
-				.add(YearEchoItems.FIRECRACKER_LARGE.get(), YearEchoItems.FIRECRACKER_BIG_RED.get(), YearEchoItems.FIRECRACKER_TWO_STAGE.get(),
+				.add(YearEchoItems.BIG_RED_FIRECRACKER.get(), YearEchoItems.FIRECRACKER_TWO_STAGE.get(),
 						YearEchoItems.FIRECRACKER_CHAIN.get());
 		tag(YearEchoItemTags.FIRECRACKERS).addTag(YearEchoItemTags.PLACEABLE_FIRECRACKERS).addTag(YearEchoItemTags.THROWABLE_FIRECRACKERS);
 		tag(YearEchoItemTags.FIREWORK_TUBES).add(YearEchoItems.FIREWORK_TUBE_LONG.get(), YearEchoItems.FIREWORK_TUBE_NORMAL.get(), YearEchoItems.FIREWORK_TUBE_LARGE.get());
 		tag(YearEchoItemTags.FIREWORKS).addTag(YearEchoItemTags.FIRECRACKERS).addTag(YearEchoItemTags.FIREWORK_TUBES)
-				.add(Items.FIREWORK_ROCKET, YearEchoItems.FIREWORK_SPARKLER.get());
+				.add(Items.FIREWORK_ROCKET, YearEchoItems.FIREWORK_SPARKLER.get(), YearEchoItems.SKY_MONKEY.get());
 		tag(YearEchoItemTags.PYROTECHNICS).addTag(YearEchoItemTags.FIREWORKS);
 
 		tag(YearEchoItemTags.STICKY_TARGETS).add(YearEchoItems.FIRECRACKER_NORMAL.get());
@@ -52,9 +57,5 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 				.add(YearEchoItems.FU.get(), YearEchoItems.PAPER_CUT.get());
 		tag(YearEchoItemTags.IGNITERS).add(Items.TORCH, Items.SOUL_TORCH, Items.FIRE_CHARGE, YearEchoItems.LIGHTER.get())
 				.addTag(Tags.Items.TOOLS_IGNITER);
-	}
-
-	private static Item[] items(Block[] blocks) {
-		return Arrays.stream(blocks).map(Block::asItem).toArray(Item[]::new);
 	}
 }

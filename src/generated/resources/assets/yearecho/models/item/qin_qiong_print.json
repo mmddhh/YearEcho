@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/qin_qiong_print"
+    "layer0": "yearecho:item/decoration/qin_qiong_print"
   }
 }

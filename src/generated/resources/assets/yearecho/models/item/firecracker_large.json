@@ -1,15 +1,6 @@
 {
-  "base": {
-    "parent": "yearecho:festival/firecracker/large"
-  },
-  "gui_light": "front",
-  "loader": "neoforge:separate_transforms",
-  "perspectives": {
-    "gui": {
-      "parent": "yearecho:festival/gui/firecracker/large"
-    }
-  },
+  "parent": "minecraft:item/generated",
   "textures": {
-    "particle": "yearecho:item/firecracker/large"
+    "layer0": "yearecho:item/firecracker/large"
   }
 }

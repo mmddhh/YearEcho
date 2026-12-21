@@ -11,7 +11,9 @@ public final class BloomPattern {
 	private static final int[] FACE_HEIGHT = {1, 1, 3, 3, 1, 1, 0, 0, -3, -3, -2, -2};
 
 	public static int pointCount(Shot shot) {
-		if (!shot.usesVanillaBloom()) return shot.density();
+		if (!shot.usesVanillaBloom()) {
+			return shot.density();
+		}
 		return switch (shot.shape()) {
 			case SMALL_BALL -> 98;
 			case LARGE_BALL -> 386;
@@ -36,13 +38,16 @@ public final class BloomPattern {
 				ray = shell(index, pointCount(shot), radius).scale(radius * 0.25);
 			}
 			case STAR, CREEPER -> ray = outline(index, pointCount(shot), shot.shape() == Shape.STAR);
-			case BURST -> ray = new Vec3(noise(index * 3) * 0.55, 0.5 + noise(index * 3 + 1) * 0.5, noise(index * 3 + 2) * 0.55);
+			case BURST ->
+					ray = new Vec3(noise(index * 3) * 0.55, 0.5 + noise(index * 3 + 1) * 0.5, noise(index * 3 + 2) * 0.55);
 			case PEONY -> ray = sphere.scale(0.82 + 0.18 * Math.cos(index * 7.1));
 			case CHRYSANTHEMUM -> ray = sphere(index / 3, (shot.density() + 2) / 3).scale(1 - index % 3 * 0.09);
 			case WILLOW, GOLD_WILLOW, GLITTER_WILLOW, CROWN -> {
 				gravity = shot.shape() == Shape.CROWN ? 0.85 : 1.6;
 				ray = new Vec3(sphere.x, 0.3 + Math.abs(sphere.y) * 0.7, sphere.z);
-				if (shot.shape() == Shape.GOLD_WILLOW) ray = ray.scale(1.25);
+				if (shot.shape() == Shape.GOLD_WILLOW) {
+					ray = ray.scale(1.25);
+				}
 			}
 			case PALM -> {
 				double leaf = TAU * (index % 9) / 9;
@@ -68,7 +73,8 @@ public final class BloomPattern {
 				double bloom = Math.max(0, age - 0.45) * (shot.shape() == Shape.CRACKLE ? 0.35 : 0.8);
 				ray = sphere(index % clusters, clusters).scale(0.8).add(branch.scale(bloom));
 			}
-			case SATURN -> ray = index % 2 == 0 ? sphere.scale(0.55) : new Vec3(ring.x * 1.3, ring.x * 0.28 + ring.y * 0.25, ring.y);
+			case SATURN ->
+					ray = index % 2 == 0 ? sphere.scale(0.55) : new Vec3(ring.x * 1.3, ring.x * 0.28 + ring.y * 0.25, ring.y);
 			case HEART -> ray = new Vec3(Math.pow(Math.sin(angle), 3),
 					(13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)) / 16, 0);
 			case SMILE -> ray = index % 4 < 2 ? ring : index % 4 == 2 ? new Vec3((index % 8 < 4 ? -0.36 : 0.36), 0.3, 0)
@@ -80,7 +86,9 @@ public final class BloomPattern {
 			double travel = (1 - Math.pow(0.91, ticks)) / 0.09;
 			return ray.scale(travel * 0.5).add(0, -0.004 * (ticks - 0.91 * travel) / 0.09, 0);
 		}
-		if (shot.action() == FireworkProgram.Action.SPLIT) ray = ray.scale(0.55).add(cross(index).scale(0.62));
+		if (shot.action() == FireworkProgram.Action.SPLIT) {
+			ray = ray.scale(0.55).add(cross(index).scale(0.62));
+		}
 		if (shot.action() == FireworkProgram.Action.ECHO && index % 2 == 1) {
 			spread = Math.max(0, (age - 0.35) / 0.65);
 		}
@@ -89,7 +97,9 @@ public final class BloomPattern {
 
 	public static int color(Shot shot, int index, double age) {
 		int base = index % 2 == 0 ? shot.primary() : shot.secondary();
-		if (shot.shape() == Shape.GOLD_WILLOW || shot.shape() == Shape.CROWN) base = index % 2 == 0 ? FireworkProgram.GOLD : base;
+		if (shot.shape() == Shape.GOLD_WILLOW || shot.shape() == Shape.CROWN) {
+			base = index % 2 == 0 ? FireworkProgram.GOLD : base;
+		}
 		int end = shot.fade() < 0 ? base : shot.fade();
 		if (shot.shape() == Shape.COLOR_PEONY) {
 			base = shot.primary();
@@ -98,14 +108,16 @@ public final class BloomPattern {
 		double blend = Math.min(1.0, Math.max(0, (age - 0.35) / 0.5));
 		int color = 0;
 		for (int shift = 0; shift <= 16; shift += 8) {
-			color |= (int)(((base >> shift) & 255) * (1 - blend) + ((end >> shift) & 255) * blend) << shift;
+			color |= (int) (((base >> shift) & 255) * (1 - blend) + ((end >> shift) & 255) * blend) << shift;
 		}
 		return color;
 	}
 
 	public static boolean visible(Shot shot, int index, double age) {
-		if (shot.action() == FireworkProgram.Action.ECHO && index % 2 == 1 && age < 0.35) return false;
-		return !(shot.flicker() || shot.shape() == Shape.GLITTER_WILLOW) || age < 0.4 || (index + (int)(age * 24)) % 3 != 0;
+		if (shot.action() == FireworkProgram.Action.ECHO && index % 2 == 1 && age < 0.35) {
+			return false;
+		}
+		return !(shot.flicker() || shot.shape() == Shape.GLITTER_WILLOW) || age < 0.4 || (index + (int) (age * 24)) % 3 != 0;
 	}
 
 	private static Vec3 sphere(int index, int count) {
@@ -133,7 +145,7 @@ public final class BloomPattern {
 	private static Vec3 shell(int index, int count, int radius) {
 		int width = 2 * radius + 1;
 		int caps = 2 * width * width;
-		int cell = (int)((index + 0.5) * (24 * radius * radius + 2) / count);
+		int cell = (int) ((index + 0.5) * (24 * radius * radius + 2) / count);
 		int side = (cell & 1) == 0 ? radius : -radius;
 		int pair = cell / 2;
 		Vec3 point;
@@ -148,15 +160,19 @@ public final class BloomPattern {
 	}
 
 	private static Vec3 outline(int index, int count, boolean star) {
-		if (index == 0) return vertex(0, star);
+		if (index == 0) {
+			return vertex(0, star);
+		}
 		int planes = count < 48 ? 1 : 3;
 		int plane = (index - 1) % planes;
 		int segments = star ? 5 : FACE_WIDTH.length - 1;
 		int samples = (count - 2 - plane) / planes + 1;
 		double cursor = ((index - 1) / planes + 1.0) * 2 * segments / samples;
 		boolean mirrored = cursor > segments;
-		if (mirrored) cursor = 2 * segments - cursor;
-		int start = Math.min(segments - 1, (int)cursor);
+		if (mirrored) {
+			cursor = 2 * segments - cursor;
+		}
+		int start = Math.min(segments - 1, (int) cursor);
 		Vec3 point = vertex(start, star).lerp(vertex(start + 1, star), cursor - start);
 		double angle = (plane - planes / 2) * Math.PI * (star ? 0.34 : 0.034);
 		double horizontal = mirrored ? -point.x : point.x;
@@ -164,15 +180,21 @@ public final class BloomPattern {
 	}
 
 	private static Vec3 vertex(int index, boolean star) {
-		if (!star) return new Vec3(FACE_WIDTH[index] / 5.0, FACE_HEIGHT[index] / 5.0, 0);
+		if (!star) {
+			return new Vec3(FACE_WIDTH[index] / 5.0, FACE_HEIGHT[index] / 5.0, 0);
+		}
 		double angle = index * Math.PI / 5.0;
 		return new Vec3(Math.sin(angle), Math.cos(angle), 0).scale(index % 2 == 0 ? 1 : 0.40);
 	}
 
 	private static Vec3 glyph(long pattern, int index) {
-		if (pattern == 0) return Vec3.ZERO;
+		if (pattern == 0) {
+			return Vec3.ZERO;
+		}
 		int skip = index % Long.bitCount(pattern);
-		for (int bit = 0; bit < skip; bit++) pattern &= pattern - 1;
+		for (int bit = 0; bit < skip; bit++) {
+			pattern &= pattern - 1;
+		}
 		int cell = Long.numberOfTrailingZeros(pattern);
 		return new Vec3((cell % 8 - 3.5) / 3.5, (3.5 - cell / 8) / 3.5, 0);
 	}

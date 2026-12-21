@@ -30,11 +30,6 @@ public class LighterItem extends Item {
 		super(properties.durability(MAX_DURABILITY));
 	}
 
-	@Override
-	public @NotNull InteractionResult useOn(UseOnContext context) {
-		return igniteBlock(context);
-	}
-
 	public static InteractionResult igniteBlock(UseOnContext context) {
 		Player player = context.getPlayer();
 		Level level = context.getLevel();
@@ -53,9 +48,13 @@ public class LighterItem extends Item {
 			level.setBlock(clickedPos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
 			level.gameEvent(player, GameEvent.BLOCK_CHANGE, clickedPos);
 		} else {
-			if (!(stack.getItem() instanceof LighterItem)) return InteractionResult.PASS;
+			if (!(stack.getItem() instanceof LighterItem)) {
+				return InteractionResult.PASS;
+			}
 			BlockPos firePos = clickedPos.relative(context.getClickedFace());
-			if (!BaseFireBlock.canBePlacedAt(level, firePos, context.getHorizontalDirection())) return InteractionResult.FAIL;
+			if (!BaseFireBlock.canBePlacedAt(level, firePos, context.getHorizontalDirection())) {
+				return InteractionResult.FAIL;
+			}
 			level.playSound(player, firePos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
 					0.85F, level.getRandom().nextFloat() * 0.4F + 0.9F);
 			BlockState fireState = BaseFireBlock.getState(level, firePos);
@@ -65,7 +64,20 @@ public class LighterItem extends Item {
 				CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, firePos, stack);
 			}
 		}
-		if (player != null && !level.isClientSide()) FuseIgnitionUtil.consumeIgniter(player, context.getHand(), stack);
+		if (player != null && !level.isClientSide()) {
+			FuseIgnitionUtil.consumeIgniter(player, context.getHand(), stack);
+		}
 		return InteractionResult.sidedSuccess(level.isClientSide);
+	}
+
+	@Override
+	public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+		return (slotChanged || !oldStack.is(this) || !newStack.is(this))
+				&& super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
+	}
+
+	@Override
+	public @NotNull InteractionResult useOn(UseOnContext context) {
+		return igniteBlock(context);
 	}
 }

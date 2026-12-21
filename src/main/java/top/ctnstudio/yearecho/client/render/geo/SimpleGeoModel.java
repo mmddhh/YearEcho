@@ -7,7 +7,7 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class SimpleGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
-	public static final ResourceLocation EMPTY_ANIMATION = YearEcho.id("animations/empty.animation.json");
+	public static final ResourceLocation EMPTY_ANIMATION = YearEcho.id("animations/common/empty.animation.json");
 
 	private final ResourceLocation modelLocation;
 	private final ResourceLocation textureLocation;

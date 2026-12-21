@@ -16,14 +16,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-/** Identity and contents of a placed dustpan. */
+/**
+ * 放置在世界中的簸箕及其标识和内容物。
+ */
 public final class GrainCell extends BlockEntity {
-	private static final Map<Level,Set<BlockPos>> CLIENT_PANS = new WeakHashMap<>();
-
-	public static Set<BlockPos> pans(Level level) {
-		return CLIENT_PANS.getOrDefault(level, Set.of());
-	}
-
+	private static final Map<Level, Set<BlockPos>> CLIENT_PANS = new WeakHashMap<>();
 	private GrainSnapshot cargo = GrainSnapshot.EMPTY;
 	private boolean taken;
 	private int key;
@@ -33,58 +30,86 @@ public final class GrainCell extends BlockEntity {
 		key = (pos.hashCode() & 0x7fffff) + 1;
 	}
 
-	public GrainSnapshot cargo() { return cargo; }
+	public static Set<BlockPos> pans(Level level) {
+		return CLIENT_PANS.getOrDefault(level, Set.of());
+	}
+
+	public GrainSnapshot cargo() {
+		return cargo;
+	}
 
 	public void cargo(GrainSnapshot cargo) {
-		if (this.cargo.equals(cargo)) return;
+		if (this.cargo.equals(cargo)) {
+			return;
+		}
 		this.cargo = cargo;
 		identify(key);
 	}
 
-	public int key() { return key; }
+	public int key() {
+		return key;
+	}
 
-	boolean taken() { return taken; }
+	boolean taken() {
+		return taken;
+	}
 
 	boolean takePan(ServerLevel server) {
-		if (taken || isRemoved()) return false;
+		if (taken || isRemoved()) {
+			return false;
+		}
 		taken = true;
-		if (server.removeBlock(worldPosition, false)) return true;
+		if (server.removeBlock(worldPosition, false)) {
+			return true;
+		}
 		taken = false;
 		return false;
 	}
 
 	public void identify(int id) {
-		if (id > 0) key = id;
+		if (id > 0) {
+			key = id;
+		}
 		setChanged();
-		if (level instanceof ServerLevel server) server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		if (level instanceof ServerLevel server) {
+			server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
 	}
 
 	@Override
 	public void onLoad() {
 		super.onLoad();
-		if (level instanceof ServerLevel server) server.scheduleTick(worldPosition, getBlockState().getBlock(), 3);
-		else if (level != null && level.isClientSide) CLIENT_PANS.computeIfAbsent(level, ignored -> new HashSet<>()).add(worldPosition);
+		if (level instanceof ServerLevel server) {
+			server.scheduleTick(worldPosition, getBlockState().getBlock(), 3);
+		} else if (level != null && level.isClientSide) {
+			CLIENT_PANS.computeIfAbsent(level, ignored -> new HashSet<>()).add(worldPosition);
+		}
 	}
 
 	@Override
 	public void setRemoved() {
-		if (level != null && level.isClientSide && CLIENT_PANS.containsKey(level)) CLIENT_PANS.get(level).remove(worldPosition);
+		if (level != null && level.isClientSide && CLIENT_PANS.containsKey(level)) {
+			CLIENT_PANS.get(level).remove(worldPosition);
+		}
 		super.setRemoved();
 	}
 
 	@Override
 	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
-		if (!cargo.empty()) tag.put("PanLoad", cargo.save());
+		if (!cargo.empty()) {
+			tag.put("PanLoad", cargo.save());
+		}
 		tag.putInt("Key", key);
 	}
 
 	@Override
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
-		cargo = tag.contains("PanLoad") ? GrainSnapshot.load(tag.getCompound("PanLoad"), true)
-				: GrainSnapshot.legacyPan(tag.getCompound("Contents"));
-		if (tag.getInt("Key") > 0) key = tag.getInt("Key");
+		cargo = GrainSnapshot.load(tag.getCompound("PanLoad"), true);
+		if (tag.getInt("Key") > 0) {
+			key = tag.getInt("Key");
+		}
 	}
 
 	@Override
@@ -93,5 +118,7 @@ public final class GrainCell extends BlockEntity {
 	}
 
 	@Override
-	public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+	public ClientboundBlockEntityDataPacket getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
 }

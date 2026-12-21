@@ -58,7 +58,9 @@ public final class BlastField {
 	private Vec3 focus(AABB target, Vec3 base, double response) {
 		Vec3 offset = target.getCenter().subtract(origin);
 		double proximity = Math.max(0.0, 1.0 - offset.length() / CLOSE_RANGE);
-		if (proximity == 0.0) return base.scale(scale);
+		if (proximity == 0.0) {
+			return base.scale(scale);
+		}
 		double gapX = Math.max(0.0, Math.abs(offset.x) - target.getXsize() * 0.5);
 		double gapZ = Math.max(0.0, Math.abs(offset.z) - target.getZsize() * 0.5);
 		double height = Math.max(0.0, offset.y);
@@ -72,19 +74,25 @@ public final class BlastField {
 
 	public Vec3 spin(Vec3 velocity, float spinScale) {
 		double speed = velocity.horizontalDistance();
-		if (speed < 1.0E-6 || spinScale == 0) return Vec3.ZERO;
+		if (speed < 1.0E-6 || spinScale == 0) {
+			return Vec3.ZERO;
+		}
 		double rate = 18.0 * spin * spinScale / speed;
 		return new Vec3(velocity.z * rate, 0.0, -velocity.x * rate);
 	}
 
 	private int walls() {
-		if (walls >= 0) return walls;
+		if (walls >= 0) {
+			return walls;
+		}
 		walls = 0;
 		BlockPos center = BlockPos.containing(origin);
 		for (Direction side : Direction.Plane.HORIZONTAL) {
 			BlockPos neighbor = center.relative(side);
 			if (level.hasChunkAt(neighbor) && level.getBlockState(neighbor)
-					.isFaceSturdy(level, neighbor, side.getOpposite())) walls++;
+					.isFaceSturdy(level, neighbor, side.getOpposite())) {
+				walls++;
+			}
 		}
 		return walls;
 	}

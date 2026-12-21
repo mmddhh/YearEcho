@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
@@ -31,10 +30,9 @@ public abstract class EntityRenderDispatcherMixin {
 	private static void yearEcho$renderOrientedBox(
 			PoseStack poseStack, VertexConsumer buffer, Entity entity,
 			float partialTick, float red, float green, float blue, CallbackInfo ci) {
-		if (!(entity instanceof PhysicsPropEntity) && !(entity instanceof ThrownSnapCracker)) {
+		if (!(entity instanceof PhysicsPropEntity)) {
 			return;
 		}
-
 		double originX = Mth.lerp(partialTick, entity.xOld, entity.getX());
 		double originY = Mth.lerp(partialTick, entity.yOld, entity.getY());
 		double originZ = Mth.lerp(partialTick, entity.zOld, entity.getZ());

@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "yearecho:block/firework_workbench"
+      "model": "yearecho:block/firework/firework_workbench"
     }
   }
 }

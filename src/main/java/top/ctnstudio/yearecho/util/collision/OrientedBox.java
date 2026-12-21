@@ -179,7 +179,6 @@ public final class OrientedBox {
 				bestUpAxis = pushDir;
 			}
 		}
-
 		for (Vec3 axis : axes) {
 			for (Vec3 otherAxis : other.axes) {
 				Vec3 cross = axis.cross(otherAxis);
@@ -203,7 +202,6 @@ public final class OrientedBox {
 				}
 			}
 		}
-
 		if (bestAxis == null) {
 			return null;
 		}
@@ -292,8 +290,6 @@ public final class OrientedBox {
 		return sweepInterval(target, relativeDisplacement, new double[]{0.0, 1.0});
 	}
 
-	public record Impact(double time, Vec3 normal) {}
-
 	public @Nullable Impact firstImpact(OrientedBox target, Vec3 travel) {
 		Impact best = null;
 		double[] interval = new double[5];
@@ -302,7 +298,9 @@ public final class OrientedBox {
 				interval[0] = Double.NEGATIVE_INFINITY;
 				interval[1] = 1.0;
 				double time = part.sweepInterval(obstacle, travel, interval);
-				if (time < -1.0E-8 || time > 1.0 || interval[1] <= 0.0 || best != null && time >= best.time()) continue;
+				if (time < -1.0E-8 || time > 1.0 || interval[1] <= 0.0 || best != null && time >= best.time()) {
+					continue;
+				}
 				Vec3 normal = new Vec3(interval[2], interval[3], interval[4]);
 				best = new Impact(Math.max(0.0, time), normal);
 			}
@@ -347,7 +345,6 @@ public final class OrientedBox {
 		if (intersects(targetStart)) {
 			return 0.0;
 		}
-
 		Quaterniond startRotation = rotation();
 		Quaterniond endRotation = end.rotation();
 		Quaterniond targetStartRotation = targetStart.rotation();
@@ -437,5 +434,8 @@ public final class OrientedBox {
 			return new OrientedBox(partPosition, part.halfExtents, nextX, nextY, nextZ);
 		}).toList();
 		return new OrientedBox(position, halfExtents, nextX, nextY, nextZ, rotatedParts);
+	}
+
+	public record Impact(double time, Vec3 normal) {
 	}
 }

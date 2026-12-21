@@ -1,33 +1,33 @@
 {
   "variants": {
     "pane=false,facing=east": {
-      "model": "yearecho:block/festival/paper_cut",
+      "model": "yearecho:block/decoration/paper_cut",
       "y": 270
     },
     "pane=false,facing=north": {
-      "model": "yearecho:block/festival/paper_cut",
+      "model": "yearecho:block/decoration/paper_cut",
       "y": 180
     },
     "pane=false,facing=south": {
-      "model": "yearecho:block/festival/paper_cut"
+      "model": "yearecho:block/decoration/paper_cut"
     },
     "pane=false,facing=west": {
-      "model": "yearecho:block/festival/paper_cut",
+      "model": "yearecho:block/decoration/paper_cut",
       "y": 90
     },
     "pane=true,facing=east": {
-      "model": "yearecho:block/paper_cut_pane",
+      "model": "yearecho:block/decoration/paper_cut_pane",
       "y": 270
     },
     "pane=true,facing=north": {
-      "model": "yearecho:block/paper_cut_pane",
+      "model": "yearecho:block/decoration/paper_cut_pane",
       "y": 180
     },
     "pane=true,facing=south": {
-      "model": "yearecho:block/paper_cut_pane"
+      "model": "yearecho:block/decoration/paper_cut_pane"
     },
     "pane=true,facing=west": {
-      "model": "yearecho:block/paper_cut_pane",
+      "model": "yearecho:block/decoration/paper_cut_pane",
       "y": 90
     }
   }

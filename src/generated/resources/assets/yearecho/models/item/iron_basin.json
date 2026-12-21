@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/iron_basin"
+    "layer0": "yearecho:item/tool/iron_basin"
   }
 }

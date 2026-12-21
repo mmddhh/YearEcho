@@ -2,13 +2,12 @@ package top.ctnstudio.yearecho.util.firecracker;
 
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.neoforged.neoforge.common.ItemAbilities;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 
 public final class FirecrackerWaterproof {
-	public static final BooleanProperty COATED = BooleanProperty.create("honeycomb_waterproof");
+
 	public static final String COATED_TOOLTIP = "tooltip.yearecho.firecracker.honeycomb_waterproof";
 	public static final String COATING_HINT = "tooltip.yearecho.firecracker.coating_hint";
 

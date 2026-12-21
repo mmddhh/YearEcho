@@ -5,8 +5,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -20,13 +23,19 @@ import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
+import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
+import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
+import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.events.FirecrackerWorldEvents;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
 
 public final class FestivalInteractionChecks {
 	private static final InteractionHand MAIN = InteractionHand.MAIN_HAND;
@@ -45,6 +54,16 @@ public final class FestivalInteractionChecks {
 			level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 			level.removeBlock(pos.above(), false);
 			ItemStack incense = lightIncense(helper, player, pos);
+			for (Item item : List.<Item>of(YearEchoItems.FIRECRACKER_NORMAL.get(), YearEchoItems.FIRECRACKER_MATCH.get(),
+					YearEchoItems.FIRECRACKER_TWO_STAGE.get(), YearEchoItems.FIRECRACKER_CHAIN.get(),
+					YearEchoItems.FIREWORK_TUBE_NORMAL.get(), YearEchoItems.FIREWORK_TUBE_LARGE.get(),
+					YearEchoItems.BIG_RED_FIRECRACKER.get())) {
+				var id = BuiltInRegistries.ITEM.getKey(item);
+				helper.assertTrue(!(item instanceof BlockItem) && !BuiltInRegistries.BLOCK.containsKey(id), "Unexpected block for " + id);
+			}
+			for (Item item : List.of(YearEchoItems.FIRECRACKER_LARGE.get(), YearEchoItems.FIRECRACKER_CHAIN.get())) {
+				checkCrackerIgnition(helper, pos, item, incense.copy());
+			}
 			checkWallIncense(helper, player, pos, incense);
 			checkDoorPriority(helper, player, pos, incense);
 			checkIgniter(helper, player, pos, incense.copy());
@@ -62,6 +81,8 @@ public final class FestivalInteractionChecks {
 			for (boolean bow : List.of(false, true)) {
 				checkLaunch(helper, shooter, YearEchoItems.FIRECRACKER_NORMAL.get(), false, bow, unlitCount);
 				checkLaunch(helper, shooter, YearEchoItems.FIRECRACKER_NORMAL.get(), true, bow, 1);
+				checkLaunch(helper, shooter, YearEchoItems.FIRECRACKER_LARGE.get(), false, bow, unlitCount);
+				checkLaunch(helper, shooter, YearEchoItems.FIRECRACKER_LARGE.get(), true, bow, 1);
 				checkLaunch(helper, shooter, YearEchoItems.FIRECRACKER_SNAP.get(), false, bow, unlitCount);
 			}
 			checkLaunch(helper, shooter, YearEchoItems.FIRECRACKER_MATCH.get(), false, true, unlitCount);
@@ -172,12 +193,94 @@ public final class FestivalInteractionChecks {
 				: IncenseItem.isLit(stack) && stack.getDamageValue() == 0), "Wrong igniter cost: " + stack);
 	}
 
+	private static void checkCrackerIgnition(GameTestHelper helper, BlockPos pos, Item item, ItemStack incense) {
+		var level = helper.getLevel();
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setPos(pos.south(2).getCenter());
+		var inventory = player.getInventory();
+		player.setItemInHand(MAIN, new ItemStack(item, 3));
+		if (item == YearEchoItems.FIRECRACKER_CHAIN.get()) {
+			helper.assertTrue(item.use(level, player, MAIN).getResult() == InteractionResult.PASS && !player.isUsingItem(),
+					"Unlit chain started charging without an igniter");
+		}
+		var lighter = new ItemStack(YearEchoItems.LIGHTER.get());
+		player.setItemInHand(OFF, lighter);
+		helper.assertTrue(PropPlacement.place(player, MAIN, hit(pos, Direction.UP)) == InteractionResult.PASS,
+				"Placement intercepted ignition of " + item);
+		item.use(level, player, MAIN);
+		var held = player.getMainHandItem();
+		var fuse = FuseStackUtil.explosiveFuse(held);
+		boolean hasRemainder = inventory.items.stream().anyMatch(stack -> stack.is(item)
+				&& stack.getCount() == 2 && FuseStackUtil.fuse(stack) == null);
+		helper.assertTrue(held.getCount() == 1 && fuse != null && fuse.remaining(FuseState.now(level)) == (item == YearEchoItems.FIRECRACKER_CHAIN.get() ? 46 : FuseState.STANDARD_DURATION)
+						&& inventory.countItem(item) == 3 && hasRemainder && lighter.getDamageValue() == 1 && !player.isUsingItem(),
+				"Lighter did not split exactly one " + item);
+		if (item == YearEchoItems.FIRECRACKER_CHAIN.get()) {
+			helper.assertTrue(FirecrackerChainEntity.popped(held) == 1, "First hand pop was delayed");
+			var repeated = item.use(level, player, MAIN).getResult();
+			helper.assertTrue(repeated.consumesAction() && !player.isUsingItem() && !FirecrackerItem.isThrowable(held)
+							&& fuse.equals(FuseStackUtil.explosiveFuse(held)) && lighter.getDamageValue() == 1,
+					"Burning chain was charged or relit");
+		}
+		var menu = player.inventoryMenu;
+		var slot = menu.getSlot(InventoryMenu.INV_SLOT_START);
+		menu.clicked(InventoryMenu.USE_ROW_SLOT_START + inventory.selected, 0, ClickType.PICKUP, player);
+		menu.clicked(slot.index, 0, ClickType.PICKUP, player);
+		helper.assertTrue(player.getMainHandItem().isEmpty() && fuse.equals(FuseStackUtil.explosiveFuse(slot.getItem())),
+				"Inventory transfer changed the active fuse of " + item);
+
+		player.setItemInHand(MAIN, incense);
+		player.setItemInHand(OFF, new ItemStack(item, 3));
+		item.use(level, player, OFF);
+		helper.assertTrue(IncenseItem.isLit(incense) && player.getOffhandItem().getCount() == 3
+				&& FuseStackUtil.explosiveFuse(player.getOffhandItem()) != null, "Incense missed offhand stack " + item);
+
+		slot.set(new ItemStack(item, 3));
+		menu.setCarried(new ItemStack(Items.FIRE_CHARGE, 2));
+		menu.clicked(slot.index, 1, ClickType.PICKUP, player);
+		helper.assertTrue(slot.getItem().getCount() == 3 && FuseStackUtil.explosiveFuse(slot.getItem()) != null
+				&& menu.getCarried().getCount() == 1, "GUI did not ignite inventory stack " + item);
+		slot.set(lighter);
+		menu.setCarried(new ItemStack(item, 2));
+		menu.clicked(slot.index, 1, ClickType.PICKUP, player);
+		helper.assertTrue(menu.getCarried().getCount() == 2 && FuseStackUtil.explosiveFuse(menu.getCarried()) != null
+				&& lighter.getDamageValue() == 2, "GUI did not ignite cursor stack " + item);
+		menu.setCarried(ItemStack.EMPTY);
+		checkFullInventoryDrop(helper, player, item);
+	}
+
+	private static void checkFullInventoryDrop(GameTestHelper helper, Player player, Item item) {
+		var level = helper.getLevel();
+		var inventory = player.getInventory();
+		for (int index = 0; index < inventory.items.size(); index++) {
+			inventory.setItem(index, new ItemStack(Items.STONE, 64));
+		}
+		player.setItemInHand(MAIN, new ItemStack(item, 3));
+		player.setItemInHand(OFF, new ItemStack(Items.FIRE_CHARGE, 2));
+		item.use(level, player, MAIN);
+		var drops = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(1), drop -> {
+			var droppedFuse = FuseStackUtil.explosiveFuse(drop.getItem());
+			return drop.getItem().is(item) && droppedFuse != null && player.getUUID().equals(droppedFuse.owner());
+		});
+		try {
+			boolean expectedDrop = item == YearEchoItems.FIRECRACKER_CHAIN.get() ? drops.isEmpty()
+					: drops.size() == 1 && drops.getFirst().getItem().getCount() == 1;
+			helper.assertTrue(expectedDrop && player.getMainHandItem().getCount() == 2 && FuseStackUtil.fuse(player.getMainHandItem()) == null
+					&& player.getOffhandItem().getCount() == 1, "Full inventory lost or duplicated " + item);
+		} finally {
+			drops.forEach(ItemEntity::discard);
+		}
+	}
+
 	private static void checkLaunch(GameTestHelper helper, Player player, Item item, boolean lit, boolean bow, int expectedCount) {
 		var level = helper.getLevel();
 		var ammo = new ItemStack(item, 2);
 		player.setItemInHand(MAIN, bow ? new ItemStack(Items.BOW) : ammo);
 		player.setItemInHand(OFF, bow ? ammo : ItemStack.EMPTY);
-		if (lit) helper.assertTrue(FirecrackerItem.igniteStack(ammo, player), "Could not prepare lit ammo");
+		if (lit) {
+			helper.assertTrue(FirecrackerItem.igniteStack(ammo, player), "Could not prepare lit ammo");
+		}
+		var fuse = FuseStackUtil.explosiveFuse(ammo);
 		var eye = player.getEyePosition();
 		var area = new AABB(eye, eye).inflate(0.5);
 		var existing = level.getEntities(player, area);
@@ -188,9 +291,9 @@ public final class FestivalInteractionChecks {
 			helper.assertTrue(event.isCanceled(), "Bow did not intercept " + item);
 		} else {
 			item.use(level, player, MAIN);
-			if (item instanceof FirecrackerItem cracker) {
+			if (FirecrackerItem.isThrowable(ammo)) {
 				helper.assertTrue(player.isUsingItem(), "Throw did not start charging: " + label);
-				cracker.releaseUsing(ammo, level, player, cracker.getUseDuration(ammo, player) - FirecrackerItem.FULL_CHARGE_TICKS);
+				ammo.releaseUsing(level, player, ammo.getUseDuration(player) - FirecrackerItem.FULL_CHARGE_TICKS);
 				player.stopUsingItem();
 			}
 		}
@@ -200,6 +303,8 @@ public final class FestivalInteractionChecks {
 			helper.assertTrue(shots.size() == 1, "Expected one projectile: " + label);
 			if (shots.get(0) instanceof ThrownFirecracker shot) {
 				helper.assertTrue(shot.getItem().is(item) && shot.getItem().getCount() == 1
+						&& shot.isLarge() == (item == YearEchoItems.FIRECRACKER_LARGE.get())
+						&& (!lit || fuse != null && fuse.equals(FuseStackUtil.explosiveFuse(shot.getItem())))
 						&& shot.isLit() == (lit || item == YearEchoItems.FIRECRACKER_MATCH.get()), "Wrong projectile: " + label);
 			} else {
 				helper.assertTrue(item == YearEchoItems.FIRECRACKER_SNAP.get(), "Unexpected snap cracker: " + label);

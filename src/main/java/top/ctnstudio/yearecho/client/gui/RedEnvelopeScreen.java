@@ -30,7 +30,7 @@ public final class RedEnvelopeScreen extends AbstractContainerScreen<RedEnvelope
 		wish.setHint(hint);
 		wish.setValue(previous);
 		seal = addRenderableWidget(Button.builder(Component.translatable("screen.yearecho.envelope.seal"),
-				button -> PacketDistributor.sendToServer(new SealEnvelopePayload(menu.containerId, wish.getValue())))
+						button -> PacketDistributor.sendToServer(new SealEnvelopePayload(menu.containerId, wish.getValue())))
 				.bounds(leftPos + 99, topPos + 47, 68, 20).build());
 		seal.active = menu.getSlot(0).hasItem();
 	}

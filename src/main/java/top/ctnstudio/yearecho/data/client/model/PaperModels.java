@@ -18,10 +18,44 @@ import java.util.concurrent.CompletableFuture;
 
 public final class PaperModels implements DataProvider {
 	private static final String BLOCK = YearEcho.MOD_ID + ":block/";
+	private static final String DECORATION = BLOCK + "decoration/";
 	private final Path assets;
 
 	public PaperModels(PackOutput output) {
 		assets = output.getOutputFolder(PackOutput.Target.RESOURCE_PACK).resolve(YearEcho.MOD_ID);
+	}
+
+	private static JsonObject variant(String model, Direction face) {
+		JsonObject variant = new JsonObject();
+		variant.addProperty("model", BLOCK + model);
+		switch (face) {
+			case NORTH -> variant.addProperty("y", 180);
+			case EAST -> variant.addProperty("y", 270);
+			case WEST -> variant.addProperty("y", 90);
+			case UP -> variant.addProperty("x", 90);
+			case DOWN -> variant.addProperty("x", 270);
+			case SOUTH -> {
+			}
+		}
+		return variant;
+	}
+
+	private static JsonObject faceModel(String texture, int turn, boolean flipped) {
+		JsonObject model = JsonParser.parseString("""
+				{"render_type":"minecraft:cutout", "ambientocclusion":false,
+				 "elements":[{"from":[0,0,0],"to":[16,16,0.05],"faces":{
+				 "south":{"uv":[0,0,16,16],"texture":"#particle"}}}]}
+				""").getAsJsonObject();
+		JsonObject textures = new JsonObject();
+		textures.addProperty("particle", texture);
+		model.add("textures", textures);
+		JsonArray elements = model.getAsJsonArray("elements");
+		JsonObject face = elements.get(0).getAsJsonObject().getAsJsonObject("faces").getAsJsonObject("south");
+		face.addProperty("rotation", turn);
+		if (flipped) {
+			face.add("uv", JsonParser.parseString("[16,0,0,16]"));
+		}
+		return model;
 	}
 
 	@Override
@@ -38,11 +72,13 @@ public final class PaperModels implements DataProvider {
 			tasks.add(special(cache, variants, "special=true", name, name + (strip ? "_1" : "")));
 			for (int index = 0; index < (strip ? 3 : 4); index++) {
 				String model = name + "_" + index;
-				JsonObject paper = faceModel(BLOCK + (strip ? model : name), strip ? 0 : index * 90, false);
-				tasks.add(DataProvider.saveStable(cache, paper, assets.resolve("models/block/" + model + ".json")));
+				JsonObject paper = faceModel(DECORATION + (strip ? model : name), strip ? 0 : index * 90, false);
+				tasks.add(DataProvider.saveStable(cache, paper, assets.resolve("models/block/decoration/" + model + ".json")));
 				for (Direction face : Direction.values()) {
-					if (strip && face.getAxis().isVertical()) continue;
-					variants.add("special=false,facing=" + face.getSerializedName() + (strip ? ",part=" : ",turn=") + index, variant(model, face));
+					if (strip && face.getAxis().isVertical()) {
+						continue;
+					}
+				variants.add("special=false,facing=" + face.getSerializedName() + (strip ? ",part=" : ",turn=") + index, variant("decoration/" + model, face));
 				}
 			}
 			JsonObject states = new JsonObject();
@@ -60,9 +96,9 @@ public final class PaperModels implements DataProvider {
 				tasks.add(special(cache, variants, key + ",special=true", texture, texture));
 				for (boolean flipped : List.of(false, true)) {
 					String model = texture + (flipped ? "_flipped" : "");
-					tasks.add(DataProvider.saveStable(cache, faceModel(BLOCK + texture, 0, flipped), assets.resolve("models/block/" + model + ".json")));
+					tasks.add(DataProvider.saveStable(cache, faceModel(DECORATION + texture, 0, flipped), assets.resolve("models/block/decoration/" + model + ".json")));
 					for (Direction face : Direction.Plane.HORIZONTAL) {
-						variants.add(key + ",special=false,flipped=" + flipped + ",facing=" + face.getSerializedName(), variant(model, face));
+						variants.add(key + ",special=false,flipped=" + flipped + ",facing=" + face.getSerializedName(), variant("decoration/" + model, face));
 					}
 				}
 			}
@@ -77,16 +113,16 @@ public final class PaperModels implements DataProvider {
 		String name = YearEchoBlocks.PAPER_CUT.getId().getPath();
 		JsonObject variants = new JsonObject();
 		String pane = name + "_pane";
-		JsonObject paper = faceModel(BLOCK + name + "_panel", 0, false);
+		JsonObject paper = faceModel(DECORATION + name + "_panel", 0, false);
 		JsonObject element = paper.getAsJsonArray("elements").get(0).getAsJsonObject();
-		// A pane ends seven pixels behind the shared block boundary.
+		// 玻璃板表面距相邻方块的公共边界向内 7 像素。
 		element.add("from", JsonParser.parseString("[0,0,-7]"));
 		element.add("to", JsonParser.parseString("[16,16,-6.95]"));
 		element.getAsJsonObject("faces").add("north", JsonParser.parseString("{\"uv\":[16,0,0,16],\"texture\":\"#particle\"}"));
-		tasks.add(DataProvider.saveStable(cache, paper, assets.resolve("models/block/" + pane + ".json")));
+		tasks.add(DataProvider.saveStable(cache, paper, assets.resolve("models/block/decoration/" + pane + ".json")));
 		for (Direction face : Direction.Plane.HORIZONTAL) {
-			variants.add("pane=false,facing=" + face.getSerializedName(), variant("festival/" + name, face));
-			variants.add("pane=true,facing=" + face.getSerializedName(), variant(pane, face));
+			variants.add("pane=false,facing=" + face.getSerializedName(), variant("decoration/" + name, face));
+			variants.add("pane=true,facing=" + face.getSerializedName(), variant("decoration/" + pane, face));
 		}
 		JsonObject states = new JsonObject();
 		states.add("variants", variants);
@@ -94,41 +130,11 @@ public final class PaperModels implements DataProvider {
 	}
 
 	private CompletableFuture<?> special(CachedOutput cache, JsonObject variants, String key, String name, String texture) {
-		variants.add(key, variant(name + "_special", Direction.SOUTH));
+		variants.add(key, variant("decoration/" + name + "_special", Direction.SOUTH));
 		JsonObject invisible = new JsonObject();
 		JsonObject particles = new JsonObject();
-		particles.addProperty("particle", BLOCK + texture);
+		particles.addProperty("particle", DECORATION + texture);
 		invisible.add("textures", particles);
-		return DataProvider.saveStable(cache, invisible, assets.resolve("models/block/" + name + "_special.json"));
-	}
-
-	private static JsonObject variant(String model, Direction face) {
-		JsonObject variant = new JsonObject();
-		variant.addProperty("model", BLOCK + model);
-		switch (face) {
-			case NORTH -> variant.addProperty("y", 180);
-			case EAST -> variant.addProperty("y", 270);
-			case WEST -> variant.addProperty("y", 90);
-			case UP -> variant.addProperty("x", 90);
-			case DOWN -> variant.addProperty("x", 270);
-			case SOUTH -> {}
-		}
-		return variant;
-	}
-
-	private static JsonObject faceModel(String texture, int turn, boolean flipped) {
-		JsonObject model = JsonParser.parseString("""
-				{"render_type":"minecraft:cutout", "ambientocclusion":false,
-				 "elements":[{"from":[0,0,0],"to":[16,16,0.05],"faces":{
-				 "south":{"uv":[0,0,16,16],"texture":"#particle"}}}]}
-				""").getAsJsonObject();
-		JsonObject textures = new JsonObject();
-		textures.addProperty("particle", texture);
-		model.add("textures", textures);
-		JsonArray elements = model.getAsJsonArray("elements");
-		JsonObject face = elements.get(0).getAsJsonObject().getAsJsonObject("faces").getAsJsonObject("south");
-		face.addProperty("rotation", turn);
-		if (flipped) face.add("uv", JsonParser.parseString("[16,0,0,16]"));
-		return model;
+		return DataProvider.saveStable(cache, invisible, assets.resolve("models/block/decoration/" + name + "_special.json"));
 	}
 }

@@ -21,18 +21,18 @@ public final class FestivalOfferingEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void offerKitchenGodCandy(PlayerInteractEvent.RightClickBlock event) {
-		if (event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.KITCHEN_GOD_CANDY.get())) return;
+		if (event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.KITCHEN_GOD_CANDY.get())) {
+			return;
+		}
 		var target = event.getLevel().getBlockState(event.getPos());
 		if (!target.is(Blocks.SMOKER) && !target.is(YearEchoBlocks.KITCHEN_GOD_ALTAR.get())) {
 			return;
 		}
-
 		event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide()));
 		event.setCanceled(true);
 		if (!(event.getEntity() instanceof ServerPlayer player)) {
 			return;
 		}
-
 		if (FestivalProgress.hasCompleted(player, FestivalProgress.KITCHEN_GOD_BLESSING)) {
 			player.displayClientMessage(Component.translatable("message.yearecho.offering.already_blessed"), true);
 			return;
@@ -41,7 +41,6 @@ public final class FestivalOfferingEvents {
 			player.displayClientMessage(Component.translatable("message.yearecho.offering.prepare_first"), true);
 			return;
 		}
-
 		FestivalProgress.trigger(player, "kitchen_god_blessing");
 		if (FestivalProgress.hasCompleted(player, FestivalProgress.KITCHEN_GOD_BLESSING)) {
 			if (!player.getAbilities().instabuild) {

@@ -1,13 +1,5 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
-import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import net.minecraft.world.level.gameevent.GameEvent;
-import top.ctnstudio.yearecho.client.firework.BloomEffects;
-import top.ctnstudio.yearecho.api.firework.FireworkProgram;
-import top.ctnstudio.yearecho.registry.YearEchoSounds;
-import top.ctnstudio.yearecho.mixin.entity.FireworkRocketInvoker;
-import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -22,8 +14,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -32,7 +26,12 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
-import top.ctnstudio.yearecho.registry.YearEchoBlocks;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram;
+import top.ctnstudio.yearecho.client.firework.BloomEffects;
+import top.ctnstudio.yearecho.mixin.entity.FireworkRocketInvoker;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.entity.PropInteractionUtil;
 import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
@@ -88,15 +87,19 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 	}
 
 	public void ignite(@Nullable UUID owner) {
-		if (isSpentTube()) return;
+		if (isSpentTube()) {
+			return;
+		}
 		freezePhysicsRotation();
 		this.ownerUuid = owner;
 		setIgnited(true);
 		resetFuseExposure();
 		PyroProgress.entityLit(this, owner);
-		setFuseTicks(delay(DEFAULT_FUSE_TICKS));
+		setFuseTicks(startFuse(DEFAULT_FUSE_TICKS));
 		setFlightTicks(0);
-		if (!isSalvo()) claimBasin();
+		if (!isSalvo()) {
+			claimBasin();
+		}
 	}
 
 	@Override
@@ -169,7 +172,9 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 
 	@Override
 	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
-		if (mounted() && player.getItemInHand(hand).isEmpty() && adjustRack(player, hand, recoveryStack())) return InteractionResult.SUCCESS;
+		if (mounted() && player.getItemInHand(hand).isEmpty() && adjustRack(player, hand, recoveryStack())) {
+			return InteractionResult.SUCCESS;
+		}
 		if (isIgnited()) {
 			return InteractionResult.PASS;
 		}
@@ -179,7 +184,9 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		}
 		ItemStack stack = player.getItemInHand(hand);
 		if (FuseIgnitionUtil.isIgniter(stack)) {
-			if (isSpentTube()) return InteractionResult.PASS;
+			if (isSpentTube()) {
+				return InteractionResult.PASS;
+			}
 			if (level() instanceof ServerLevel server) {
 				ignite(player.getUUID());
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
@@ -206,7 +213,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		}
 		if (!isIgnited() && !isAirborne()) {
 			PropInteractionUtil.breakByPlayer(this, player, recoveryStack(),
-					YearEchoBlocks.FIREWORK_TUBE_NORMAL.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
+					SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 		}
 		return true;
 	}
@@ -215,19 +222,27 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 	protected void afterPhysicsTick() {
 		super.afterPhysicsTick();
 		if (isSalvo()) {
-			if (isRemoved() || isSpentTube()) return;
+			if (isRemoved() || isSpentTube()) {
+				return;
+			}
 			if (level() instanceof ServerLevel server) {
 				if (isChainDetonationDue(server) || FuseIgnitionUtil.isInLavaHazard(server, this)) {
 					clearChainDetonation();
-					if (!isIgnited()) ignite(ownerUuid);
+					if (!isIgnited()) {
+						ignite(ownerUuid);
+					}
 					setFuseTicks(0);
 				} else if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
 					ignite(ownerUuid);
 					YearEchoSounds.ignite(server, this);
 				}
 				if (isIgnited() && !isChainDetonationScheduled()) {
-					if (getFuseTicks() > 0) setFuseTicks(getFuseTicks() - 1);
-					if (getFuseTicks() == 0) advanceSalvo(server, ownerUuid);
+					if (getFuseTicks() > 0) {
+						setFuseTicks(getFuseTicks() - 1);
+					}
+					if (getFuseTicks() == 0) {
+						advanceSalvo(server, ownerUuid);
+					}
 				}
 			}
 			return;
@@ -256,7 +271,6 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		if (!isIgnited()) {
 			return;
 		}
-
 		int fuse = getFuseTicks();
 		if (fuse > 0) {
 			if (level() instanceof ServerLevel server) {
@@ -268,12 +282,10 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 			}
 			return;
 		}
-
 		if (level().isClientSide) {
 			spawnFlightTrail();
 			return;
 		}
-
 		if (level() instanceof ServerLevel server) {
 			var shot = rocketShot();
 			Vec3 movement = getDeltaMovement();
@@ -319,14 +331,18 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 			this.ownerUuid = owner;
 		}
 		if (isSalvo()) {
-			if (!isIgnited()) ignite(owner);
+			if (!isIgnited()) {
+				ignite(owner);
+			}
 			setFuseTicks(0);
-		} else explode(server);
+		} else {
+			explode(server);
+		}
 	}
 
 	private void explode(ServerLevel server) {
 		var owner = ownerUuid == null ? null : server.getEntity(ownerUuid);
-		server.broadcastEntityEvent(this, (byte)17);
+		server.broadcastEntityEvent(this, (byte) 17);
 		gameEvent(GameEvent.EXPLODE, owner);
 		if (!inheritedExplosions().isEmpty()) {
 			var damageSource = new FireworkRocketEntity(server, owner, getX(), getY(), getZ(), recoveryStack());
@@ -357,7 +373,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
-		setIgnited(!tag.contains(IGNITED_TAG) || tag.getBoolean(IGNITED_TAG));
+		setIgnited(tag.getBoolean(IGNITED_TAG));
 		setFuseTicks(tag.getInt(FUSE_TICKS_TAG));
 		setFlightTicks(tag.getInt(FLIGHT_TICKS_TAG));
 		ownerUuid = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;

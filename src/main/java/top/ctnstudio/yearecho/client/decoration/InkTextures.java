@@ -18,19 +18,8 @@ final class InkTextures {
 	private static final Map<String, Slot> CACHE = new LinkedHashMap<>(CAPACITY, 0.75F, true);
 	private static long frame;
 
-	private static final class Slot {
-		private final ResourceLocation id;
-		private final DynamicTexture texture = new DynamicTexture(SIZE, SIZE, true);
-		private long lastUsed;
-
-		Slot(int index) {
-			id = YearEcho.id("ink/" + index);
-			Minecraft.getInstance().getTextureManager().register(id, texture);
-		}
-	}
-
 	static ResourceLocation paper(String name) {
-		return PAPER.computeIfAbsent(name, key -> YearEcho.id("textures/block/" + key + ".png"));
+		return PAPER.computeIfAbsent(name, key -> YearEcho.id("textures/block/decoration/" + key + ".png"));
 	}
 
 	static void nextFrame() {
@@ -42,10 +31,15 @@ final class InkTextures {
 		if (slot == null) {
 			if (CACHE.size() >= CAPACITY) {
 				var oldest = CACHE.entrySet().iterator().next();
-				if (frame - oldest.getValue().lastUsed > 1) slot = CACHE.remove(oldest.getKey());
-				else if (CACHE.size() >= MAX_VISIBLE) return null;
+				if (frame - oldest.getValue().lastUsed > 1) {
+					slot = CACHE.remove(oldest.getKey());
+				} else if (CACHE.size() >= MAX_VISIBLE) {
+					return null;
+				}
 			}
-			if (slot == null) slot = new Slot(CACHE.size());
+			if (slot == null) {
+				slot = new Slot(CACHE.size());
+			}
 			upload(slot.texture, Ink.decode(tile));
 			CACHE.put(tile, slot);
 		}
@@ -61,6 +55,17 @@ final class InkTextures {
 			}
 		}
 		texture.upload();
+	}
+
+	private static final class Slot {
+		private final ResourceLocation id;
+		private final DynamicTexture texture = new DynamicTexture(SIZE, SIZE, true);
+		private long lastUsed;
+
+		Slot(int index) {
+			id = YearEcho.id("ink/" + index);
+			Minecraft.getInstance().getTextureManager().register(id, texture);
+		}
 	}
 
 	static final class Preview {
@@ -85,7 +90,9 @@ final class InkTextures {
 		}
 
 		void release() {
-			if (texture != null) Minecraft.getInstance().getTextureManager().release(id);
+			if (texture != null) {
+				Minecraft.getInstance().getTextureManager().release(id);
+			}
 			texture = null;
 			previous = null;
 		}

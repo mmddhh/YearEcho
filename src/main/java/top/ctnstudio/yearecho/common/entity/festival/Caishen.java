@@ -36,8 +36,8 @@ public final class Caishen extends PathfinderMob implements GeoEntity {
 	private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
 	private static final RawAnimation DEFEAT = RawAnimation.begin().thenPlayAndHold("defeat");
 	private static final RawAnimation[] CASTS = {
-		RawAnimation.begin().thenPlayAndHold("coin"), RawAnimation.begin().thenPlayAndHold("ingot"),
-		RawAnimation.begin().thenPlayAndHold("envelope")
+			RawAnimation.begin().thenPlayAndHold("coin"), RawAnimation.begin().thenPlayAndHold("ingot"),
+			RawAnimation.begin().thenPlayAndHold("envelope")
 	};
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	private final ServerBossEvent bar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
@@ -57,11 +57,17 @@ public final class Caishen extends PathfinderMob implements GeoEntity {
 
 	public static boolean summon(ServerLevel level, BlockPos pos, ServerPlayer player) {
 		if (level.getDifficulty() == Difficulty.PEACEFUL
-				|| !level.getEntitiesOfClass(Caishen.class, new AABB(pos).inflate(32)).isEmpty()) return false;
+				|| !level.getEntitiesOfClass(Caishen.class, new AABB(pos).inflate(32)).isEmpty()) {
+			return false;
+		}
 		Caishen boss = new Caishen(YearEchoEntityTypes.CAISHEN.get(), level);
 		boss.setPos(Vec3.atBottomCenterOf(pos.above()));
-		if (!level.noCollision(boss) || !level.getWorldBorder().isWithinBounds(boss.getBoundingBox())) return false;
-		if (!player.isCreative()) boss.setTarget(player);
+		if (!level.noCollision(boss) || !level.getWorldBorder().isWithinBounds(boss.getBoundingBox())) {
+			return false;
+		}
+		if (!player.isCreative()) {
+			boss.setTarget(player);
+		}
 		return level.addFreshEntity(boss);
 	}
 
@@ -101,7 +107,9 @@ public final class Caishen extends PathfinderMob implements GeoEntity {
 		}
 		getLookControl().setLookAt(target, 30, 30);
 		if (distanceToSqr(target) > 18 * 18 || !hasLineOfSight(target)) {
-			if (tickCount % 10 == 0) getNavigation().moveTo(target, 1);
+			if (tickCount % 10 == 0) {
+				getNavigation().moveTo(target, 1);
+			}
 			entityData.set(CAST, (byte) 0);
 			cooldown = Math.max(cooldown, 30);
 			return;
@@ -136,12 +144,16 @@ public final class Caishen extends PathfinderMob implements GeoEntity {
 			}
 			case 1 -> {
 				int height = 2;
-				while (height < 7 && level().isEmptyBlock(BlockPos.containing(mark.add(0, height, 0)))) height++;
+				while (height < 7 && level().isEmptyBlock(BlockPos.containing(mark.add(0, height, 0)))) {
+					height++;
+				}
 				CaishenProjectile.launch(this, YearEchoItems.GOLD_INGOT_SYCEE.get(), mark.add(0, height - .45, 0), new Vec3(0, -.8, 0));
 			}
 			case 2 -> {
 				Vec3 side = new Vec3(-aim.z, 0, aim.x).normalize();
-				if (side.lengthSqr() < .01) side = new Vec3(1, 0, 0);
+				if (side.lengthSqr() < .01) {
+					side = new Vec3(1, 0, 0);
+				}
 				for (int sign : new int[]{-1, 1}) {
 					Vec3 offset = side.scale(sign);
 					CaishenProjectile.launch(this, YearEchoItems.RED_ENVELOPE.get(), center.add(offset.scale(4)), offset.scale(-.45));
@@ -153,9 +165,13 @@ public final class Caishen extends PathfinderMob implements GeoEntity {
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
 		controllers.add(new AnimationController<Caishen>(this, "festival", 2, state -> {
-			if (isDeadOrDying()) return state.setAndContinue(DEFEAT);
+			if (isDeadOrDying()) {
+				return state.setAndContinue(DEFEAT);
+			}
 			int cast = entityData.get(CAST);
-			if (cast > 0) return state.setAndContinue(CASTS[cast - 1]);
+			if (cast > 0) {
+				return state.setAndContinue(CASTS[cast - 1]);
+			}
 			return state.setAndContinue(state.isMoving() ? WALK : IDLE);
 		}));
 	}

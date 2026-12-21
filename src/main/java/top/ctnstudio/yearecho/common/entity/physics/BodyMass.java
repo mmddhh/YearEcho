@@ -4,8 +4,10 @@ import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.api.physics.PhysicsMaterial;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
-/** Mass properties of the aligned, non-overlapping parts used by the prop models. */
-public final class BodyMass {
+/**
+ * 按道具模型中轴向对齐、互不重叠的部件计算质量属性。
+ */
+public class BodyMass {
 	public final Vec3 center;
 	public final double inverseMass;
 	public final Vec3 inverseInertia;
@@ -22,10 +24,12 @@ public final class BodyMass {
 			offset = offset.add(part.center().subtract(shape.center()).scale(weight));
 			volume += weight;
 		}
-		if (!(volume > 0) || !Double.isFinite(volume)) throw new IllegalArgumentException("Invalid body volume");
+		if (!(volume > 0) || !Double.isFinite(volume)) {
+			throw new IllegalArgumentException("Invalid body volume");
+		}
+		// 积分时排除中空部分，同时保持原有的质量尺度。
 		center = shape.center().add(offset.scale(1.0 / volume));
-		// Preserve the existing mass scale while excluding hollow space from the integral.
-		inverseMass = 1.0 / Math.max(0.25, Math.min(6.0, volume * material.density));
+		inverseMass = 1.0 / Math.max(0.25, Math.min(6.0, volume * material.density()));
 		Vec3 moment = Vec3.ZERO;
 		for (OrientedBox part : shape.parts()) {
 			Vec3 half = part.halfExtents();

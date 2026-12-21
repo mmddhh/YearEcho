@@ -1,25 +1,26 @@
 package top.ctnstudio.yearecho.gametest;
 
-import java.util.Set;
-import net.minecraft.world.entity.player.Player;
-import java.util.HashSet;
-import java.util.ArrayList;
-import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
-import top.ctnstudio.yearecho.server.firecracker.FirecrackerContainerIndex;
-import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
-import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.phys.AABB;
+import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.server.firecracker.FirecrackerContainerIndex;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
+import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 final class PotChecks {
 	static void checkScheduledInsert(GameTestHelper helper, Player player, BlockPos pos) {
@@ -29,7 +30,7 @@ final class PotChecks {
 		var fuse = FuseState.ignite(level, null, 4);
 		stack.set(YearEchoDataComponents.FUSE.get(), fuse);
 		PotTransfer.placeLit(level, pos, player, stack);
-		var stored = ((DecoratedPotBlockEntity)level.getBlockEntity(pos)).getTheItem();
+		var stored = ((DecoratedPotBlockEntity) level.getBlockEntity(pos)).getTheItem();
 		helper.assertTrue(stored.getCount() == 1 && stack.getCount() == 1 && stored.get(YearEchoDataComponents.FUSE.get()).deadline() == fuse.deadline()
 				&& !stack.get(YearEchoDataComponents.FUSE.get()).id().equals(stored.get(YearEchoDataComponents.FUSE.get()).id()), "Pot insert lost or shared the fuse");
 		helper.runAfterDelay(2, () -> helper.assertTrue(level.getBlockState(pos).is(Blocks.DECORATED_POT), "Early scheduled pot burst"));
@@ -51,7 +52,7 @@ final class PotChecks {
 		level.setBlockAndUpdate(pos.south(), Blocks.STONE.defaultBlockState());
 		level.setBlockAndUpdate(pos.south(2), Blocks.GLASS.defaultBlockState());
 		level.setBlockAndUpdate(pos.west(), Blocks.BARREL.defaultBlockState());
-		var pot = (DecoratedPotBlockEntity)level.getBlockEntity(pos);
+		var pot = (DecoratedPotBlockEntity) level.getBlockEntity(pos);
 		helper.assertTrue(FirecrackerContainerIndex.isSupported(pot), "Untracked pot");
 		var mouth = pos.getCenter().add(0, 0.5, 0);
 		var stack = new ItemStack(YearEchoItems.FIRECRACKER_NORMAL.get());

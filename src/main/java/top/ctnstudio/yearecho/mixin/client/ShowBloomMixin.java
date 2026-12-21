@@ -14,11 +14,15 @@ import top.ctnstudio.yearecho.common.firework.ShowItems;
 public abstract class ShowBloomMixin {
 	@Inject(method = "handleEntityEvent", at = @At("HEAD"), cancellable = true)
 	private void yearEcho$bloom(byte event, CallbackInfo callback) {
-		if (event != 17) return;
-		FireworkRocketEntity rocket = (FireworkRocketEntity)(Object)this;
+		if (event != 17) {
+			return;
+		}
+		FireworkRocketEntity rocket = (FireworkRocketEntity) (Object) this;
 		FirecrackerEffects.rocketBurst(rocket.level(), rocket.position());
 		var program = FireworkProgram.decode(ShowItems.data(rocket.getItem()));
-		if (program == null || program.shot(0).usesVanillaBloom()) return;
+		if (program == null || program.shot(0).usesVanillaBloom()) {
+			return;
+		}
 		BloomEffects.start(rocket, rocket.getItem(), program.shot(0));
 		callback.cancel();
 	}

@@ -44,11 +44,13 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 
 	private static final class ModAdvancements implements AdvancementGenerator {
 		private static AdvancementHolder event(Consumer<AdvancementHolder> saver, ExistingFileHelper existingFiles,
-				AdvancementHolder parent, String name, Item icon, AdvancementType type, boolean hidden, String... criteria) {
+		                                       AdvancementHolder parent, String name, Item icon, AdvancementType type, boolean hidden, String... criteria) {
 			Advancement.Builder builder = Advancement.Builder.advancement().parent(parent)
 					.display(icon, Component.translatable(titleKey(name)), Component.translatable(descriptionKey(name)),
 							null, type, true, true, hidden);
-			if (name.equals("lantern_festival_finale")) builder.requirements(AdvancementRequirements.Strategy.OR);
+			if (name.equals("lantern_festival_finale")) {
+				builder.requirements(AdvancementRequirements.Strategy.OR);
+			}
 			for (String criterion : criteria.length == 0 ? new String[]{name} : criteria) {
 				builder.addCriterion(criterion, SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.festival(criterion)));
 			}
@@ -147,7 +149,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 					.addCriterion("snap_pop", SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SNAP_POP.get()))
 					.save(saver, id("snap_pop"), existingFiles);
 
-			AdvancementHolder sparklerNight = Advancement.Builder.advancement()
+			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
 							YearEchoItems.FIREWORK_SPARKLER.get(),
@@ -306,8 +308,6 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 					Items.CHEST, AdvancementType.CHALLENGE, true);
 			event(saver, existingFiles, root, "rain_snow_dud",
 					YearEchoItems.FIRECRACKER_NORMAL.get(), AdvancementType.TASK, true);
-			event(saver, existingFiles, sparklerNight, "sparkler_relight",
-					YearEchoItems.FIREWORK_SPARKLER.get(), AdvancementType.TASK, false);
 			event(saver, existingFiles, bowShot, "flame_bow_auto_ignite",
 					Items.ENCHANTED_BOOK, AdvancementType.GOAL, false);
 			event(saver, existingFiles, snapPop, "long_range_snap_hit",
@@ -329,7 +329,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			event(saver, existingFiles, safeViewingDistance, "civilized_firework_time",
 					Items.CLOCK, AdvancementType.GOAL, false);
 			event(saver, existingFiles, stringAndBamboo, "bamboo_scare_mobs",
-					YearEchoItems.FIRECRACKER_BIG_RED.get(), AdvancementType.TASK, false);
+					YearEchoItems.BIG_RED_FIRECRACKER.get(), AdvancementType.TASK, false);
 			event(saver, existingFiles, lanternAndCouplet, "upside_down_fu",
 					YearEchoItems.FU.get(), AdvancementType.TASK, false);
 			event(saver, existingFiles, lanternAndCouplet, "brush_write_couplet",

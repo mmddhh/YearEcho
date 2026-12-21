@@ -23,7 +23,9 @@ public final class FuseSound extends AbstractTickableSoundInstance {
 
 	public static void sustain(Object source, Vec3 position, boolean sparkler) {
 		Minecraft client = Minecraft.getInstance();
-		if (client.player == null || client.player.distanceToSqr(position) > 256.0) return;
+		if (client.player == null || client.player.distanceToSqr(position) > 256.0) {
+			return;
+		}
 		Map<Object, FuseSound> sounds = sparkler ? SPARKLERS : FUSES;
 		FuseSound sound = sounds.get(source);
 		boolean start = sound == null || sound.isStopped();
@@ -35,11 +37,15 @@ public final class FuseSound extends AbstractTickableSoundInstance {
 		sound.y = position.y;
 		sound.z = position.z;
 		sound.remaining = 4;
-		if (start) client.getSoundManager().play(sound);
+		if (start) {
+			client.getSoundManager().play(sound);
+		}
 	}
 
 	@Override
 	public void tick() {
-		if (--remaining <= 0) stop();
+		if (--remaining <= 0) {
+			stop();
+		}
 	}
 }

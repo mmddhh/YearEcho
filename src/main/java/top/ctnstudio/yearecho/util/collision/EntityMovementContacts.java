@@ -12,9 +12,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
@@ -31,7 +30,6 @@ public final class EntityMovementContacts {
 	private static final int MAX_SLIDE_ITERATIONS = 3;
 
 	public static List<VoxelShape> ordinaryShapes(Level level, Entity mover, AABB box) {
-		if (mover instanceof GranularPile) return List.of();
 		if (mover instanceof PhysicsPropEntity || box.getSize() < EPSILON) {
 			return List.of();
 		}
@@ -48,7 +46,9 @@ public final class EntityMovementContacts {
 	public static List<OrientedBox> find(Entity mover, Vec3 motion, AABB box) {
 		OrientedBox moving = at(mover, box);
 		AABB swept = moving.bounds().expandTowards(motion).expandTowards(0.0, mover.maxUpStep(), 0.0).inflate(EPSILON);
-		if (mover instanceof Player) swept = swept.expandTowards(0, -FOOT_TOLERANCE, 0);
+		if (mover instanceof Player) {
+			swept = swept.expandTowards(0, -FOOT_TOLERANCE, 0);
+		}
 		List<OrientedBox> contacts = new ArrayList<>();
 		if (mover instanceof PhysicsPropEntity) {
 			for (Entity target : mover.level().getEntities(mover, swept,
@@ -187,8 +187,8 @@ public final class EntityMovementContacts {
 		return contactBounds.maxY;
 	}
 
-	// A small vertical sweep catches support lost after platform motion. A wall or ceiling still
-	// intersecting the raised box cannot be mistaken for a shallow foot contact during packet validation.
+	// 沿竖直方向短距离扫掠，检查平台移动后脚下是否失去支撑。
+	// 校验移动数据包时，抬高后仍相交的墙面或天花板不能算作脚下的浅层接触。
 	private static boolean footContact(OrientedBox player, OrientedBox target) {
 		OrientedBox raised = player.move(new Vec3(0, FOOT_TOLERANCE, 0));
 		double hit = raised.sweep(target, new Vec3(0, -2 * FOOT_TOLERANCE, 0));
@@ -214,7 +214,6 @@ public final class EntityMovementContacts {
 				dz = Shapes.collide(Axis.Z, box.move(dx, 0.0, 0.0), shapes, dz);
 			}
 		}
-
 		double clippedX = dx;
 		double clippedZ = dz;
 		double liftY = 0.0;
@@ -238,7 +237,6 @@ public final class EntityMovementContacts {
 				if (mtvLen <= EPSILON) {
 					continue;
 				}
-
 				if (mtv.y > UPWARD_SLOPE_RATIO * mtvLen && (!player || canStep && dx * dx + dz * dz > EPSILON * EPSILON)) {
 					double slopeLift = (mtvLen * mtvLen) / mtv.y;
 					double allowedLift = clipVertical(slopeLift, box.move(dx, liftY, dz), shapes, trial, overhead);
@@ -262,13 +260,14 @@ public final class EntityMovementContacts {
 						}
 					}
 				}
-
-				// After a long stride the shortest way out of a rim can be straight up. If headroom
-				// prevented that step, clip at the face we crossed and preserve motion along the edge.
+				// 大步跨过边沿后，最短的脱离方向可能是竖直向上。
+				// 若头顶空间不足以迈上去，就在穿过的面上截断位移，并保留沿边移动的分量。
 				if (player && mtv.y > 0 && mtv.horizontalDistanceSqr() < EPSILON * EPSILON) {
 					Vec3 across = new Vec3(dx, 0, dz);
 					var hit = moving.move(new Vec3(0, liftY, 0)).firstImpact(target, across);
-					if (hit == null) continue;
+					if (hit == null) {
+						continue;
+					}
 					Vec3 normal = hit.normal().multiply(1, 0, 1).normalize();
 					mtv = normal.scale(-across.dot(normal) * (1 - hit.time()) + EPSILON);
 				}
@@ -276,7 +275,9 @@ public final class EntityMovementContacts {
 					double correction = 1.0;
 					if (player) {
 						double inward = -(dx * mtv.x + dz * mtv.z);
-						if (inward <= EPSILON * EPSILON) continue;
+						if (inward <= EPSILON * EPSILON) {
+							continue;
+						}
 						correction = Math.min(1.0, inward / mtv.horizontalDistanceSqr());
 					}
 					dx += mtv.x * correction;
@@ -298,7 +299,6 @@ public final class EntityMovementContacts {
 				break;
 			}
 		}
-
 		Vec3 result = new Vec3(dx, vertical + liftY, dz);
 		if (liftY == 0.0 && dx == clippedX && dz == clippedZ) {
 			return result;
@@ -370,7 +370,9 @@ public final class EntityMovementContacts {
 
 	private static boolean canCollide(Entity mover, Entity target, boolean sleepingContact) {
 		if (mover instanceof ThrownFirecracker launched && launched.ignoresLaunchContact(target)
-				|| target instanceof ThrownFirecracker incoming && incoming.ignoresLaunchContact(mover)) return false;
+				|| target instanceof ThrownFirecracker incoming && incoming.ignoresLaunchContact(mover)) {
+			return false;
+		}
 		if ((mover instanceof PhysicsPropEntity prop && prop.hasTopSupport(target))
 				|| (target instanceof PhysicsPropEntity supported && supported.hasTopSupport(mover))) {
 			return false;

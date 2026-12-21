@@ -37,7 +37,6 @@ import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
-import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
@@ -77,12 +76,12 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	private UUID ownerUuid;
 	private UUID slimePlacer;
 
-	public void markSlimePlacement(UUID placer) {
-		slimePlacer = placer;
-	}
-
 	public TwoStageFirecrackerEntity(EntityType<? extends TwoStageFirecrackerEntity> type, Level level) {
 		super(type, level);
+	}
+
+	public void markSlimePlacement(UUID placer) {
+		slimePlacer = placer;
 	}
 
 	@Override
@@ -203,7 +202,9 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		if (FuseIgnitionUtil.isIgniter(stack)) {
 			if (level() instanceof ServerLevel server) {
 				ignite(player.getUUID());
-				if (IncenseItem.isLit(stack)) IncenseItem.litCracker(player);
+				if (IncenseItem.isLit(stack)) {
+					IncenseItem.litCracker(player);
+				}
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 				YearEchoSounds.ignite(server, this);
 			}
@@ -230,7 +231,6 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		if (!isIgnited() && !isAirborne()) {
 			PropInteractionUtil.breakByPlayer(this, player,
 					recoveryStack(),
-					YearEchoBlocks.FIRECRACKER_TWO_STAGE.get().defaultBlockState(),
 					SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 		}
 		return true;
@@ -263,7 +263,6 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		if (!isIgnited()) {
 			return;
 		}
-
 		int fuse = getFuseTicks();
 		if (fuse > 0) {
 			if (level() instanceof ServerLevel server) {
@@ -278,12 +277,10 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 			}
 			return;
 		}
-
 		if (level().isClientSide) {
 			spawnFlightTrail();
 			return;
 		}
-
 		if (level() instanceof ServerLevel server) {
 			setDeltaMovement(FireworkFlightUtil.accelerate(flightDirection(), getDeltaMovement(), ACCELERATION, MAX_SPEED));
 			boolean caughtBasin = moveInFlight(server, getDeltaMovement());
@@ -297,7 +294,9 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	}
 
 	private void launchGroundStage(ServerLevel server) {
-		if (!isGlued()) slimePlacer = null;
+		if (!isGlued()) {
+			slimePlacer = null;
+		}
 		detachGlue();
 		Vec3 launchPos = position();
 		server.gameEvent(this, GameEvent.EXPLODE, launchPos);
@@ -320,7 +319,9 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	}
 
 	public void awardSlimePlacement(ServerLevel server) {
-		if (isGlued() || getFlightTicks() > 0) PyroProgress.award(server, slimePlacer, "slime_glue_mob_detonate");
+		if (isGlued() || getFlightTicks() > 0) {
+			PyroProgress.award(server, slimePlacer, "slime_glue_mob_detonate");
+		}
 	}
 
 	private void detonateAerial(ServerLevel server) {

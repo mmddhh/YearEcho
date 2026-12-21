@@ -1,15 +1,14 @@
 package top.ctnstudio.yearecho.common.item.firecracker;
 
-import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
-import net.minecraft.network.chat.Component;
-import top.ctnstudio.yearecho.registry.YearEchoSounds;
-import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.*;
+import net.minecraft.world.CompoundContainer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
@@ -18,41 +17,62 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
+import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerScheduler;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.util.TimeUnits;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerTrajectoryUtil;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 @SuppressWarnings("deprecation")
 public class FirecrackerItem extends FirecrackerPropItem {
-	public static final int FULL_CHARGE_TICKS = 20;
-	private static final int USE_TICKS = 72000;
+	public static final double FULL_CHARGE_SECONDS = 1.0;
+	public static final int FULL_CHARGE_TICKS = TimeUnits.secondsToTicks(FULL_CHARGE_SECONDS);
+	static final double USE_SECONDS = 3600.0;
+	static final int USE_TICKS = TimeUnits.secondsToTicks(USE_SECONDS);
 
-	public FirecrackerItem(Block block, Item.Properties properties) {
-		super(block, properties);
-	}
-
-	@Override
-	public @NotNull Component getName(@NotNull ItemStack stack) {
-		return FirecrackerAdhesion.isSticky(stack) ? Component.translatable(FirecrackerAdhesion.NAME) : super.getName(stack);
+	public FirecrackerItem(Item.Properties properties) {
+		super(properties);
 	}
 
 	public static boolean isMatchCracker(ItemStack stack) {
 		return stack.is(YearEchoItems.FIRECRACKER_MATCH.get());
 	}
 
+	public static boolean isThrowable(ItemStack stack) {
+		return stack.getItem() instanceof FirecrackerItem || stack.is(YearEchoItems.FIRECRACKER_LARGE.get());
+	}
+
+	/**
+	 * 已点燃的物品栈也包含在内，确保引信特效与到期结算识别同一组物品。
+	 */
+	public static boolean canLight(ItemStack stack) {
+		return isThrowable(stack) || stack.is(YearEchoItems.FIRECRACKER_CHAIN.get());
+	}
+
+	public static EntityType<ThrownFirecracker> projectileType(ItemStack stack) {
+		return stack.is(YearEchoItems.FIRECRACKER_LARGE.get())
+				? YearEchoEntityTypes.FIRECRACKER_LARGE.get() : YearEchoEntityTypes.FIRECRACKER_NORMAL.get();
+	}
+
 	public static boolean igniteStack(ItemStack stack, Player player) {
-		if (!(stack.getItem() instanceof FirecrackerItem) || stack.has(YearEchoDataComponents.FUSE.get())) return false;
+		if (!canLight(stack) || stack.has(YearEchoDataComponents.FUSE.get())) {
+			return false;
+		}
 		int duration = isMatchCracker(stack) ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
 		if (player.level() instanceof ServerLevel server) {
 			stack.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
+			FirecrackerChainEntity.startHeld(server, player, stack);
 			YearEchoSounds.ignite(server, player);
 			PyroProgress.lit(server, player.getUUID());
 		} else if (player.getAbilities().instabuild) {
@@ -62,14 +82,19 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		return true;
 	}
 
-	private static boolean igniteStackInGui(ItemStack stack, ItemStack source, Slot slot, Player player) {
-		if (!FuseIgnitionUtil.canIgnite(stack, source) || !igniteStack(stack, player)) return false;
+	static boolean igniteStackInGui(ItemStack stack, ItemStack source, Slot slot, ClickAction action, Player player) {
+		if (action != ClickAction.SECONDARY || !FuseIgnitionUtil.canIgnite(stack, source)
+				|| !slot.allowModification(player) || !igniteStack(stack, player)) {
+			return false;
+		}
 		if (player.level() instanceof ServerLevel server) {
 			if (slot.getItem() == stack && (slot.container instanceof BlockEntity || slot.container instanceof CompoundContainer)) {
 				PyroProgress.containerRoute(server, stack);
 			}
-			if (IncenseItem.isLit(source)) IncenseItem.litCracker(player);
-		consumeGuiIgniter(player, source);
+			if (IncenseItem.isLit(source)) {
+				IncenseItem.litCracker(player);
+			}
+			consumeGuiIgniter(player, source);
 			notifyGuiContainer(server, slot.container, player);
 			player.containerMenu.broadcastChanges();
 		}
@@ -116,76 +141,61 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		return FirecrackerTrajectoryUtil.throwSpeed(chargeTicks);
 	}
 
-	@Override
-	public boolean overrideOtherStackedOnMe(
-			@NotNull ItemStack stack,
-			@NotNull ItemStack other,
-			@NotNull Slot slot,
-			@NotNull ClickAction action,
-			@NotNull Player player,
-			@NotNull SlotAccess access) {
-		if (action != ClickAction.SECONDARY || stack.isEmpty()) {
-			return false;
-		}
-		return igniteStackInGui(stack, other, slot, player);
-	}
-
-	@Override
-	public boolean overrideStackedOnOther(
-			@NotNull ItemStack stack,
-			Slot slot,
-			@NotNull ClickAction action,
-			@NotNull Player player) {
-		ItemStack target = slot.getItem();
-		if (action != ClickAction.SECONDARY || stack.isEmpty()) {
-			return false;
-		}
-		return igniteStackInGui(stack, target, slot, player);
-	}
-
-	@Override
-	public @NotNull InteractionResultHolder<ItemStack> use(
-			@NotNull Level level,
-			Player player,
-			@NotNull InteractionHand hand) {
+	static InteractionResultHolder<ItemStack> useInHand(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (stack.has(YearEchoDataComponents.FUSE.get())) {
+		boolean match = isMatchCracker(stack);
+		InteractionHand ignitionHand = FuseIgnitionUtil.findIgnitionHand(player, hand);
+		if (stack.has(YearEchoDataComponents.FUSE.get()) || (!match && ignitionHand == null)) {
+			if (!isThrowable(stack)) {
+				// 再次点击燃烧中的挂鞭时，不能触发另一只手的打火机。
+				return ignitionHand == null ? InteractionResultHolder.pass(stack) : InteractionResultHolder.consume(stack);
+			}
 			player.startUsingItem(hand);
 			return InteractionResultHolder.consume(stack);
 		}
-
-		InteractionHand opposite = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-		if (IncenseItem.isLit(player.getItemInHand(opposite)) && igniteStack(stack, player)) {
+		ItemStack igniter = ignitionHand == null ? ItemStack.EMPTY : player.getItemInHand(ignitionHand);
+		if (IncenseItem.isLit(igniter) && igniteStack(stack, player)) {
 			IncenseItem.litCracker(player);
 			player.containerMenu.broadcastChanges();
 			return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
 		}
-
-		if (isMatchCracker(stack)) {
-			if (level instanceof ServerLevel server) {
-				if (FuseIgnitionUtil.igniteInHand(server, player, hand, stack, FuseState.MATCH_CRACKER_DURATION)) {
-					return InteractionResultHolder.fail(player.getItemInHand(hand));
-				}
-			}
-			return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
-		}
-
-		InteractionHand ignitionHand = FuseIgnitionUtil.findIgnitionHand(player, hand);
-		if (ignitionHand == null) {
-			player.startUsingItem(hand);
-			return InteractionResultHolder.consume(stack);
-		}
-
 		if (level instanceof ServerLevel server) {
-			ItemStack igniter = player.getItemInHand(ignitionHand);
-			if (FuseIgnitionUtil.igniteInHand(server, player, hand, stack, FuseState.STANDARD_DURATION)) {
+			int duration = match ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
+			if (FuseIgnitionUtil.igniteInHand(server, player, hand, stack, duration)) {
 				return InteractionResultHolder.fail(player.getItemInHand(hand));
 			}
-
-			FuseIgnitionUtil.consumeIgniter(player, ignitionHand, igniter);
+			if (!match && ignitionHand != null) {
+				FuseIgnitionUtil.consumeIgniter(player, ignitionHand, igniter);
+			}
 		}
-
 		return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+	}
+
+	static void releaseThrow(ItemStack stack, Level level, LivingEntity user, int timeLeft) {
+		if (!(level instanceof ServerLevel server) || !(user instanceof Player player)) {
+			return;
+		}
+		InteractionHand hand = player.getUsedItemHand();
+		if (player.getItemInHand(hand) != stack || !isThrowable(stack)) {
+			return;
+		}
+		ThrownFirecracker thrown = new ThrownFirecracker(projectileType(stack), server);
+		thrown.setOwner(player);
+		thrown.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
+		thrown.setItem(stack.copyWithCount(1));
+		thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
+				FirecrackerTrajectoryUtil.throwSpeed(USE_TICKS - timeLeft), 0.0F);
+
+		if (server.addFreshEntity(thrown)) {
+			PyroProgress.lateThrow(server, stack, thrown, player.getUUID());
+			FuseIgnitionUtil.consumeLaunched(player, stack);
+			thrown.checkFuse(server);
+		}
+	}
+
+	@Override
+	public @NotNull Component getName(@NotNull ItemStack stack) {
+		return FirecrackerAdhesion.isSticky(stack) ? Component.translatable(FirecrackerAdhesion.NAME) : super.getName(stack);
 	}
 
 	@Override
@@ -204,26 +214,6 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			@NotNull Level level,
 			@NotNull LivingEntity user,
 			int timeLeft) {
-		if (!(level instanceof ServerLevel server) || !(user instanceof Player player)) {
-			return;
-		}
-
-		InteractionHand hand = player.getUsedItemHand();
-		if (player.getItemInHand(hand) != stack || stack.isEmpty()) {
-			return;
-		}
-
-		ThrownFirecracker thrown = new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), server);
-		thrown.setOwner(player);
-		thrown.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
-		thrown.setItem(stack.copyWithCount(1));
-		thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
-				FirecrackerTrajectoryUtil.throwSpeed(USE_TICKS - timeLeft), 0.0F);
-
-		if (server.addFreshEntity(thrown)) {
-			PyroProgress.lateThrow(server, stack, thrown, player.getUUID());
-			FuseIgnitionUtil.consumeLaunched(player, stack);
-			thrown.checkFuse(server);
-		}
+		releaseThrow(stack, level, user, timeLeft);
 	}
 }

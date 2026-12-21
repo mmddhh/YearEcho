@@ -14,10 +14,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import top.ctnstudio.yearecho.common.gameplay.festival.GuzhengMenu;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
@@ -57,22 +57,36 @@ public final class GuzhengStandBlock extends HorizontalDirectionalBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (player.isSpectator()) return InteractionResult.PASS;
+		if (player.isSpectator()) {
+			return InteractionResult.PASS;
+		}
 		ItemStack held = player.getMainHandItem();
 		if (!state.getValue(HAS_GUZHENG)) {
-			if (!held.is(YearEchoItems.GUZHENG.get()) || !player.mayBuild()) return InteractionResult.PASS;
+			if (!held.is(YearEchoItems.GUZHENG.get()) || !player.mayBuild()) {
+				return InteractionResult.PASS;
+			}
 			if (!level.isClientSide()) {
-				if (!level.setBlockAndUpdate(pos, state.setValue(HAS_GUZHENG, true))) return InteractionResult.FAIL;
-				if (!player.isCreative()) held.shrink(1);
+				if (!level.setBlockAndUpdate(pos, state.setValue(HAS_GUZHENG, true))) {
+					return InteractionResult.FAIL;
+				}
+				if (!player.isCreative()) {
+					held.shrink(1);
+				}
 			}
 		} else if (player.isShiftKeyDown() && held.isEmpty() && player.mayBuild()) {
 			if (!level.isClientSide()) {
-				if (!level.setBlockAndUpdate(pos, state.setValue(HAS_GUZHENG, false))) return InteractionResult.FAIL;
+				if (!level.setBlockAndUpdate(pos, state.setValue(HAS_GUZHENG, false))) {
+					return InteractionResult.FAIL;
+				}
 				ItemStack instrument = new ItemStack(YearEchoItems.GUZHENG.get());
-				if (!player.addItem(instrument)) player.drop(instrument, false);
+				if (!player.addItem(instrument)) {
+					player.drop(instrument, false);
+				}
 			}
 		} else if (held.isEmpty() || held.is(YearEchoItems.SHEET_MUSIC.get())) {
-			if (player instanceof ServerPlayer server) GuzhengMenu.open(server, pos, held);
+			if (player instanceof ServerPlayer server) {
+				GuzhengMenu.open(server, pos, held);
+			}
 		} else {
 			return InteractionResult.PASS;
 		}

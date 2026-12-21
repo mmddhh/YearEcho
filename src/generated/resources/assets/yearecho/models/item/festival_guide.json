@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/festival_guide"
+    "layer0": "yearecho:item/tradition/festival_guide"
   }
 }

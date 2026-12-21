@@ -10,13 +10,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.entity.festival.Caishen;
 import top.ctnstudio.yearecho.common.entity.festival.CaishenProjectile;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
-import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
 import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
+import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
@@ -33,6 +33,7 @@ public final class YearEchoEntityTypes {
 	public static final AABB FIRECRACKER_TWO_STAGE_BOUNDS = body(5.0, 11.5, 5.0);
 	public static final AABB FIREWORK_TUBE_LARGE_BOUNDS = body(10.0, 15.0, 10.0);
 	public static final AABB FIRECRACKER_CHAIN_BOUNDS = body(8.0, 16.0, 8.0);
+	public static final AABB BIG_RED_FIRECRACKER_BOUNDS = body(6.0, 3.0, 6.0);
 	public static final AABB PHYSICS_ITEM_BOUNDS = body(5.0, 5.0, 5.0);
 	public static final double BASIN_WIDTH = 14.0;
 	public static final double BASIN_BODY_WIDTH = 12.0;
@@ -52,6 +53,9 @@ public final class YearEchoEntityTypes {
 			(float) FIRECRACKER_NORMAL_BOUNDS.getYsize(), 4, 3);
 	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> FIRECRACKER_LARGE = registerMiscEntity(
 			"firecracker_large", ThrownFirecracker::new, 0.375F, 0.75F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<BigRedFirecracker>> BIG_RED_FIRECRACKER = registerMiscEntity(
+			"big_red_firecracker", BigRedFirecracker::new, (float) BIG_RED_FIRECRACKER_BOUNDS.getXsize(),
+			(float) BIG_RED_FIRECRACKER_BOUNDS.getYsize(), 8, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<ThrownSnapCracker>> FIRECRACKER_SNAP = registerMiscEntity(
 			"firecracker_snap", ThrownSnapCracker::new, 0.25F, 0.25F, 4, 10);
 	public static final DeferredHolder<EntityType<?>, EntityType<FireworkTubeEntity>> FIREWORK_TUBE_LONG = registerMiscEntity(
@@ -66,8 +70,6 @@ public final class YearEchoEntityTypes {
 			"firework_tube_large", LargeFireworkTubeEntity::new, 0.65F, 0.95F, 10, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<FlyingBasinEntity>> FLYING_BASIN = registerMiscEntity(
 			"flying_basin", FlyingBasinEntity::new, (float) BASIN_WIDTH / 16, (float) BASIN_HEIGHT / 16, 8, 1);
-	public static final DeferredHolder<EntityType<?>, EntityType<GranularPile>> GRANULAR_PILE = registerMiscEntity(
-			"granular_pile", GranularPile::new, 0.42F, 0.16F, 10, 2);
 
 	public static final DeferredHolder<EntityType<?>, EntityType<FirecrackerChainEntity>> FIRECRACKER_CHAIN = registerFirecrackerChain(
 			"firecracker_chain", FIRECRACKER_CHAIN_BOUNDS);

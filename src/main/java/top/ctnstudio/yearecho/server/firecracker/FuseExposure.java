@@ -1,11 +1,8 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.server.level.ServerPlayer;
-import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
@@ -14,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
@@ -23,9 +21,10 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FirecrackerBlockEntity;
+import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
@@ -39,28 +38,32 @@ public final class FuseExposure {
 	private static final float WATER_CHANCE = 0.70F;
 	private static final float SNOW_CHANCE = 0.30F;
 
-	public static boolean tickStack(ServerLevel level, ItemStack stack, Vec3 point, @Nullable AABB contact) {
-		return contact == null ? clearEnvironmentExposure(stack) : updateExposure(level, stack, point, contact, false) != null;
+	public static boolean tickStack(ServerLevel level, ItemStack stack, Player player) {
+		FuseState fuse = vulnerableFuse(stack);
+		return fuse != null && updateExposure(level, stack, fuse, player.position(), heldExposure(level, player), false) != null;
+	}
+
+	public static float heldExposure(ServerLevel level, Player player) {
+		return exposure(level, player.position(), player.getBoundingBox(), player.getBoundingBox().maxY);
 	}
 
 	static @Nullable ItemStack exposedCopy(ServerLevel level, ItemStack stack, Vec3 point, AABB contact) {
-		return updateExposure(level, stack, point, contact, true);
+		FuseState fuse = vulnerableFuse(stack);
+		return fuse == null ? null : updateExposure(level, stack, fuse, point, exposure(level, point, contact), true);
 	}
 
-	private static @Nullable ItemStack updateExposure(ServerLevel level, ItemStack stack, Vec3 point, AABB contact,
-	                                                 boolean copyOnChange) {
-		FuseState fuse = vulnerableFuse(stack);
-		if (fuse == null) {
-			return null;
-		}
-		float chance = exposure(level, point, contact);
+	private static @Nullable ItemStack updateExposure(ServerLevel level, ItemStack stack, FuseState fuse, Vec3 point,
+	                                                  float chance, boolean copyOnChange) {
 		boolean exposed = chance > 0.0F;
+		// 每次进入雨雪或水中只判定一次。持续暴露时逐刻重试会让引信几乎必然熄灭。
 		if (exposed == fuse.wasEnvironmentExposed()) {
 			return null;
 		}
 		ItemStack updated = copyOnChange ? stack.copy() : stack;
 		if (exposed && roll(level, chance, point)) {
-			if (stack.getItem() instanceof FirecrackerItem) weatherDud(level, fuse, point, chance);
+			if (FirecrackerItem.canLight(stack)) {
+				weatherDud(level, fuse, point, chance);
+			}
 			SparklerItem.extinguish(updated, FuseState.now(level));
 		} else {
 			updated.set(YearEchoDataComponents.FUSE.get(), fuse.withEnvironmentExposed(exposed));
@@ -86,8 +89,12 @@ public final class FuseExposure {
 	}
 
 	public static float exposure(ServerLevel level, Vec3 point, AABB contact) {
+		return exposure(level, point, contact, contact.maxY - 1.0E-4);
+	}
+
+	private static float exposure(ServerLevel level, Vec3 point, AABB contact, double top) {
 		BlockPos position = BlockPos.containing(point);
-		BlockPos upper = BlockPos.containing(point.x, Math.max(point.y, contact.maxY - CONTACT_EPSILON), point.z);
+		BlockPos upper = BlockPos.containing(point.x, Math.max(point.y, top), point.z);
 		Biome.Precipitation lowerWeather = precipitationAt(level, position);
 		Biome.Precipitation upperWeather = upper.equals(position) ? lowerWeather : precipitationAt(level, upper);
 		if (lowerWeather == Biome.Precipitation.RAIN || upperWeather == Biome.Precipitation.RAIN) {
@@ -107,24 +114,27 @@ public final class FuseExposure {
 				return WATER_CHANCE;
 			}
 			BlockState block = level.getBlockState(candidate);
-			if (block.is(Blocks.SNOW_BLOCK) || block.is(Blocks.POWDER_SNOW)) {
+			if (block.is(Blocks.POWDER_SNOW) && contact.intersects(candidate.getX(), candidate.getY(), candidate.getZ(),
+					candidate.getX() + 1, candidate.getY() + 1, candidate.getZ() + 1)) {
 				snow = true;
-			} else if (block.is(Blocks.SNOW)) {
-				snow |= block.getShape(level, candidate).toAabbs().stream()
-						.anyMatch(shape -> shape.move(candidate).intersects(probe));
 			}
 		}
 		return snow ? SNOW_CHANCE : 0.0F;
 	}
 
 	private static Biome.Precipitation precipitationAt(ServerLevel level, BlockPos pos) {
-		if (!level.isRaining()
-				|| !level.hasChunkAt(pos)
-				|| !level.canSeeSky(pos)
-				|| level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() > pos.getY()) {
+		if (!level.isRaining() || !level.hasChunkAt(pos)) {
 			return Biome.Precipitation.NONE;
 		}
-		return level.getBiome(pos).value().getPrecipitationAt(pos);
+		if (level.isRainingAt(pos)) {
+			return Biome.Precipitation.RAIN;
+		}
+		// 能看到天空的点也可能隔着玻璃。判断降雪前还要用高度图排除上方的遮挡。
+		if (!level.canSeeSky(pos) || level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos).getY() > pos.getY()) {
+			return Biome.Precipitation.NONE;
+		}
+		return level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.SNOW
+				? Biome.Precipitation.SNOW : Biome.Precipitation.NONE;
 	}
 
 	public static Vec3 handPoint(Player player, InteractionHand hand) {
@@ -144,7 +154,9 @@ public final class FuseExposure {
 	}
 
 	public static void weatherDud(ServerLevel level, FuseState fuse, Vec3 point, float chance) {
-		if (fuse.owner() == null) return;
+		if (fuse.owner() == null) {
+			return;
+		}
 		if (chance == SNOW_CHANCE || precipitationAt(level, BlockPos.containing(point)) != Biome.Precipitation.NONE) {
 			FestivalProgress.trigger(level.getServer().getPlayerList().getPlayer(fuse.owner()), "rain_snow_dud");
 		}
@@ -164,7 +176,7 @@ public final class FuseExposure {
 					Vec3 point = handPoint(player, hand);
 					ItemStack stack = player.getItemInHand(hand);
 					if (area.contains(point) && point.distanceToSqr(impact) < 16.0 && splashStack(level, stack, point)) {
-						extinguished |= stack.getItem() instanceof FirecrackerItem;
+						extinguished |= FirecrackerItem.canLight(stack);
 						player.getInventory().setChanged();
 						player.containerMenu.broadcastChanges();
 					}
@@ -174,14 +186,14 @@ public final class FuseExposure {
 					case ItemEntity item when vulnerableFuse(item.getItem()) != null -> {
 						ItemStack updated = item.getItem().copy();
 						if (splashStack(level, updated, item.position())) {
-							extinguished |= updated.getItem() instanceof FirecrackerItem;
+							extinguished |= FirecrackerItem.canLight(updated);
 							item.setItem(updated);
 						}
 					}
 					case ThrownFirecracker thrown when vulnerableFuse(thrown.getItem()) != null -> {
 						ItemStack updated = thrown.getItem().copy();
 						if (splashStack(level, updated, thrown.position())) {
-							extinguished |= updated.getItem() instanceof FirecrackerItem;
+							extinguished |= FirecrackerItem.canLight(updated);
 							thrown.setItem(updated);
 						}
 					}
@@ -193,11 +205,11 @@ public final class FuseExposure {
 		}
 		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(area.minX, area.minY, area.minZ),
 				BlockPos.containing(area.maxX, area.maxY, area.maxZ))) {
-			if (Vec3.atCenterOf(pos).distanceToSqr(impact) >= 16.0 || !level.hasChunkAt(pos)) continue;
+			if (Vec3.atCenterOf(pos).distanceToSqr(impact) >= 16.0 || !level.hasChunkAt(pos)) {
+				continue;
+			}
 			var block = level.getBlockEntity(pos);
-			if (block instanceof FirecrackerBlockEntity firecracker) {
-				extinguished |= firecracker.splashFuse(level, WATER_CHANCE);
-			} else if (block instanceof FuseWireBlockEntity wire && wire.isBurning()
+			if (block instanceof FuseWireBlockEntity wire && wire.isBurning()
 					&& roll(level, WATER_CHANCE, Vec3.atCenterOf(pos))) {
 				extinguished |= wire.extinguish(level);
 			}
@@ -216,7 +228,7 @@ public final class FuseExposure {
 	}
 
 	private static FuseState vulnerableFuse(ItemStack stack) {
-		return (stack.getItem() instanceof FirecrackerItem || stack.getItem() instanceof SparklerItem)
+		return (FirecrackerItem.canLight(stack) || stack.getItem() instanceof SparklerItem)
 				&& !FirecrackerWaterproof.isWaterproof(stack)
 				? stack.get(YearEchoDataComponents.FUSE.get()) : null;
 	}

@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "yearecho:block/trash_bin"
+      "model": "yearecho:block/tool/trash_bin"
     }
   }
 }

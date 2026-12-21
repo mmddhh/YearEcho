@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/guzheng_stand"
+    "layer0": "yearecho:item/decoration/guzheng_stand"
   }
 }
