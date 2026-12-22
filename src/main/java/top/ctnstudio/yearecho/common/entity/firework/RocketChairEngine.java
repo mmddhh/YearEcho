@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 public final class RocketChairEngine<T> {
 	public static final double BASE_SPEED = 1.5;
 	public static final int SPIN_TICKS = 24;
-	public static final int CAPACITY_SECONDS = 120;
+	public static final int CAPACITY_SECONDS = 30;
 	private static final double BURN = 100.0 / (CAPACITY_SECONDS * 20);
 	public static final float CRUISE_HEAT = 10;
 	private final List<Pulse<T>> rockets = new ArrayList<>();
@@ -44,11 +44,11 @@ public final class RocketChairEngine<T> {
 	}
 
 	public void blazePowder() {
-		refill(25 * 20, 5);
+		refill(5 * 20, 5);
 	}
 
 	public void powder() {
-		refill(5 * 20, 2);
+		refill(20, 2);
 	}
 
 	public void rocket(int flight, T star) {
@@ -110,11 +110,11 @@ public final class RocketChairEngine<T> {
 		} else {
 			float cooling = environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
 			if (!powered || fuel <= 0 || locked) {
-				heat = Math.max(0, heat - 0.85F * cooling);
+				heat = Math.max(0, heat - 0.65F * cooling);
 			} else {
 				// 无人升空仍会失控过热，正常驾驶只向巡航温度收敛。
 				float target = automatic ? 132 : CRUISE_HEAT;
-				float rate = automatic ? 0.0344F : 0.018F;
+				float rate = automatic ? 0.0344F : (heat > target ? 0.012F : 0.018F);
 				float response = heat < target ? (bamboo ? 1 : 0.9F) * (nether ? 1.35F : 1) : cooling;
 				if (heat < 100) {
 					heat += (target - heat) * rate * response;

@@ -18,7 +18,6 @@ import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
 import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
@@ -120,8 +119,7 @@ public final class RocketChairClient {
 		int width = 10;
 		int height = 52;
 		if (heat) {
-			int line = bottom - Math.round(height * RocketChairEngine.CRUISE_HEAT / 100F);
-			g.blit(texture, barX, line - 2, width, 5, 35F, 51F, 12, 6, 64, 64);
+			g.blit(texture, x + 3, y + 43, 36, 52, 12, 6, 64, 64);
 		}
 		int filled = Math.round(height * percent / 100);
 		if (filled > 0) {
