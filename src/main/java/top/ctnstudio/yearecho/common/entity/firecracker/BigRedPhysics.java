@@ -1,14 +1,15 @@
 package top.ctnstudio.yearecho.common.entity.firecracker;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3d;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -22,9 +23,9 @@ public final class BigRedPhysics {
 	private static final double AIR_DRAG = 0.97;
 	private static final double GROUND_DRAG = 0.55;
 	private static final double STATIC_FRICTION = 0.012;
-	private static final int PASSES = 6;
+	private static final int PASSES = 4;
 
-	public static final class Section {
+	public static class Section {
 		Vec3 pos;
 		Vec3 prevPos;
 		Vec3 start;
@@ -34,8 +35,7 @@ public final class BigRedPhysics {
 		int fuseTotalTicks;
 		long fuseDeadline;
 		@Nullable UUID burnOwner;
-		private final List<VoxelShape> obstacles = new ArrayList<>();
-		private boolean grounded;
+		boolean grounded;
 
 		public Section(Vec3 position) {
 			pos = prevPos = start = position;
@@ -43,6 +43,11 @@ public final class BigRedPhysics {
 
 		public Vec3 position(float partial) {
 			return prevPos.lerp(pos, partial);
+		}
+
+		public void interpolate(Vector3d point, float fraction) {
+			point.set(Mth.lerp(fraction, prevPos.x, pos.x), Mth.lerp(fraction, prevPos.y, pos.y),
+					Mth.lerp(fraction, prevPos.z, pos.z));
 		}
 
 		public boolean pinned() {
@@ -62,7 +67,9 @@ public final class BigRedPhysics {
 		}
 
 		public void impulse(Vec3 velocity) {
-			if (!pinned()) prevPos = prevPos.subtract(velocity);
+			if (!pinned()) {
+				prevPos = prevPos.subtract(velocity);
+			}
 		}
 
 		AABB bounds() {
@@ -70,37 +77,72 @@ public final class BigRedPhysics {
 		}
 
 		void project(Level level, Vec3 correction) {
-			Vec3 before = pos;
-			level.getBlockCollisions(null, bounds().expandTowards(correction)).forEach(obstacles::add);
-			move(correction);
-			obstacles.clear();
-			// 位置修正不应被 Verlet 积分当成额外的速度。
-			prevPos = prevPos.add(pos.subtract(before));
+			project(new Grid(area -> level.getBlockCollisions(null, area)), correction);
 		}
 
-		private void move(Vec3 delta) {
-			if (obstacles.isEmpty()) {
-				pos = pos.add(delta);
-				return;
+		void project(Grid grid, Vec3 correction) {
+			Vec3 before = pos;
+			move(grid, correction);
+			// 位置投影本身不产生 Verlet 速度。
+			prevPos = prevPos.add(pos.x - before.x, pos.y - before.y, pos.z - before.z);
+		}
+
+		private void move(Grid grid, Vec3 delta) {
+			var blocks = grid.query(pos, delta);
+			double x = delta.x, y = delta.y, z = delta.z;
+			for (int i = 0; i < blocks.size(); i++) {
+				AABB b = blocks.get(i);
+				if (overlaps(pos.x, b.minX, b.maxX) && overlaps(pos.z, b.minZ, b.maxZ)) {
+					y = clip(pos.y, y, b.minY, b.maxY);
+				}
 			}
-			AABB box = bounds();
-			double y = Shapes.collide(Axis.Y, box, obstacles, delta.y);
-			if (y > delta.y) grounded = true;
-			box = box.move(0, y, 0);
-			double x = Shapes.collide(Axis.X, box, obstacles, delta.x);
-			double z = Shapes.collide(Axis.Z, box.move(x, 0, 0), obstacles, delta.z);
+			if (y > delta.y) {
+				grounded = true;
+			}
+			for (int i = 0; i < blocks.size(); i++) {
+				AABB b = blocks.get(i);
+				if (overlaps(pos.y + y, b.minY, b.maxY) && overlaps(pos.z, b.minZ, b.maxZ)) {
+					x = clip(pos.x, x, b.minX, b.maxX);
+				}
+			}
+			for (int i = 0; i < blocks.size(); i++) {
+				AABB b = blocks.get(i);
+				if (overlaps(pos.y + y, b.minY, b.maxY) && overlaps(pos.x + x, b.minX, b.maxX)) {
+					z = clip(pos.z, z, b.minZ, b.maxZ);
+				}
+			}
 			pos = pos.add(x, y, z);
+		}
+
+		private static boolean overlaps(double center, double min, double max) {
+			return center + RADIUS > min + 1E-7 && center - RADIUS < max - 1E-7;
+		}
+
+		private static double clip(double center, double delta, double min, double max) {
+			if (delta > 0 && center + RADIUS <= min + 1E-7) {
+				return Math.min(delta, min - center - RADIUS);
+			}
+			if (delta < 0 && center - RADIUS >= max - 1E-7) {
+				return Math.max(delta, max - center + RADIUS);
+			}
+			return delta;
 		}
 
 		private void separate(AABB block) {
 			AABB box = bounds();
-			if (!box.intersects(block)) return;
+			if (!box.intersects(block)) {
+				return;
+			}
 			double dx = nearest(block.minX - box.maxX, block.maxX - box.minX);
 			double dy = nearest(block.minY - box.maxY, block.maxY - box.minY);
 			double dz = nearest(block.minZ - box.maxZ, block.maxZ - box.minZ);
-			if (Math.abs(dy) <= Math.min(Math.abs(dx), Math.abs(dz))) pos = pos.add(0, dy, 0);
-			else if (Math.abs(dx) < Math.abs(dz)) pos = pos.add(dx, 0, 0);
-			else pos = pos.add(0, 0, dz);
+			if (Math.abs(dy) <= Math.min(Math.abs(dx), Math.abs(dz))) {
+				pos = pos.add(0, dy, 0);
+			} else if (Math.abs(dx) < Math.abs(dz)) {
+				pos = pos.add(dx, 0, 0);
+			} else {
+				pos = pos.add(0, 0, dz);
+			}
 		}
 
 		private static double nearest(double low, double high) {
@@ -113,28 +155,67 @@ public final class BigRedPhysics {
 		Iterable<VoxelShape> collisions(AABB area);
 	}
 
+	static class Grid {
+		private final Terrain terrain;
+		private final Long2ObjectOpenHashMap<List<AABB>> cells = new Long2ObjectOpenHashMap<>();
+		private final List<AABB> hits = new ArrayList<>();
+
+		Grid(Terrain terrain) {
+			this.terrain = terrain;
+		}
+
+		// 按扫过的格子查询，拉拽和约束投影超出初始范围时也能碰到墙。
+		List<AABB> query(Vec3 p, Vec3 delta) {
+			hits.clear();
+			int maxX = Mth.floor(p.x + RADIUS + Math.max(0, delta.x));
+			int maxY = Mth.floor(p.y + RADIUS + Math.max(0, delta.y));
+			int maxZ = Mth.floor(p.z + RADIUS + Math.max(0, delta.z));
+			for (int x = Mth.floor(p.x - RADIUS + Math.min(0, delta.x)); x <= maxX; x++) {
+				for (int y = Mth.floor(p.y - RADIUS + Math.min(0, delta.y)); y <= maxY; y++) {
+					for (int z = Mth.floor(p.z - RADIUS + Math.min(0, delta.z)); z <= maxZ; z++) {
+						long key = BlockPos.asLong(x, y, z);
+						List<AABB> boxes = cells.get(key);
+						if (boxes == null) {
+							boxes = new ArrayList<>();
+							for (VoxelShape shape : terrain.collisions(new AABB(x, y, z, x + 1, y + 1, z + 1))) {
+								boxes.addAll(shape.toAabbs());
+							}
+							cells.put(key, boxes);
+						}
+						for (int i = 0; i < boxes.size(); i++) {
+							hits.add(boxes.get(i));
+						}
+					}
+				}
+			}
+			return hits;
+		}
+	}
+
 	static Vec3 feedPoint(Level level, Vec3 from, Vec3 target) {
 		var node = new Section(from);
 		Vec3 delta = target.subtract(from).normalize().scale(BigRedFirecracker.SECTION_STEP);
-		level.getBlockCollisions(null, node.bounds().expandTowards(delta)).forEach(node.obstacles::add);
-		node.move(delta);
+		node.move(new Grid(area -> level.getBlockCollisions(null, area)), delta);
 		return node.pos;
 	}
 
 	public static double advance(List<Section> nodes, Terrain terrain, @Nullable Vec3 hand) {
+		Grid grid = new Grid(terrain);
 		for (var node : nodes) {
 			node.start = node.pos;
-			if (node.pinned()) continue;
+			if (node.pinned()) {
+				continue;
+			}
 			Vec3 velocity = node.pos.subtract(node.prevPos).scale(AIR_DRAG).add(0, -GRAVITY, 0);
-			if (velocity.lengthSqr() > 0.25) velocity = velocity.normalize().scale(0.5);
+			if (velocity.lengthSqr() > 0.25) {
+				velocity = velocity.normalize().scale(0.5);
+			}
 			node.prevPos = node.pos;
 			node.grounded = false;
-			var box = node.bounds();
-			for (var shape : terrain.collisions(box.inflate(0.75))) {
-				node.obstacles.add(shape);
-				if (shape.bounds().intersects(box)) shape.toAabbs().forEach(node::separate);
+			for (AABB block : grid.query(node.pos, Vec3.ZERO)) {
+				node.separate(block);
 			}
-			node.move(velocity);
+			node.move(grid, velocity);
 		}
 		for (int pass = 0; pass < PASSES; pass++) {
 			var tail = nodes.getLast();
@@ -142,7 +223,7 @@ public final class BigRedPhysics {
 				Vec3 pull = hand.subtract(tail.pos);
 				double length = pull.length();
 				if (length > BigRedFirecracker.SECTION_STEP) {
-					tail.move(pull.scale(Math.min(0.08, length - BigRedFirecracker.SECTION_STEP) / length));
+					tail.move(grid, pull.scale(Math.min(0.08, length - BigRedFirecracker.SECTION_STEP) / length));
 				}
 			}
 			for (int j = 1; j < nodes.size(); j++) {
@@ -152,9 +233,15 @@ public final class BigRedPhysics {
 				double length = span.length();
 				Vec3 correction = length < 1E-7 ? new Vec3(-BigRedFirecracker.SECTION_STEP, 0, 0)
 						: span.scale((length - BigRedFirecracker.SECTION_STEP) / length);
-				if (correction.lengthSqr() < 1E-10) continue;
-				if (!a.pinned()) a.move(correction.scale(b.pinned() ? 1 : 0.5));
-				if (!b.pinned()) b.move(correction.scale(a.pinned() ? -1 : -0.5));
+				if (correction.lengthSqr() < 1E-10) {
+					continue;
+				}
+				if (!a.pinned()) {
+					a.move(grid, correction.scale(b.pinned() ? 1 : 0.5));
+				}
+				if (!b.pinned()) {
+					b.move(grid, correction.scale(a.pinned() ? -1 : -0.5));
+				}
 			}
 		}
 		// 最后一轮节距约束后收回松弛量，避免手不动时重力反复拉出新节。
@@ -163,12 +250,11 @@ public final class BigRedPhysics {
 			Vec3 delta = hand.subtract(end.pos);
 			double distance = delta.length();
 			if (distance > BigRedFirecracker.SECTION_STEP) {
-				end.move(delta.scale((distance - BigRedFirecracker.SECTION_STEP) / distance));
+				end.move(grid, delta.scale((distance - BigRedFirecracker.SECTION_STEP) / distance));
 			}
 		}
 		double motion = 0;
 		for (var node : nodes) {
-			node.obstacles.clear();
 			Vec3 moved = node.pos.subtract(node.prevPos);
 			motion += moved.lengthSqr();
 			if (node.grounded) {
@@ -206,15 +292,37 @@ public final class BigRedPhysics {
 		return tag;
 	}
 
+	static class Positions {
+		private final ByteBuffer bytes;
+		private double x, y, z;
+		private int index;
+		final int count;
+
+		Positions(CompoundTag tag) {
+			bytes = ByteBuffer.wrap(tag.getByteArray("D"));
+			count = Byte.toUnsignedInt(bytes.get());
+			x = tag.getDouble("X");
+			y = tag.getDouble("Y");
+			z = tag.getDouble("Z");
+		}
+
+		Vec3 next() {
+			if (index++ > 0) {
+				int dx = bytes.get();
+				boolean wide = dx == Byte.MIN_VALUE;
+				x += (wide ? bytes.getShort() : dx) / 256.0;
+				y += (wide ? bytes.getShort() : bytes.get()) / 256.0;
+				z += (wide ? bytes.getShort() : bytes.get()) / 256.0;
+			}
+			return new Vec3(x, y, z);
+		}
+	}
+
 	public static Vec3[] decode(CompoundTag tag) {
-		var bytes = ByteBuffer.wrap(tag.getByteArray("D"));
-		var points = new Vec3[Byte.toUnsignedInt(bytes.get())];
-		points[0] = new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));
-		for (int i = 1; i < points.length; i++) {
-			int dx = bytes.get();
-			Vec3 delta = dx == Byte.MIN_VALUE ? new Vec3(bytes.getShort(), bytes.getShort(), bytes.getShort())
-					: new Vec3(dx, bytes.get(), bytes.get());
-			points[i] = points[i - 1].add(delta.scale(1.0 / 256));
+		var stream = new Positions(tag);
+		var points = new Vec3[stream.count];
+		for (int i = 0; i < points.length; i++) {
+			points[i] = stream.next();
 		}
 		return points;
 	}

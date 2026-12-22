@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
@@ -23,6 +24,10 @@ public final class BigRedModel {
 	private final FixtureMesh cord = new FixtureMesh(body.texture);
 	private final Vector3f center, root, tip;
 	private final float angle;
+
+	private final Vector3d[] points = new Vector3d[BigRedFirecracker.CAPACITY];
+	private final PyroVisuals.Frame[] frames = new PyroVisuals.Frame[BigRedFirecracker.CAPACITY];
+	private final BlockPos.MutableBlockPos cell = new BlockPos.MutableBlockPos();
 
 	BigRedModel(JsonObject geometry) {
 		body.bake(geometry, "body", 0);
@@ -43,38 +48,59 @@ public final class BigRedModel {
 	public static void render(BigRedFirecracker red, float partial, PoseStack poses, MultiBufferSource buffers) {
 		Vec3 origin = red.getPosition(partial);
 		var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(model.body.texture));
-		Vec3 last = red.point(0, partial);
+		boolean burning = red.isBurning();
+		float fraction = red.interpolation(partial);
+		var points = model.points;
 		for (int i = 0; i < red.size(); i++) {
-			Vec3 point = red.point(i, partial);
-			int light = LevelRenderer.getLightColor(red.level(), BlockPos.containing(point));
+			if (points[i] == null) {
+				points[i] = new Vector3d();
+			}
+			red.section(i).interpolate(points[i], fraction);
+		}
+		long previous = 0;
+		int light = 0;
+		for (int i = 0; i < red.size(); i++) {
+			var p = points[i];
+			model.cell.set(p.x, p.y, p.z);
+			long key = model.cell.asLong();
+			if (i == 0 || key != previous) {
+				light = LevelRenderer.getLightColor(red.level(), model.cell);
+				previous = key;
+			}
 			if (i > 0) {
+				var last = points[i - 1];
 				poses.pushPose();
-				Vec3 middle = last.lerp(point, 0.5).subtract(origin);
-				Vec3 delta = point.subtract(last);
-				poses.translate(middle.x, middle.y, middle.z);
-				align(poses, delta);
-				poses.scale(1, 1, (float) (delta.length() / BigRedFirecracker.SECTION_STEP));
+				poses.translate((p.x + last.x) * 0.5 - origin.x, (p.y + last.y) * 0.5 - origin.y,
+						(p.z + last.z) * 0.5 - origin.z);
+				align(poses, p.x - last.x, p.y - last.y, p.z - last.z);
+				poses.scale(1, 1, (float) (p.distance(last) / BigRedFirecracker.SECTION_STEP));
 				model.cord.draw(poses.last(), vertices, light, -1);
 				poses.popPose();
 			}
+			model.frames[i] = burning && red.section(i).burning() ? frame(red, i, partial) : PyroVisuals.OFF;
 			model.draw(red, i, partial, poses, vertices, light, false, origin);
-			last = point;
 		}
-		if (!red.isBurning()) return;
+		if (!burning) {
+			return;
+		}
 		var glow = buffers.getBuffer(RenderType.entityTranslucentEmissive(model.body.texture));
 		for (int i = 0; i < red.size(); i++) {
-			if (red.section(i).burning()) model.draw(red, i, partial, poses, glow, LightTexture.FULL_BRIGHT, true, origin);
+			if (red.section(i).burning()) {
+				model.draw(red, i, partial, poses, glow, LightTexture.FULL_BRIGHT, true, origin);
+			}
 		}
 	}
 
 	private void draw(BigRedFirecracker red, int i, float partial, PoseStack poses, VertexConsumer vertices,
-	                  int light, boolean glow, Vec3 origin) {
+					  int light, boolean glow, Vec3 origin) {
 		poses.pushPose();
 		var node = red.section(i);
-		Vec3 offset = red.point(i, partial).subtract(origin);
-		poses.translate(offset.x, offset.y, offset.z);
-		var frame = frame(red, i, partial);
-		orient(poses, red.tangent(i, partial), frame);
+		var p = points[i];
+		poses.translate(p.x - origin.x, p.y - origin.y, p.z - origin.z);
+		var frame = frames[i];
+		var a = points[Math.max(0, i - 1)];
+		var b = points[Math.min(red.size() - 1, i + 1)];
+		orient(poses, b.x - a.x, b.y - a.y, b.z - a.z, frame);
 		int color = glow ? frame.color() : -1;
 		body.draw(poses.last(), vertices, light, color);
 		float ratio = node.fuseRatio(red.level().getGameTime(), partial);
@@ -90,14 +116,16 @@ public final class BigRedModel {
 				red.tickCount + partial);
 	}
 
-	private static void align(PoseStack poses, Vec3 tangent) {
-		poses.mulPose(Axis.YP.rotation((float) Math.atan2(tangent.x, tangent.z)));
-		poses.mulPose(Axis.XP.rotation((float) -Math.atan2(tangent.y, tangent.horizontalDistance())));
+	private static void align(PoseStack poses, double x, double y, double z) {
+		poses.mulPose(Axis.YP.rotation((float) Math.atan2(x, z)));
+		poses.mulPose(Axis.XP.rotation((float) -Math.atan2(y, Math.sqrt(x * x + z * z))));
 	}
 
-	void orient(PoseStack poses, Vec3 tangent, PyroVisuals.Frame frame) {
-		align(poses, tangent);
-		if (frame != PyroVisuals.OFF) frame.apply(poses);
+	void orient(PoseStack poses, double x, double y, double z, PyroVisuals.Frame frame) {
+		align(poses, x, y, z);
+		if (frame != PyroVisuals.OFF) {
+			frame.apply(poses);
+		}
 		poses.mulPose(Axis.ZP.rotationDegrees(angle));
 		poses.scale(0.8F, 0.8F, 0.8F);
 		poses.translate(-center.x, -center.y, -center.z);
@@ -111,7 +139,8 @@ public final class BigRedModel {
 
 	public static Vec3 spark(BigRedFirecracker red, int index) {
 		var poses = new PoseStack();
-		model.orient(poses, red.tangent(index, 0), frame(red, index, 0));
+		Vec3 tangent = red.tangent(index, 0);
+		model.orient(poses, tangent.x, tangent.y, tangent.z, frame(red, index, 0));
 		model.shorten(poses, red.section(index).fuseRatio(red.level().getGameTime(), 0));
 		var tip = poses.last().pose().transformPosition(new Vector3f(model.tip));
 		return red.point(index, 0).add(tip.x, tip.y, tip.z);

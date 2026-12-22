@@ -23,6 +23,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedContacts;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.physics.SegmentContacts;
@@ -49,6 +51,8 @@ public final class EntityMotionEvents {
 	private static final double SIDE_NORMAL_RATIO = 0.5;
 	private static final Map<ServerLevel, Frame> FRAMES = new IdentityHashMap<>();
 	private static final Map<ServerLevel, Set<Entity>> SEGMENTS = new IdentityHashMap<>();
+
+	private static final Map<ServerLevel, BigRedContacts> RED_CONTACTS = new IdentityHashMap<>();
 	private static final Map<ServerLevel, WakeState> WAKE_STATES = new IdentityHashMap<>();
 
 	public static void activate(ServerLevel server) {
@@ -83,6 +87,16 @@ public final class EntityMotionEvents {
 		return List.copyOf(candidates);
 	}
 
+	public static List<BigRedFirecracker> bigRedsNear(ServerLevel server, AABB area) {
+		var result = new ArrayList<BigRedFirecracker>();
+		for (Entity entity : SEGMENTS.getOrDefault(server, Set.of())) {
+			if (entity instanceof BigRedFirecracker red && red.isAlive() && red.getBoundingBox().intersects(area)) {
+				result.add(red);
+			}
+		}
+		return result;
+	}
+
 	public static @Nullable OrientedBox startBox(ServerLevel server, Entity entity, OrientedBox current) {
 		Frame frame = frame(server);
 		Motion motion = frame == null ? null : frame.motions.get(entity);
@@ -108,6 +122,7 @@ public final class EntityMotionEvents {
 		FRAMES.remove(server);
 		WAKE_STATES.remove(server);
 		SEGMENTS.remove(server);
+		RED_CONTACTS.remove(server);
 	}
 
 	public static <T extends Entity & PhysicsBody> void trackSleeping(T prop) {
@@ -226,6 +241,10 @@ public final class EntityMotionEvents {
 						SegmentContacts.resolve(server, body, entity.getBoundingBox());
 					}
 				}
+			}
+			var segments = SEGMENTS.get(server);
+			if (segments != null) {
+				RED_CONTACTS.computeIfAbsent(server, ignored -> new BigRedContacts()).resolve(server, segments);
 			}
 			finishFreeMotion(server);
 			BasinHeadLandingEvents.finishPending(server);

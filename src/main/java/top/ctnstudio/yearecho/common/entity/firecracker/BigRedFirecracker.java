@@ -78,7 +78,6 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	private boolean dirty = true;
 	private boolean receivedPositions;
 	private long lastUpdate;
-	private int lerpTicks = 1;
 
 	public BigRedFirecracker(EntityType<? extends BigRedFirecracker> type, Level level) {
 		super(type, level);
@@ -120,7 +119,12 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	}
 
 	public boolean isBurning() {
-		return sections.stream().anyMatch(Section::burning);
+		for (int i = 0; i < size(); i++) {
+			if (section(i).burning()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static boolean place(ServerLevel server, Player player, InteractionHand hand, Vec3 origin) {
@@ -278,10 +282,20 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!(level() instanceof ServerLevel server) || isRemoved()) return;
+		if (!(level() instanceof ServerLevel server) || isRemoved()) {
+			return;
+		}
 		Vec3 hand = entityData.get(HOLDER).isPresent() ? pull() : null;
 		kick(server);
-		if (sleeping && (tickCount + getId()) % 10 != 0) return;
+		if (sleeping && (tickCount + getId()) % 10 != 0) {
+			if ((tickCount + getId()) % 4 == 0) {
+				burn(server);
+				if (dirty) {
+					sync();
+				}
+			}
+			return;
+		}
 		for (var node : sections) {
 			if (node.pinned() && server.hasChunkAt(node.pinBlock) && server.getBlockState(node.pinBlock).isAir()) {
 				node.pinBlock = null;
@@ -291,9 +305,13 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		double motion = BigRedPhysics.advance(sections, area -> server.getBlockCollisions(null, area), hand);
 		refreshBounds();
 		burn(server);
-		if (isRemoved()) return;
+		if (isRemoved()) {
+			return;
+		}
 		boolean rest = hand == null && !isBurning() && motion < 1E-6;
-		if (dirty || rest != sleeping || !rest && tickCount % 2 == 0) sync();
+		if (dirty || rest != sleeping || !rest) {
+			sync();
+		}
 		if (rest && !sleeping) {
 			sleeping = true;
 			EntityMotionEvents.trackSleeping(this);
@@ -377,7 +395,7 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	@Override
 	public void finishContacts() {
 		refreshBounds();
-		if (tickCount % 2 == 0) sync();
+		sync();
 	}
 
 	@Override
@@ -495,13 +513,16 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 
 	private void burn(ServerLevel server) {
 		long now = server.getGameTime();
+		boolean scan = (tickCount + getId()) % 4 == 0;
 		BitSet popped = new BitSet();
 		for (int i = 0; i < size(); i++) {
 			Section node = section(i);
-			if (!node.burning() && FuseIgnitionUtil.sectionHazard(server, node.bounds())) {
+			if (scan && !node.burning() && FuseIgnitionUtil.sectionHazard(server, node.bounds())) {
 				light(server, node, null, INITIAL_DELAY);
 			}
-			if (!node.burning()) continue;
+			if (!node.burning()) {
+				continue;
+			}
 			if (!node.waxed) {
 				float chance = FuseExposure.exposure(server, node.pos, node.bounds());
 				boolean entered = !node.environmentExposed && chance > 0;
@@ -511,15 +532,21 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 					continue;
 				}
 			}
-			if (now >= node.fuseDeadline) popped.set(i);
+			if (now >= node.fuseDeadline) {
+				popped.set(i);
+			}
 		}
-		if (popped.isEmpty()) return;
+		if (popped.isEmpty()) {
+			return;
+		}
 		int remaining = size();
 		for (int i = popped.nextSetBit(0); i >= 0; i = popped.nextSetBit(i + 1)) {
 			Section node = section(i);
 			PyroProgress.stringPop(server, this, node.burnOwner);
 			for (int j = i - 1; j <= i + 1; j += 2) {
-				if (j < 0 || j >= size() || popped.get(j)) continue;
+				if (j < 0 || j >= size() || popped.get(j)) {
+					continue;
+				}
 				Section neighbor = section(j);
 				light(server, neighbor, node.burnOwner, POP_INTERVAL);
 				neighbor.impulse(new Vec3(random.triangle(0, 0.13), 0.09, random.triangle(0, 0.13)));
@@ -562,9 +589,14 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	}
 
 	public Vec3 point(int index, float partial) {
-		if (!level().isClientSide) return section(index).pos;
-		float fraction = Math.min(1, (level().getGameTime() - lastUpdate + partial) / lerpTicks);
-		return section(index).position(fraction);
+		if (!level().isClientSide) {
+			return section(index).pos;
+		}
+		return section(index).position(interpolation(partial));
+	}
+
+	public float interpolation(float partial) {
+		return Math.clamp(level().getGameTime() - lastUpdate + partial, 0F, 1F);
 	}
 
 	public Vec3 tangent(int index, float partial) {
@@ -657,8 +689,11 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		return true;
 	}
 
-	// 原版按实体中心所在区段索引，查询范围须覆盖长串伸到相邻区块的两端。
 	public static List<BigRedFirecracker> near(Level level, AABB area) {
+		if (level instanceof ServerLevel server) {
+			return EntityMotionEvents.bigRedsNear(server, area);
+		}
+		// 客户端按实体中心所在区段索引，查询范围须覆盖长串伸到相邻区块的两端。
 		return level.getEntitiesOfClass(BigRedFirecracker.class, area.inflate(CAPACITY * SECTION_STEP / 2 + 1),
 				red -> red.isAlive() && red.getBoundingBox().intersects(area));
 	}
@@ -683,32 +718,53 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	@Override
 	public void onSyncedDataUpdated(List<SynchedEntityData.DataValue<?>> values) {
 		super.onSyncedDataUpdated(values);
-		if (values.stream().noneMatch(value -> value.id() == STATE.id() || value.id() == POSITIONS.id())) return;
+		boolean moved = false, changed = false;
+		for (var value : values) {
+			moved |= value.id() == POSITIONS.id();
+			changed |= value.id() == STATE.id();
+		}
+		if (!moved && !changed) {
+			return;
+		}
 		CompoundTag state = entityData.get(STATE);
 		int first = state.getInt("First");
-		Vec3[] points = BigRedPhysics.decode(entityData.get(POSITIONS));
+		if (moved || first != firstIndex) {
+			var points = new BigRedPhysics.Positions(entityData.get(POSITIONS));
+			int drop = Math.clamp(first - firstIndex, 0, size());
+			if (drop > 0) {
+				sections.subList(0, drop).clear();
+			}
+			int prepend = Math.clamp(firstIndex - first, 0, points.count);
+			int keep = Math.min(size(), points.count - prepend);
+			if (keep < size()) {
+				sections.subList(keep, size()).clear();
+			}
+			for (int i = 0; i < points.count; i++) {
+				Vec3 target = points.next();
+				if (i < prepend || i >= prepend + keep) {
+					sections.add(i, new Section(target));
+				} else {
+					Section node = section(i);
+					node.prevPos = receivedPositions ? node.pos : target;
+					node.pos = target;
+				}
+			}
+			firstIndex = first;
+			lastUpdate = level().getGameTime();
+			receivedPositions = true;
+			refreshBounds();
+		}
+		if (!changed) {
+			return;
+		}
 		ByteBuffer flags = ByteBuffer.wrap(state.getByteArray("Flags"));
-		var next = new ArrayList<Section>(points.length);
-		for (int i = 0; i < points.length; i++) {
-			Section node = new Section(points[i]);
-			int old = first + i - firstIndex;
-			if (receivedPositions && old >= 0 && old < size()) node.prevPos = point(old, 0);
+		for (Section node : sections) {
 			int bits = flags.get();
 			node.waxed = (bits & 1) != 0;
-			if ((bits & 2) != 0) node.pinBlock = BlockPos.containing(node.pos);
-			if ((bits & 4) != 0) {
-				node.fuseTotalTicks = Byte.toUnsignedInt(flags.get());
-				node.fuseDeadline = state.getLong("Time") + Byte.toUnsignedInt(flags.get());
-			}
-			next.add(node);
+			node.pinBlock = (bits & 2) != 0 ? BlockPos.containing(node.pos) : null;
+			node.fuseTotalTicks = (bits & 4) != 0 ? Byte.toUnsignedInt(flags.get()) : 0;
+			node.fuseDeadline = node.burning() ? state.getLong("Time") + Byte.toUnsignedInt(flags.get()) : 0;
 		}
-		firstIndex = first;
-		sections.clear();
-		sections.addAll(next);
-		lerpTicks = Math.clamp(level().getGameTime() - lastUpdate, 1, 2);
-		lastUpdate = level().getGameTime();
-		receivedPositions = true;
-		refreshBounds();
 	}
 
 	@Override
