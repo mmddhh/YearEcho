@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +17,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -25,6 +27,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -39,8 +43,6 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
-import org.joml.Quaternionf;
-import net.minecraft.core.BlockPos;
 
 public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	public static final double SEAT = 9.0 / 16;
@@ -59,12 +61,13 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	private ItemStack memory = ItemStack.EMPTY;
 	private boolean forward, vertical, brake;
 	private int steer, inputTicks, charge;
-	private float aimYaw, deltaYaw, yawRate, pitchRate, rollRate, kick, kickRate;
+	private float aimYaw, headingYaw, prevHeading, flipPitch, steeringRate, yawRate, pitchRate, rollRate;
+	private float kick, prevKick, kickRate, prevBank, bank;
 	private final Quaternionf rotation = new Quaternionf();
-	private final Quaternionf prevRotation = new Quaternionf(), currRotation = new Quaternionf();
-	private Vector3f previous = new Vector3f(), current = new Vector3f();
+	private final Quaternionf prevRotation = new Quaternionf();
+	private boolean predicting;
 	private int impactTicks, lerpSteps;
-	private Vec3 targetPosition;
+	private Vec3 targetPosition, serverPos, serverVelocity;
 	private float targetYaw, targetPitch;
 
 	public RocketChairEntity(EntityType<? extends RocketChairEntity> type, Level level) {
@@ -85,13 +88,17 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	public float boost() { return entityData.get(BOOST); }
 	public int color() { return entityData.get(COLOR); }
 	public byte mode() { return entityData.get(MODE); }
-	public float bank(float partial) { return Mth.lerp(partial, previous.x, current.x); }
-	public float recoil(float partial) { return Mth.lerp(partial, previous.y, current.y); }
+	public float bank(float partial) { return Mth.lerp(partial, prevBank, bank); }
+	public float recoil(float partial) { return Mth.lerp(partial, prevKick, kick); }
 	public Quaternionf attitude(float partial) {
 		if (level().isClientSide) {
-			return prevRotation.slerp(currRotation, partial, new Quaternionf()).rotateX(-recoil(partial) * Mth.DEG_TO_RAD);
+			return prevRotation.slerp(rotation, partial, new Quaternionf()).rotateX(-recoil(partial) * Mth.DEG_TO_RAD);
 		}
 		return new Quaternionf(rotation).rotateX(-kick * Mth.DEG_TO_RAD);
+	}
+
+	public float headingYaw(float partial) {
+		return Mth.rotLerp(partial, prevHeading, headingYaw);
 	}
 	public float impact() { return impactTicks / 8F; }
 
@@ -110,7 +117,25 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 
 	@Override
 	public Vec3 getPassengerRidingPosition(Entity passenger) {
-		return position().add(0, SEAT, 0).add(new Vec3(attitude(1).transform(new Vector3f(0, 0, 0.14F))));
+		return seatAnchor(1);
+	}
+
+	public Vec3 seatAnchor(float partial) {
+		return getPosition(partial).add(0, SEAT, 0).add(new Vec3(attitude(partial).transform(new Vector3f(0, 0, 0.14F))));
+	}
+
+	public Vec3 eyeAnchor(float partial) {
+		var rider = getControllingPassenger();
+		if (rider == null) {
+			return seatAnchor(partial);
+		}
+		float height = (float) (rider.getEyeHeight() - rider.getVehicleAttachmentPoint(this).y);
+		return getPosition(partial).add(0, SEAT, 0).add(new Vec3(attitude(partial).transform(new Vector3f(0, height, 0.14F))));
+	}
+
+	@Override
+	public @Nullable LivingEntity getControllingPassenger() {
+		return getFirstPassenger() instanceof Player player ? player : null;
 	}
 
 	public static Quaternionf orientation(float yaw, float pitch, float bank) {
@@ -122,7 +147,8 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	}
 
 	public void place(boolean bamboo, float fuel) {
-		rotation.rotationY(-getYRot() * Mth.DEG_TO_RAD);
+		headingYaw = getYRot();
+		rotation.rotationY(-headingYaw * Mth.DEG_TO_RAD);
 		entityData.set(ROTATION, new Quaternionf(rotation));
 		entityData.set(VARIANT, bamboo);
 		engine.restore(fuel, 0, 0, false);
@@ -224,13 +250,11 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		vertical = input.vertical();
 		brake = input.brake();
 		steer = Mth.clamp(input.steer(), -1, 1);
-		float lastLookYaw = aimYaw;
 		aimYaw = Mth.wrapDegrees(input.lookYaw());
-		if (inputTicks > 0 && (running() || charge > 0) && !vertical) {
-			deltaYaw += Mth.wrapDegrees(aimYaw - lastLookYaw);
-		}
 		inputTicks = 6;
-		if (forward || vertical) { launch(); }
+		if (!level().isClientSide && (forward || vertical)) {
+			launch();
+		}
 	}
 
 	@Override
@@ -239,6 +263,9 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		inputTicks = 0;
 		forward = vertical = brake = false;
 		steer = 0;
+		steeringRate = 0;
+		predicting = false;
+		serverPos = serverVelocity = null;
 	}
 
 	public boolean skimming() {
@@ -254,10 +281,39 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 
 	@Override
 	public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-		targetPosition = new Vec3(x, y, z);
+		Vec3 target = new Vec3(x, y, z);
 		targetYaw = yaw;
 		targetPitch = pitch;
-		lerpSteps = 2;
+		if (predictsFlight()) {
+			lerpSteps = 0;
+			if (position().distanceToSqr(target) > 16) {
+				setPos(target);
+				setOldPosAndRot();
+				if (serverVelocity != null) {
+					setDeltaMovement(serverVelocity);
+				}
+				serverPos = null;
+			} else {
+				serverPos = target;
+			}
+			return;
+		}
+		targetPosition = target;
+		lerpSteps = Math.max(1, steps);
+	}
+
+	@Override
+	public void lerpMotion(double x, double y, double z) {
+		if (predictsFlight()) {
+			serverVelocity = new Vec3(x, y, z);
+		} else {
+			serverVelocity = null;
+			super.lerpMotion(x, y, z);
+		}
+	}
+
+	private boolean predictsFlight() {
+		return isControlledByLocalInstance() && mode() < OVERHEAT_SPIN && (mode() == CHARGE || running() && fuel() > 0);
 	}
 
 	@Override public double lerpTargetX() { return lerpSteps > 0 ? targetPosition.x : getX(); }
@@ -270,15 +326,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	public void tick() {
 		super.tick();
 		if (!(level() instanceof ServerLevel level)) {
-			if (lerpSteps > 0) {
-				lerpPositionAndRotationStep(lerpSteps--, targetPosition.x, targetPosition.y, targetPosition.z, targetYaw, targetPitch);
-			}
-			prevRotation.set(currRotation);
-			currRotation.set(entityData.get(ROTATION)).normalize();
-			if (tickCount == 1) { prevRotation.set(currRotation); }
-			previous = current;
-			current = entityData.get(ATTITUDE);
-			if (impactTicks > 0) { impactTicks--; }
+			tickClient();
 			return;
 		}
 		if (inputTicks > 0 && --inputTicks == 0) {
@@ -302,9 +350,9 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 			blowout();
 		}
 		if (engine.locked()) { entityData.set(RUNNING, false); }
-		rotate();
+		rotate(flightMode(running(), charge > 0));
 		boolean powered = running() || engine.spin() > 0 && engine.fuel() > 0;
-		fly(level, powered);
+		fly(powered, engine.speed());
 		engine.advance(powered, item -> bloom(item, false));
 		if (engine.fuel() <= 0 || isInWater()) {
 			entityData.set(RUNNING, false);
@@ -312,6 +360,67 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		}
 		syncFlight(running(), charge > 0);
 		entityData.set(FUEL, (float) engine.fuel());
+	}
+
+	private void tickClient() {
+		prevRotation.set(rotation);
+		prevHeading = headingYaw;
+		prevKick = kick;
+		prevBank = bank;
+		var state = entityData.get(ATTITUDE);
+		var authoritative = entityData.get(ROTATION);
+		kick = state.y;
+		if (impactTicks > 0) {
+			impactTicks--;
+		}
+		boolean local = predictsFlight();
+		if (!local || !predicting) {
+			rotation.set(authoritative).normalize();
+			readAngles();
+			bank = state.x;
+			pitchRate = state.z;
+			steeringRate = 0;
+			if (tickCount == 1) {
+				prevRotation.set(rotation);
+				prevHeading = headingYaw;
+				prevKick = kick;
+				prevBank = bank;
+			}
+			if (serverVelocity != null) {
+				setDeltaMovement(serverVelocity);
+				serverVelocity = null;
+			}
+		} else if (Math.abs(rotation.dot(authoritative)) < Mth.cos(4 * Mth.DEG_TO_RAD)) {
+			// 四元数点积是姿态夹角一半的余弦，q 与 -q 表示同一姿态。
+			rotation.slerp(authoritative, 0.22F).normalize();
+			readAngles();
+		}
+		predicting = local;
+		if (!local) {
+			if (serverPos != null) {
+				targetPosition = serverPos;
+				serverPos = null;
+				lerpSteps = 1;
+			}
+			if (lerpSteps > 0) {
+				lerpPositionAndRotationStep(lerpSteps--, targetPosition.x, targetPosition.y, targetPosition.z, targetYaw, targetPitch);
+			}
+			return;
+		}
+		if (lerpSteps > 0) {
+			serverPos = targetPosition;
+			lerpSteps = 0;
+		}
+		// 只在新回包到达时修正步进前的误差，避免持续追逐过时的坐标。
+		if (serverPos != null) {
+			if (position().distanceToSqr(serverPos) > 0.06 * 0.06) {
+				setPos(position().lerp(serverPos, 0.22));
+			}
+			serverPos = null;
+		}
+		rotate(mode());
+		bank = yawRate;
+		fly(running(), RocketChairEngine.speed(fuel(), boost()));
 	}
 
 	private byte flightMode(boolean powered, boolean charging) {
@@ -339,54 +448,73 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		entityData.set(COLOR, color);
 	}
 
-	private void rotate() {
+	private void rotate(byte flight) {
+		var rider = getControllingPassenger();
 		float response = bamboo() ? 1.18F : 1;
-		boolean piloted = getFirstPassenger() instanceof Player;
-		if (engine.locked()) {
-			if (engine.spin() > 0) {
+		if (flight >= OVERHEAT_SPIN) {
+			if (flight == OVERHEAT_SPIN) {
 				yawRate = 20;
 				rollRate = 29;
 				pitchRate = 8;
 			}
-			if (engine.spin() > 0 || !onGround() && !isInWater()) {
-				rotation.rotateYXZ(-yawRate * Mth.DEG_TO_RAD, pitchRate * Mth.DEG_TO_RAD, rollRate * Mth.DEG_TO_RAD);
+			if (flight == OVERHEAT_SPIN || !onGround() && !isInWater()) {
+				rotation.rotateYXZ(-yawRate * Mth.DEG_TO_RAD, pitchRate * Mth.DEG_TO_RAD, rollRate * Mth.DEG_TO_RAD).normalize();
 			}
-		} else if (piloted && (running() || charge > 0) && !vertical) {
+			readAngles();
+		} else if (rider != null && flight != IDLE && !vertical) {
 			int pitchInput = (forward ? 1 : 0) - (brake ? 1 : 0);
 			pitchRate = Mth.clamp(pitchRate * (pitchInput == 0 ? 0.35F : 0.72F) + pitchInput * 3.1F * response,
 					-11.5F * response, 11.5F * response);
-			rollRate = Mth.clamp(rollRate * (steer == 0 ? 0.35F : 0.72F) + steer * 3.3F * response,
-					-12.5F * response, 12.5F * response);
-			yawRate = Mth.clamp(yawRate * 0.6F + deltaYaw * 0.4F, -14, 14);
-			// World yaw precedes the chair's local pitch and roll, even when inverted.
-			rotation.rotateLocalY(-yawRate * Mth.DEG_TO_RAD).rotateX(pitchRate * Mth.DEG_TO_RAD).rotateZ(rollRate * Mth.DEG_TO_RAD);
+			if (Math.abs(pitchRate) < 0.01F) {
+				pitchRate = 0;
+			}
+			steeringRate = Mth.lerp(0.38F, steeringRate, steer * 4.5F);
+			if (Math.abs(steeringRate) < 0.01F) {
+				steeringRate = 0;
+			}
+			float turn = inputTicks > 0 ? Mth.wrapDegrees(aimYaw - headingYaw) : 0;
+			yawRate = Mth.clamp(turn * 0.4F, -14, 14) + steeringRate;
+			headingYaw = Mth.wrapDegrees(headingYaw + yawRate);
+			flipPitch = Mth.wrapDegrees(flipPitch + pitchRate);
+			rollRate = 0;
+			rotation.rotationY(-headingYaw * Mth.DEG_TO_RAD).rotateX(flipPitch * Mth.DEG_TO_RAD).normalize();
+			// 键盘转向同时带动视线，下一次鼠标采样不会反向抵消偏航。
+			aimYaw = Mth.wrapDegrees(aimYaw + steeringRate);
+			if (level().isClientSide && steeringRate != 0) {
+				rider.setYRot(rider.getYRot() + steeringRate);
+			}
 		} else {
-			pitchRate = rollRate = yawRate = 0;
-			if (running() || charge > 0 || onGround()) {
-				float heading = vertical ? aimYaw : getYRot();
-				rotation.slerp(new Quaternionf().rotationY(-heading * Mth.DEG_TO_RAD), Math.min(1F, 0.24F * response));
+			pitchRate = rollRate = yawRate = steeringRate = 0;
+			if (flight != IDLE || onGround() || vertical) {
+				rotation.slerp(new Quaternionf().rotationY(-headingYaw * Mth.DEG_TO_RAD), 0.24F * response).normalize();
+				readAngles();
 			}
 		}
-		deltaYaw = 0;
-		rotation.normalize();
-		var front = rotation.transform(new Vector3f(0, 0, 1));
-		double horizontal = Math.hypot(front.x, front.z);
-		if (horizontal > 1E-5) { setYRot((float) Math.atan2(-front.x, front.z) * Mth.RAD_TO_DEG); }
-		setXRot((float) Math.atan2(-front.y, horizontal) * Mth.RAD_TO_DEG);
-		kickRate = kickRate * 0.67F - kick * 0.18F;
-		kick = Mth.clamp(kick + kickRate, -5, 20);
+		setYRot(headingYaw);
+		setXRot(flipPitch);
+		if (!level().isClientSide) {
+			kickRate = kickRate * 0.67F - kick * 0.18F;
+			kick = Mth.clamp(kick + kickRate, -5, 20);
+		}
 	}
 
-	private void fly(ServerLevel level, boolean powered) {
+	// 局部 X 轴不随前后翻转改变，倒飞时不能用前向量的水平投影求偏航。
+	private void readAngles() {
+		var right = rotation.transformPositiveX(new Vector3f());
+		if (right.x * right.x + right.z * right.z > 1E-8F) {
+			headingYaw = (float) Math.atan2(right.z, right.x) * Mth.RAD_TO_DEG;
+		}
+		flipPitch = (float) Math.atan2(-rotation.transformPositiveZ(new Vector3f()).y,
+				rotation.transformPositiveY(new Vector3f()).y) * Mth.RAD_TO_DEG;
+	}
+
+	private void fly(boolean powered, double speed) {
+		var level = level();
 		Vec3 motion = getDeltaMovement();
 		if (isInWater()) {
 			motion = motion.scale(0.8).add(0, 0.04, 0);
 		} else if (powered) {
-			double response = 0.12 * (bamboo() ? 1.18 : 1);
-			Vec3 direction = new Vec3(attitude(1).transform(new Vector3f(0, 1, 0)));
-			double gravity = 0.055;
-			motion = motion.scale(1 - response).add(direction.scale(engine.speed() * response + gravity)).add(0, -gravity, 0);
-			if (vertical) { motion = motion.multiply(0.82, 1, 0.82); }
+			motion = poweredMotion(motion, attitude(1), speed, bamboo(), vertical);
 		} else {
 			motion = motion.scale(onGround() ? 0.86 : 0.985).add(0, -0.055, 0);
 		}
@@ -409,20 +537,34 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		if (isInWater()) { return; }
 		double wall = horizontalCollision ? motion.subtract(after).horizontalDistance() : 0;
 		double impact = Math.max(wall, verticalCollision ? Math.abs(motion.y) : 0);
-		if (onGround() && motion.y < -0.12) { kickRate = 4; }
 		if (impact > 0.7) {
 			setDeltaMovement(after.x * 0.7 - (motion.x - after.x) * 0.48, Math.min(0.42, impact * 0.28),
 					after.z * 0.7 - (motion.z - after.z) * 0.48);
-			level.broadcastEntityEvent(this, (byte) 61);
+		}
+		if (!(level instanceof ServerLevel server)) {
+			return;
+		}
+		if (onGround() && motion.y < -0.12) {
+			kickRate = 4;
+		}
+		if (impact > 0.7) {
+			server.broadcastEntityEvent(this, (byte) 61);
 			playSound(SoundEvents.WOOD_BREAK, 1, 0.7F);
 			if (isVehicle()) {
 				getFirstPassenger().hurt(damageSources().flyIntoWall(), (float) ((impact - 0.55) * (bamboo() ? 5 : 4)));
 			}
 		}
 		if (impact > 0.7 || onGround() && motion.horizontalDistance() > 0.28) {
-			rollRate += random.nextFloat() * 12 - 6;
-			level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.1, getZ(), 12, 0.4, 0.12, 0.4, 0.12);
+			server.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.1, getZ(), 12, 0.4, 0.12, 0.4, 0.12);
 		}
+	}
+
+	private static Vec3 poweredMotion(Vec3 velocity, Quaternionf pose, double speed, boolean bamboo, boolean vertical) {
+		double response = 0.12 * (bamboo ? 1.18 : 1);
+		Vec3 direction = new Vec3(pose.transformPositiveY(new Vector3f()));
+		double gravity = 0.055;
+		Vec3 motion = velocity.scale(1 - response).add(direction.scale(speed * response + gravity)).add(0, -gravity, 0);
+		return vertical ? motion.multiply(0.82, 1, 0.82) : motion;
 	}
 
 	@Override
@@ -456,6 +598,8 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		tag.putInt("Spin", engine.spin());
 		tag.putBoolean("Locked", engine.locked());
 		tag.putBoolean("Running", running());
+		tag.putFloat("HeadingYaw", headingYaw);
+		tag.putFloat("FlipPitch", flipPitch);
 		tag.putFloat("RotX", rotation.x);
 		tag.putFloat("RotY", rotation.y);
 		tag.putFloat("RotZ", rotation.z);
@@ -478,6 +622,14 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		} else {
 			rotation.rotationY(-getYRot() * Mth.DEG_TO_RAD);
 		}
+		if (tag.contains("HeadingYaw") && tag.contains("FlipPitch")) {
+			headingYaw = tag.getFloat("HeadingYaw");
+			flipPitch = tag.getFloat("FlipPitch");
+		} else {
+			readAngles();
+		}
+		setYRot(headingYaw);
+		setXRot(flipPitch);
 		if (engine.locked()) { pitchRate = 14; }
 		syncFlight(running(), false);
 	}

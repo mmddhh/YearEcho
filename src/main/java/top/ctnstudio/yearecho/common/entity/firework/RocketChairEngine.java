@@ -78,7 +78,11 @@ public final class RocketChairEngine<T> {
 	}
 
 	public double speed() {
-		return BASE_SPEED * Math.min(1, fuel / 10) * (1 + powderBoost() + rocketBoost());
+		return speed(fuel, powderBoost() + rocketBoost());
+	}
+
+	static double speed(double fuel, double boost) {
+		return BASE_SPEED * Math.min(1, fuel / 10) * (1 + boost);
 	}
 
 	public void advance(boolean powered, Consumer<T> bloom) {

@@ -18,6 +18,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaternionf;
 import org.lwjgl.glfw.GLFW;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
@@ -36,7 +37,7 @@ public final class RocketChairClient {
 	private static final ResourceLocation OAK = YearEcho.id("textures/gui/rocket_chair_oak.png");
 	private static final ResourceLocation BAMBOO = YearEcho.id("textures/gui/rocket_chair_bamboo.png");
 	private static RocketChairEntity mounted;
-	private static float fov, oldFov, roll, oldRoll;
+	private static float fov, oldFov;
 
 	@SubscribeEvent
 	public static void keys(RegisterKeyMappingsEvent event) {
@@ -44,14 +45,14 @@ public final class RocketChairClient {
 	}
 
 	@SubscribeEvent
-	public static void tick(ClientTickEvent.Post event) {
+	public static void tick(ClientTickEvent.Pre event) {
 		var mc = Minecraft.getInstance();
 		var player = mc.player;
 		boolean exit = false;
 		while (EXIT.consumeClick()) { exit = true; }
 		if (player == null || !(player.getVehicle() instanceof RocketChairEntity chair)) {
 			mounted = null;
-			fov = roll = 0;
+			fov = oldFov = 0;
 			return;
 		}
 		if (mc.isPaused()) { return; }
@@ -62,21 +63,22 @@ public final class RocketChairClient {
 		}
 		var keys = mc.options;
 		int steer = (keys.keyRight.isDown() ? 1 : 0) - (keys.keyLeft.isDown() ? 1 : 0);
-		PacketDistributor.sendToServer(new RocketChairInputPayload(keys.keyUp.isDown(),
-				keys.keyDown.isDown(), steer, player.getYRot(), keys.keyJump.isDown(), exit));
+		var input = new RocketChairInputPayload(keys.keyUp.isDown(),
+				keys.keyDown.isDown(), steer, player.getYRot(), keys.keyJump.isDown(), exit);
+		if (!exit) {
+			chair.control(input);
+		}
+		PacketDistributor.sendToServer(input);
 		oldFov = fov;
-		oldRoll = roll;
 		fov = Mth.lerp(0.22F, fov, Math.min(14, chair.boost() * 9 + Math.max(0, chair.heat() - 50) * 0.07F));
-		roll = Mth.lerp(0.26F, roll, Mth.clamp(chair.bank(1) * 1.8F, -22, 22));
 	}
 
-	@SubscribeEvent
-	public static void angles(ViewportEvent.ComputeCameraAngles event) {
-		if (mounted == null || event.getCamera().isDetached()) return;
-		float t = (float) event.getPartialTick();
-		float shake = mounted.impact() * 2.2F + Math.abs(mounted.recoil(t)) * 0.035F + (mounted.heat() >= 80 ? 0.42F : 0);
-		event.setRoll(event.getRoll() + Mth.lerp(t, oldRoll, roll));
-		event.setPitch(event.getPitch() + shake * Mth.sin((mounted.tickCount + t) * 2.6F));
+	public static Quaternionf cockpitRotation(Player player, RocketChairEntity chair, float partial) {
+		float yaw = Mth.clamp(Mth.wrapDegrees(player.getViewYRot(partial) - chair.headingYaw(partial)), -55F, 55F);
+		float pitch = Mth.clamp(player.getViewXRot(partial), -75F, 75F);
+		float strength = chair.impact() * 2.2F + Math.abs(chair.recoil(partial)) * 0.035F + (chair.heat() >= 80 ? 0.42F : 0);
+		pitch += strength * Mth.sin((chair.tickCount + partial) * 2.6F);
+		return chair.attitude(partial).rotateY(Mth.PI - yaw * Mth.DEG_TO_RAD).rotateX(-pitch * Mth.DEG_TO_RAD).normalize();
 	}
 
 	@SubscribeEvent
@@ -92,10 +94,8 @@ public final class RocketChairClient {
 		float g = Mth.clamp(chair.recoil(partial) / 20 + chair.boost() * 0.14F, 0, 1);
 		model.body.xRot = -0.25F * g;
 		model.body.zRot = -0.12F * lean;
-		var look = chair.attitude(partial).conjugate().transform(player.getViewVector(partial).toVector3f());
-		float pitch = (float) Math.atan2(-look.y, Math.hypot(look.x, look.z));
-		// Keep the head facing forward when the view crosses directly behind the seat.
-		float yaw = (float) Math.atan2(-look.x, Math.max(0.1F, look.z));
+		float pitch = player.getViewXRot(partial) * Mth.DEG_TO_RAD;
+		float yaw = Mth.wrapDegrees(player.getViewYRot(partial) - chair.headingYaw(partial)) * Mth.DEG_TO_RAD;
 		model.head.xRot = Mth.clamp(pitch - g * 0.28F, -0.7F, 0.7F);
 		model.head.yRot = Mth.clamp(yaw + lean * 0.24F, -1, 1);
 		model.hat.copyFrom(model.head);

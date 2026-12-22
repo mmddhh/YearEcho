@@ -15,9 +15,12 @@ public abstract class RocketChairPlayerMixin {
 	@Inject(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
 			at = @At("HEAD"), cancellable = true)
 	private void yearEcho$seat(AbstractClientPlayer player, PoseStack poses, float bob, float yaw, float partial,
-	                           float scale, CallbackInfo callback) {
+							   float scale, CallbackInfo callback) {
 		if (player.getVehicle() instanceof RocketChairEntity chair) {
-			RocketChairRenderer.pose(poses, chair, partial, player.getVehicleAttachmentPoint(chair).y / scale);
+			var attachment = player.getVehicleAttachmentPoint(chair);
+			var offset = chair.seatAnchor(partial).subtract(attachment).subtract(player.getPosition(partial));
+			poses.translate(offset.x / scale, offset.y / scale, offset.z / scale);
+			RocketChairRenderer.pose(poses, chair, partial, attachment.y / scale);
 			callback.cancel();
 		}
 	}
