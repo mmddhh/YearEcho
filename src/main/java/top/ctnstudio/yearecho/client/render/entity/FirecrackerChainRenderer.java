@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import top.ctnstudio.yearecho.client.decoration.SparklerModel;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
-import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
 public final class FirecrackerChainRenderer extends EntityRenderer<FirecrackerChainEntity> {
 	public FirecrackerChainRenderer(EntityRendererProvider.Context context) {
@@ -19,13 +18,7 @@ public final class FirecrackerChainRenderer extends EntityRenderer<FirecrackerCh
 	@Override
 	public void render(FirecrackerChainEntity entity, float yaw, float partialTick, PoseStack poses,
 	                   MultiBufferSource buffers, int light) {
-		double pivot = EntityContactBoxes.pivotY(entity);
-		poses.pushPose();
-		poses.translate(0, pivot, 0);
-		poses.mulPose(EntityContactBoxes.rotation(entity, partialTick));
-		poses.translate(0, entity.modelHeight() - pivot, 0);
-		SparklerModel.renderChain(entity, poses, buffers, light);
-		poses.popPose();
+		SparklerModel.renderChain(entity, partialTick, poses, buffers, light);
 		super.render(entity, yaw, partialTick, poses, buffers, light);
 	}
 

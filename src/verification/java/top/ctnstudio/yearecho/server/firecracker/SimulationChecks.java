@@ -7,6 +7,7 @@ import top.ctnstudio.yearecho.client.creative.CreativeChecks;
 import top.ctnstudio.yearecho.client.decoration.FixtureChecks;
 import top.ctnstudio.yearecho.client.decoration.InkChecks;
 import top.ctnstudio.yearecho.client.granular.GrainConfigChecks;
+import top.ctnstudio.yearecho.common.entity.firework.ChainBodyPhysics;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
 import java.io.IOException;
@@ -28,6 +29,7 @@ public final class SimulationChecks {
 		checkDeadlineUpdates();
 		checkCollisionGeometry();
 		checkSharedContactPoint();
+		checkChainPhysics();
 		GrainConfigChecks.main(args);
 	}
 	private static void checkRescheduling() {
@@ -121,6 +123,62 @@ public final class SimulationChecks {
 		check(face.sharedContactPoint(parallel, normal).distanceToSqr(new Vec3(0.9, 0.6, 0.5)) < 1.0E-12,
 				"Parallel faces must share the midpoint of the contact patch");
 	}
+	private static void checkChainPhysics() {
+		Vec3 down = new Vec3(0, -1, 0);
+		Vec3 anchor = new Vec3(0.12, 1.3, 0);
+		var chain = new ChainBodyPhysics(anchor, down);
+		double radius = ChainBodyPhysics.NODE_RADIUS;
+		var wall = new AABB(-1, 0, -1, 0, 2, 1).inflate(radius);
+		var floor = new AABB(-2, -1, -2, 2, 0, 2).inflate(radius);
+		chain.brush(new AABB(0, 0.2, -0.1, 0.25, 0.46, 0.1), new Vec3(-0.3, 0, 0.2));
+		chain.advance(anchor, down, true, List.of(wall, floor));
+		check(chain.node(0, 1).equals(anchor) && chain.node(6, 1).z > 0.02 && Math.abs(chain.node(1, 1).z) < 0.001,
+				"Brush must bend the lower links without moving the fixed anchor");
+		Vec3 before = chain.node(6, 1);
+		chain.recoil(5, 42);
+		chain.advance(anchor, down, true, List.of(wall, floor));
+		check(chain.node(6, 1).distanceTo(before) > 0.025 && chain.node(6, 0.5F).distanceTo(before.lerp(chain.node(6, 1), 0.5)) < 1E-7,
+				"Burst impulse or interpolation missing");
+		for (int tick = 0; tick < 60; tick++) {
+			chain.advance(anchor, down, true, List.of(wall, floor));
+			for (int i = 1; i <= 6; i++) {
+				check(chain.node(i, 1).x >= radius, "Chain passed through the wall");
+			}
+			checkLinks(chain);
+		}
+		Vec3 stepTop = new Vec3(10, 0.6, 0);
+		Vec3 across = new Vec3(1, 0, 0);
+		var step = new AABB(9, 0, -1, 10.4, 0.5, 1).inflate(radius);
+		var ground = new AABB(9, -1, -1, 12, 0, 1).inflate(radius);
+		for (int tick = 0; tick < 80; tick++) {
+			chain.advance(stepTop, across, false, List.of(step, ground));
+			checkLinks(chain);
+			for (int i = 0; i <= 6; i++) {
+				Vec3 p = chain.node(i, 1);
+				check(p.y >= radius && (p.x >= step.maxX || p.y >= step.maxY), "Chain entered step or ground at " + p);
+			}
+		}
+		check(chain.node(0, 1).distanceTo(stepTop) < 0.2 && chain.node(6, 1).y < 0.25, "Chain failed to drape over step");
+		Vec3 low = new Vec3(0, 0.72, 0);
+		chain = new ChainBodyPhysics(low, down);
+		for (int tick = 0; tick < 40; tick++) {
+			chain.advance(low, down, true, List.of(floor));
+			checkLinks(chain);
+			for (int i = 1; i <= 6; i++) {
+				check(chain.node(i, 1).y >= radius, "Lower link penetrated floor");
+			}
+		}
+		check(chain.node(6, 1).horizontalDistance() > 0.25, "Bottom of hanging chain did not bend along ground: "
+				+ chain.node(6, 1));
+	}
+
+	private static void checkLinks(ChainBodyPhysics chain) {
+		for (int i = 1; i <= 6; i++) {
+			double length = chain.node(i, 1).distanceTo(chain.node(i - 1, 1));
+			check(Math.abs(length - 1.0 / 6) < 1E-4, "Chain link " + i + " has length " + length);
+		}
+	}
+
 	private static void check(boolean condition, String message) {
 		if (!condition) {
 			throw new AssertionError(message);

@@ -57,9 +57,9 @@ public final class SparklerModel {
 		incense = new SparklerModel(FixtureMesh.geometry(resources, "held_incense"), "incense");
 	}
 
-	public static void renderChain(FirecrackerChainEntity entity, PoseStack poses, MultiBufferSource buffers, int light) {
+	public static void renderChain(FirecrackerChainEntity entity, float partialTick, PoseStack poses, MultiBufferSource buffers, int light) {
 		var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(ModGeoResources.texture("firecracker_chain")));
-		chain.draw(poses, vertices, light, null, entity == null ? 0 : entity.getPoppedCount());
+		chain.drawWorld(poses, vertices, light, entity.chainBody(), entity.getPosition(partialTick), partialTick, entity.getPoppedCount());
 	}
 
 	static Vector3f tubeMouth(PoseStack poses) {

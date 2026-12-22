@@ -10,6 +10,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
+import top.ctnstudio.yearecho.common.entity.firework.ChainBodyPhysics;
 import top.ctnstudio.yearecho.common.entity.firework.ChainSwing;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
@@ -208,6 +209,22 @@ public final class FixtureChecks {
 	private static void checkHeldChain() throws IOException {
 		var geometry = read("geo/entity/firecracker/chain.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
 		var model = new HeldChainModel(geometry);
+		var origin = new Vec3(10000, 12, -10000);
+		var down = new Vec3(0, -1, 0);
+		var world = new ChainBodyPhysics(origin, down);
+		world.recoil(5, 121);
+		world.advance(origin, down, true, List.of());
+		var bent = new ChainVertices();
+		model.drawWorld(new PoseStack(), bent, 0, world, origin, 0.5F, 0);
+		for (int i = 0; i < FireworkLocators.BURSTS.size(); i++) {
+			var cap = world.locator(5 - i / 4, FireworkLocators.BURSTS.get(i), 0.5F);
+			if (!bent.hasFaceAt(cap.subtract(origin).toVector3f())) {
+				throw new AssertionError("World burst missed its cracker cap: " + i);
+			}
+		}
+		if (!bent.hasFaceAt(world.locator(5, FireworkLocators.CHAIN_SPARK, 0.5F).subtract(origin).toVector3f())) {
+			throw new AssertionError("World spark missed the fuse");
+		}
 		var swing = new ChainSwing(6);
 		swing.follow(Vec3.ZERO, 0);
 		var poses = new PoseStack();

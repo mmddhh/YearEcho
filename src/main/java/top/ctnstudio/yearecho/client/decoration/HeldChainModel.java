@@ -14,6 +14,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.api.client.HeldItemRenderApi;
+import top.ctnstudio.yearecho.common.entity.firework.ChainBodyPhysics;
 import top.ctnstudio.yearecho.common.entity.firework.ChainSwing;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
@@ -30,6 +31,7 @@ final class HeldChainModel {
 	private final List<FixtureMesh> layers = new ArrayList<>();
 	private final float length;
 	private final FixtureMesh[] crackers = new FixtureMesh[FireworkLocators.BURSTS.size()];
+	private final int perSection = crackers.length / FirecrackerChainEntity.SECTIONS;
 	private Vector3f spark;
 
 	HeldChainModel(JsonObject geometry) {
@@ -123,21 +125,37 @@ final class HeldChainModel {
 			}
 			poses.pushPose();
 			poses.mulPose(rotation.rotationTo(0, -1, 0, link.x, link.y, link.z));
-			poses.translate(0, i * length - 1, 0);
-			var mesh = layers.get(i);
-			mesh.draw(poses.last(), vertices, light, -1);
-			int perSection = crackers.length / layers.size();
-			int first = (layers.size() - 1 - i) * perSection;
-			for (int index = Math.max(first, popped); index < first + perSection; index++) {
-				crackers[index].draw(poses.last(), vertices, light, -1);
-				if (index == popped) {
-					poses.last().pose().transformPosition(tip);
-				}
+			drawSection(poses, vertices, light, i, popped);
+			if (i == layers.size() - 1 - popped / perSection) {
+				poses.last().pose().transformPosition(tip);
 			}
 			poses.popPose();
 			poses.translate(link.x, link.y, link.z);
 		}
 		poses.popPose();
 		return tip;
+	}
+
+	void drawWorld(PoseStack poses, VertexConsumer vertices, int light, ChainBodyPhysics body, Vec3 origin,
+	               float partialTick, int popped) {
+		for (int i = 0; i < layers.size(); i++) {
+			Vec3 offset = body.node(i, partialTick).subtract(origin);
+			poses.pushPose();
+			poses.translate(offset.x, offset.y, offset.z);
+			var link = body.link(i, partialTick);
+			poses.mulPose(ChainBodyPhysics.rotation(link));
+			poses.scale(1, (float) (link.length() / ChainBodyPhysics.LINK_LENGTH), 1);
+			drawSection(poses, vertices, light, i, popped);
+			poses.popPose();
+		}
+	}
+
+	private void drawSection(PoseStack poses, VertexConsumer vertices, int light, int section, int popped) {
+		poses.translate(0, section * length - 1, 0);
+		layers.get(section).draw(poses.last(), vertices, light, -1);
+		int first = (layers.size() - 1 - section) * perSection;
+		for (int index = Math.max(first, popped); index < first + perSection; index++) {
+			crackers[index].draw(poses.last(), vertices, light, -1);
+		}
 	}
 }

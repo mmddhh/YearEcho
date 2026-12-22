@@ -52,8 +52,8 @@ public final class IgnitionSparks {
 				Vec3 local = FireworkLocators.fuseTip(model, carrier.fuseRemainingRatio(1));
 				tip = EntityContactBoxes.localToWorldPosition(carrier, local, 1.0F);
 			}
-		} else if (entity instanceof FirecrackerChainEntity simple && simple.isBurning() && simple.getPoppedCount() == 0) {
-			tip = EntityContactBoxes.localToWorldPosition(simple, FireworkLocators.CHAIN_SPARK, 1.0F);
+		} else if (entity instanceof FirecrackerChainEntity chain && chain.isBurning() && chain.getPoppedCount() == 0) {
+			tip = chain.sparkPosition();
 		} else {
 			return;
 		}
