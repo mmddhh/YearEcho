@@ -1,5 +1,8 @@
 package top.ctnstudio.yearecho.client.effect;
 
+import top.ctnstudio.yearecho.client.decoration.BigRedModel;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -33,6 +36,12 @@ public final class IgnitionSparks {
 
 	public static void tick(Entity entity) {
 		if (!entity.level().isClientSide() || (entity.tickCount + entity.getId()) % 2 != 0) {
+			return;
+		}
+		if (entity instanceof BigRedFirecracker red) {
+			for (int i = 0; i < red.size(); i++) {
+				if (red.section(i).burning()) emit(entity.level(), BigRedModel.spark(red, i));
+			}
 			return;
 		}
 		Vec3 tip;

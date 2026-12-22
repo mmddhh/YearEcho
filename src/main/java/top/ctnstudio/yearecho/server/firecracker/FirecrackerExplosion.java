@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -100,6 +102,9 @@ public class FirecrackerExplosion {
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
 		if (style == Style.STRING_POP || style == Style.STRING_FINALE) {
 			scareNearby(level, pos, owner);
+			for (var red : BigRedFirecracker.near(level, new AABB(pos, pos).inflate(CHAIN_RADIUS))) {
+				if (red != source) red.recoil(pos, CHAIN_RADIUS);
+			}
 			var field = new BlastField(level, pos, SNAP_POWER, 1.0F);
 			for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(CHAIN_RADIUS),
 					entity -> canKnockback(entity, pos, CHAIN_RADIUS))) {

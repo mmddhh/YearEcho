@@ -6,7 +6,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
@@ -213,7 +212,6 @@ public final class EntityContactBoxes {
 
 	private static AABB bodyBounds(PhysicsBody prop) {
 		return switch (prop) {
-			case BigRedFirecracker ignored -> YearEchoEntityTypes.BIG_RED_FIRECRACKER_BOUNDS;
 			case ThrownFirecracker thrown -> thrown.isLarge() ? YearEchoEntityTypes.BIG_FIRECRACKER_BOUNDS
 					: YearEchoEntityTypes.FIRECRACKER_NORMAL_BOUNDS;
 			case FirecrackerChainEntity firework -> firework.localContactBounds();

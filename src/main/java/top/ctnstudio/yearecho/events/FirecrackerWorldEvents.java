@@ -256,6 +256,9 @@ public class FirecrackerWorldEvents {
 		ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
 
 		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
+		for (var red : BigRedFirecracker.near(server, new AABB(center, center).inflate(range))) {
+			red.recoil(center, range);
+		}
 		List<Entity> bodies = server.getEntities((Entity) null, new AABB(center, center).inflate(range),
 				entity -> entity instanceof PhysicsBody && entity.isAlive()
 						&& entity.position().distanceToSqr(center) <= rangeSqr);
@@ -332,7 +335,10 @@ public class FirecrackerWorldEvents {
 		List<Entity> candidateEntities = server.getEntities(sourceEntity,
 				new AABB(center, center).inflate(chainRadius),
 				entity -> entity.isAlive() && entity.position().distanceToSqr(center) <= chainRadiusSqr
-						&& isChainCandidateEntity(entity));
+						&& !(entity instanceof BigRedFirecracker) && isChainCandidateEntity(entity));
+		for (var red : BigRedFirecracker.near(server, new AABB(center, center).inflate(chainRadius))) {
+			if (red != sourceEntity && red.within(center, chainRadiusSqr)) candidateEntities.add(red);
+		}
 
 		if (!candidateBlocks.isEmpty()) {
 			event.getAffectedBlocks().removeIf(candidateBlocks::contains);
@@ -371,7 +377,7 @@ public class FirecrackerWorldEvents {
 	private static boolean isChainCandidateEntity(Entity entity) {
 		BigRedFirecracker red = BigRedFirecracker.from(entity);
 		if (red != null) {
-			return !red.isBurning();
+			return true;
 		}
 		if (entity instanceof FireworkCarrierEntity carrier && carrier.isSpentTube()) {
 			return false;

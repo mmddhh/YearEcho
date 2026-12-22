@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
+import top.ctnstudio.yearecho.client.decoration.BigRedModel;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
@@ -244,15 +244,11 @@ public class FirecrackerClientEvents {
 	}
 
 	@SubscribeEvent
-	public static void registerSectionModel(ModelEvent.RegisterAdditional event) {
-		event.register(BigRedFirecrackerRenderer.SECTION);
-	}
-
-	@SubscribeEvent
 	public static void bakeHeldModels(EntityRenderersEvent.AddLayers event) {
 		var resources = Minecraft.getInstance().getResourceManager();
 		BasinHeadwear.reload(resources);
 		SparklerModel.reload(resources);
+		BigRedModel.reload(resources);
 		LighterModel.reload(resources);
 	}
 

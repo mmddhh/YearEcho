@@ -72,7 +72,9 @@ final class ChainProgressChecks {
 		var red = new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), level);
 		red.setPos(pos.above().getBottomCenter());
 		helper.assertTrue(level.addFreshEntity(red), "Missing Big Red");
-		PyroProgress.advanceWire(level, pos, owner, () -> PyroProgress.entityLit(red, owner));
+		PyroProgress.advanceWire(level, pos, owner, () -> red.igniteNear(level, owner, pos.getCenter(), 1));
+		helper.assertTrue(red.size() == 1 && red.section(0).remaining(level.getGameTime(), 0) == 1,
+				"Wire did not ignite the nearest Big Red section");
 		helper.assertTrue(done(player, "fuse_chain"), "Wire activation count lost on reload");
 		PyroProgress.stringPop(level, red, owner);
 		helper.assertTrue(done(player, "long_fuse_32"), "Wire length lost on reload");

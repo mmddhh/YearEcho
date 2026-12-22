@@ -2,6 +2,9 @@ package top.ctnstudio.yearecho.common.entity.firecracker;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,18 +15,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
-import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedPhysics.Section;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.item.firecracker.BigRedFirecrackerItem;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
@@ -34,539 +35,620 @@ import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.entity.PropInteractionUtil;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
-import java.util.ArrayDeque;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
-/**
- * 独立参与物理模拟的一节大地红。
- */
-public class BigRedFirecracker extends PhysicsPropEntity {
+public final class BigRedFirecracker extends Entity {
 	public static final float HEIGHT = 0.1875F;
 	public static final int CAPACITY = 200;
 	public static final int INITIAL_DELAY = 20;
 	public static final int POP_INTERVAL = 2;
-	private static final double SECTION_STEP = 0.25;
-	private static final double SEARCH_RADIUS = CAPACITY * SECTION_STEP + 4.0;
+	public static final double SECTION_STEP = 0.25;
+	private static final double MARGIN = 0.18;
+	private static final EntityDataAccessor<Optional<UUID>> HOLDER = SynchedEntityData.defineId(
+			BigRedFirecracker.class, EntityDataSerializers.OPTIONAL_UUID);
+	private static final EntityDataAccessor<Boolean> OFF_HAND = SynchedEntityData.defineId(
+			BigRedFirecracker.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<CompoundTag> STATE = SynchedEntityData.defineId(
+			BigRedFirecracker.class, EntityDataSerializers.COMPOUND_TAG);
+	private static final EntityDataAccessor<CompoundTag> POSITIONS = SynchedEntityData.defineId(
+			BigRedFirecracker.class, EntityDataSerializers.COMPOUND_TAG);
 
-	private static final EntityDataAccessor<Integer> INDEX =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<ItemStack> ITEM =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.ITEM_STACK);
-	private static final EntityDataAccessor<Optional<UUID>> HOLDER =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.OPTIONAL_UUID);
-	private static final EntityDataAccessor<Boolean> OFF_HAND =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.BOOLEAN);
-	private static final EntityDataAccessor<Boolean> BURNING =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.BOOLEAN);
-	private static final EntityDataAccessor<Boolean> SPENT =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.BOOLEAN);
-	private static final EntityDataAccessor<Long> FUSE_DEADLINE =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.LONG);
-	private static final EntityDataAccessor<Optional<UUID>> BURN_OWNER =
-			SynchedEntityData.defineId(BigRedFirecracker.class, EntityDataSerializers.OPTIONAL_UUID);
+	private final List<Section> sections = new ArrayList<>(List.of(new Section(Vec3.ZERO)));
+	private int selectedSlot;
+	private int firstIndex;
+	private boolean sleeping;
+	private boolean dirty = true;
+	private boolean receivedPositions;
+	private long lastUpdate;
+	private int lerpTicks = 1;
 
 	public BigRedFirecracker(EntityType<? extends BigRedFirecracker> type, Level level) {
 		super(type, level);
 	}
 
-	private BigRedFirecracker(int index, Vec3 start, Vec3 end, ItemStack item, Level level) {
-		this(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), level);
-		entityData.set(INDEX, index);
-		setItem(item);
-		initialize(start, end);
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		builder.define(HOLDER, Optional.empty());
+		builder.define(OFF_HAND, false);
+		builder.define(STATE, new CompoundTag());
+		builder.define(POSITIONS, new CompoundTag());
 	}
 
 	public static @Nullable BigRedFirecracker from(@Nullable Entity entity) {
-		return entity instanceof BigRedFirecracker part && part.isAlive() ? part.chainRoot() : null;
+		return entity instanceof BigRedFirecracker red && red.isAlive() ? red : null;
 	}
 
 	public static @Nullable BigRedFirecracker pulledBy(Player player) {
-		for (BigRedFirecracker part : player.level().getEntitiesOfClass(BigRedFirecracker.class,
-				player.getBoundingBox().inflate(SEARCH_RADIUS), BigRedFirecracker::isAlive)) {
-			if (part.entityData.get(HOLDER).map(player.getUUID()::equals).orElse(false)) {
-				return part;
-			}
+		for (var red : near(player.level(), player.getBoundingBox().inflate(6))) {
+			if (red.holder() == player) return red;
 		}
 		return null;
 	}
 
-	public static boolean place(ServerLevel server, Player player, InteractionHand hand, Vec3 origin) {
-		ItemStack source = player.getItemInHand(hand);
-		if (!source.is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
-			return false;
-		}
-		ItemStack sectionItem = source.copyWithCount(1);
-		sectionItem.remove(YearEchoDataComponents.FUSE.get());
-		BigRedFirecrackerItem.clearRemaining(sectionItem);
-		FuseState fuse = source.get(YearEchoDataComponents.FUSE.get());
-		Vec3 target = FuseExposure.handPoint(player, hand);
-		Vec3 delta = target.subtract(origin);
-		double distance = delta.length();
-		Vec3 direction = distance < 1.0E-8 ? new Vec3(0, 1, 0) : delta.scale(1.0 / distance);
-		int count = Math.clamp((int) Math.ceil(Math.max(distance, HEIGHT) / SECTION_STEP), 1, BigRedFirecrackerItem.remaining(source));
-		List<BigRedFirecracker> parts = new ArrayList<>(count);
-		for (int index = 0; index < count; index++) {
-			Vec3 start = index == 0 ? origin : origin.add(direction.scale(SECTION_STEP * index));
-			Vec3 end = index == count - 1 ? target : origin.add(direction.scale(SECTION_STEP * (index + 1)));
-			BigRedFirecracker part = new BigRedFirecracker(index, start, end, sectionItem, server);
-			if (!server.addFreshEntity(part)) {
-				for (BigRedFirecracker created : parts) {
-					created.discard();
-				}
-				return false;
-			}
-			parts.add(part);
-		}
-		for (int index = 1; index < parts.size(); index++) {
-			BigRedFirecracker child = parts.get(index - 1);
-			BigRedFirecracker parent = parts.get(index);
-			child.attachToEntity(parent, child.endPoint());
-		}
-		BigRedFirecracker tail = parts.getLast();
-		if (fuse == null) {
-			if (player.getAbilities().instabuild) {
-				tail.entityData.set(HOLDER, Optional.of(player.getUUID()));
-				tail.entityData.set(OFF_HAND, hand == InteractionHand.OFF_HAND);
-				tail.attachToEntity(player, target);
-			} else {
-				ItemStack held = source.split(1);
-				int left = BigRedFirecrackerItem.remaining(held) - count;
-				if (left > 0) {
-					BigRedFirecrackerItem.setRemaining(held, left);
-					player.setItemInHand(hand, held);
-					if (!source.isEmpty()) {
-						player.getInventory().placeItemBackInInventory(source);
-					}
-					tail.entityData.set(HOLDER, Optional.of(player.getUUID()));
-					tail.entityData.set(OFF_HAND, hand == InteractionHand.OFF_HAND);
-					tail.attachToEntity(player, target);
-				} else {
-					player.setItemInHand(hand, source);
-				}
-			}
-		} else {
-			tail.ignite(server, fuse.owner(), Math.min(INITIAL_DELAY, fuse.remaining(FuseState.now(server))));
-			if (!player.getAbilities().instabuild) {
-				source.shrink(1);
-				player.setItemInHand(hand, source);
-			}
-		}
-		server.playSound(null, BlockPos.containing(origin), SoundEvents.WOOL_PLACE,
-				SoundSource.BLOCKS, .85F, 1.0F);
-		return true;
-	}
-
-	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		super.defineSynchedData(builder);
-		builder.define(INDEX, 0);
-		builder.define(ITEM, ItemStack.EMPTY);
-		builder.define(HOLDER, Optional.empty());
-		builder.define(OFF_HAND, false);
-		builder.define(BURNING, false);
-		builder.define(SPENT, false);
-		builder.define(FUSE_DEADLINE, Long.MIN_VALUE);
-		builder.define(BURN_OWNER, Optional.empty());
-	}
-
-	private void initialize(Vec3 start, Vec3 end) {
-		Vec3 axis = end.subtract(start);
-		if (axis.lengthSqr() < 1.0E-10) {
-			axis = new Vec3(0.0, 1.0, 0.0);
-		}
-		axis = axis.normalize();
-		setPhysicsRotation(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), axis.toVector3f()));
-		Vec3 center = start.add(end).scale(0.5);
-		setPos(center.x, center.y - EntityContactBoxes.pivotY(this), center.z);
-		refreshContactBoundingBox();
-	}
-
-	public int index() {
-		return entityData.get(INDEX);
-	}
-
-	public ItemStack getItem() {
-		ItemStack item = entityData.get(ITEM);
-		return item.isEmpty() ? new ItemStack(YearEchoItems.BIG_RED_FIRECRACKER.get()) : item;
-	}
-
-	@Override
-	public ItemStack getPickedResult(@NotNull HitResult target) {
-		return recoveryStack();
-	}
-
-	public void setItem(ItemStack item) {
-		ItemStack section = item.isEmpty() ? new ItemStack(YearEchoItems.BIG_RED_FIRECRACKER.get()) : item.copyWithCount(1);
-		BigRedFirecrackerItem.clearRemaining(section);
-		entityData.set(ITEM, section);
-	}
-
-	private Vec3 startPoint() {
-		return EntityContactBoxes.localToWorldPosition(this, Vec3.ZERO, 1.0F);
-	}
-
-	private Vec3 endPoint() {
-		return EntityContactBoxes.localToWorldPosition(this, new Vec3(0.0, HEIGHT, 0.0), 1.0F);
-	}
-
-	private Vec3 centerPoint(float partialTick) {
-		return EntityContactBoxes.at(this, partialTick).center();
-	}
-
-	private List<BigRedFirecracker> connectedFirecrackers() {
-		AABB search = getBoundingBox().inflate(SEARCH_RADIUS);
-		List<BigRedFirecracker> candidates = level().getEntitiesOfClass(BigRedFirecracker.class, search,
-				part -> part.isAlive());
-		Map<UUID, BigRedFirecracker> byId = new HashMap<>(candidates.size());
-		Map<UUID, List<BigRedFirecracker>> children = new HashMap<>();
-		for (BigRedFirecracker candidate : candidates) {
-			byId.put(candidate.getUUID(), candidate);
-			UUID anchor = candidate.ropeAnchorId();
-			if (anchor != null) {
-				children.computeIfAbsent(anchor, ignored -> new ArrayList<>()).add(candidate);
-			}
-		}
-		List<BigRedFirecracker> connected = new ArrayList<>();
-		Set<BigRedFirecracker> visited = new HashSet<>();
-		Deque<BigRedFirecracker> pending = new ArrayDeque<>();
-		pending.add(this);
-		while (!pending.isEmpty()) {
-			BigRedFirecracker current = pending.removeFirst();
-			if (!visited.add(current)) {
-				continue;
-			}
-			connected.add(current);
-			pending.addAll(children.getOrDefault(current.getUUID(), List.of()));
-			UUID parent = current.ropeAnchorId();
-			if (parent != null) {
-				BigRedFirecracker parentPart = byId.get(parent);
-				if (parentPart != null) {
-					pending.addLast(parentPart);
-				}
-			}
-		}
-		connected.sort(Comparator.comparingInt(BigRedFirecracker::index));
-		return connected;
-	}
-
-	private BigRedFirecracker chainRoot() {
-		return connectedFirecrackers().stream().min(Comparator.comparingInt(BigRedFirecracker::index)).orElse(this);
-	}
-
 	public @Nullable Player holder() {
-		UUID holder = entityData.get(HOLDER).orElse(null);
-		if (holder == null) {
-			for (BigRedFirecracker part : connectedFirecrackers()) {
-				holder = part.entityData.get(HOLDER).orElse(null);
-				if (holder != null) {
-					break;
-				}
-			}
-		}
-		return holder == null ? null : level().getPlayerByUUID(holder);
+		return entityData.get(HOLDER).map(level()::getPlayerByUUID).orElse(null);
 	}
 
 	public InteractionHand hand() {
 		return entityData.get(OFF_HAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 	}
 
-	public boolean isBurning() {
-		for (BigRedFirecracker part : connectedFirecrackers()) {
-			if (part.entityData.get(BURNING)) {
-				return true;
-			}
-		}
-		return false;
+	public int size() {
+		return sections.size();
 	}
 
-	@Override
-	protected boolean isRigidRopeConnection() {
+	public Section section(int index) {
+		return sections.get(index);
+	}
+
+	public boolean isBurning() {
+		return sections.stream().anyMatch(Section::burning);
+	}
+
+	public static boolean place(ServerLevel server, Player player, InteractionHand hand, Vec3 origin) {
+		return place(server, player, hand, origin, null);
+	}
+
+	public static boolean place(ServerLevel server, Player player, InteractionHand hand, Vec3 origin, @Nullable BlockPos pin) {
+		ItemStack stack = player.getItemInHand(hand);
+		if (!stack.is(YearEchoItems.BIG_RED_FIRECRACKER.get()) || pulledBy(player) != null) return false;
+		var red = new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), server);
+		red.setPos(origin);
+		Section start = red.section(0);
+		start.waxed = FirecrackerWaterproof.hasCoating(stack);
+		start.pinBlock = pin;
+		var fuse = stack.get(YearEchoDataComponents.FUSE);
+		if (fuse != null) {
+			Vec3 direction = player.getLookAngle().multiply(1, 0, 1).normalize();
+			for (int i = 1; i < BigRedFirecrackerItem.remaining(stack); i++) {
+				Vec3 last = red.sections.getLast().pos;
+				Vec3 next = BigRedPhysics.feedPoint(server, last, last.add(direction));
+				if (next.distanceToSqr(last) < 0.01) direction = direction.yRot((float) Math.PI / 2);
+				red.append(next);
+			}
+		}
+		red.refreshBounds();
+		if (!server.addFreshEntity(red) || red.isRemoved()) return false;
+		if (pin != null) player.getOffhandItem().consume(1, player);
+		if (fuse != null) {
+			red.light(server, start, fuse.owner(), Math.min(INITIAL_DELAY, fuse.remaining(FuseState.now(server))));
+			PyroProgress.transferred(server, red, fuse);
+			stack.shrink(1);
+		} else {
+			red.selectedSlot = player.getInventory().selected;
+			red.entityData.set(HOLDER, Optional.of(player.getUUID()));
+			red.entityData.set(OFF_HAND, hand == InteractionHand.OFF_HAND);
+			red.consume(player, stack, 1);
+		}
+		red.sync();
+		server.playSound(null, BlockPos.containing(origin), SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, .85F, 1);
 		return true;
 	}
 
-	@Override
-	protected double getRopeConstraintLength() {
-		return 0.0;
+	private void append(Vec3 point) {
+		Section next = new Section(point);
+		next.waxed = sections.getLast().waxed;
+		sections.add(next);
+		dirty = true;
 	}
 
-	@Override
-	protected boolean shouldSimulatePhysics() {
-		// 手持末节只用于标记手部锚点。将它排除在物理解算组之外，
-		// 避免玩家移动时拖动先前放出的所有节段。
-		return !entityData.get(SPENT) && entityData.get(HOLDER).isEmpty();
-	}
-
-	@Override
-	public boolean participatesInObbContact() {
-		return isAlive() && !entityData.get(SPENT);
-	}
-
-	@Override
-	public boolean canBeCollidedWith() {
-		return participatesInObbContact();
-	}
-
-	@Override
-	public boolean isPickable() {
-		return canBeCollidedWith();
-	}
-
-	@Override
-	public boolean canCollideWith(@NotNull Entity other) {
-		return other instanceof BigRedFirecracker || super.canCollideWith(other);
-	}
-
-	@Override
-	public boolean ignoresLaunchContact(Entity other) {
-		// 手持鞭串由手部目标点控制。与玩家身体接触时，
-		// 应避免鞭串充当移动平台或反过来推动持有者。
-		return other instanceof Player || super.ignoresLaunchContact(other);
-	}
-
-	private void pull(ServerLevel server) {
-		Player player = holder();
-		if (player == null || !player.isAlive() || player.isSpectator()
-				|| !player.mayBuild() || player.level() != level()) {
-			return;
+	private void consume(Player player, ItemStack stack, int count) {
+		int left = player.getAbilities().instabuild ? CAPACITY - size() : BigRedFirecrackerItem.remaining(stack) - count;
+		player.displayClientMessage(Component.translatable("message.yearecho.big_red_firecracker_length",
+				stack.getHoverName(), left, CAPACITY), true);
+		if (!player.getAbilities().instabuild) {
+			if (left == 0) stack.shrink(1);
+			else BigRedFirecrackerItem.setRemaining(stack, left);
 		}
-		if (hand() == InteractionHand.MAIN_HAND && player.getInventory().selected < 0) {
-			return;
+		if (left == 0 || size() == CAPACITY) finishPull();
+	}
+
+	private @Nullable Vec3 pull() {
+		Player player = holder();
+		if (player == null || !player.isAlive() || player.isSpectator() || player.getInventory().selected != selectedSlot
+				|| !player.getItemInHand(hand()).is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
+			finishPull();
+			return null;
 		}
 		Vec3 target = FuseExposure.handPoint(player, hand());
-		BigRedFirecracker oldTail = this;
-		while (oldTail != null && oldTail.startPoint().distanceTo(target) > SECTION_STEP
-				&& !oldTail.entityData.get(SPENT)) {
-			Vec3 extensionStart = oldTail.startPoint();
-			Vec3 next = extensionStart.add(target.subtract(extensionStart).normalize().scale(SECTION_STEP));
-			oldTail.detachGlue();
-			oldTail.entityData.set(HOLDER, Optional.empty());
-			oldTail.entityData.set(OFF_HAND, false);
-			oldTail.initialize(extensionStart, next);
-			int nextIndex = oldTail.index() + 1;
-			ItemStack held = player.getItemInHand(hand());
-			if (held.isEmpty() || !held.is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
-				return;
-			}
-			int left = BigRedFirecrackerItem.remaining(held);
-			if (left <= 0) {
-				return;
-			}
-			ItemStack sectionItem = held.copyWithCount(1);
-			BigRedFirecrackerItem.clearRemaining(sectionItem);
-			BigRedFirecracker newTail = new BigRedFirecracker(nextIndex, next, target, sectionItem, server);
-			if (!server.addFreshEntity(newTail)) {
-				return;
-			}
-			oldTail.attachToEntity(newTail, oldTail.endPoint());
-			BigRedFirecrackerItem.setRemaining(held, left - 1);
-			newTail.entityData.set(HOLDER, Optional.of(player.getUUID()));
-			newTail.entityData.set(OFF_HAND, hand() == InteractionHand.OFF_HAND);
-			newTail.attachToEntity(player, target);
-			if (left == 1) {
-				player.setItemInHand(hand(), ItemStack.EMPTY);
-				newTail.finishPull();
-				return;
-			}
-			oldTail = newTail;
+		if (target.distanceToSqr(sections.getLast().pos) > 64) {
+			finishPull();
+			return null;
 		}
+		var stack = player.getItemInHand(hand());
+		int limit = Math.min(CAPACITY - size(), BigRedFirecrackerItem.remaining(stack));
+		int count = 0;
+		while (count < limit) {
+			Vec3 last = sections.getLast().pos;
+			if (last.distanceToSqr(target) <= SECTION_STEP * SECTION_STEP + 1E-8) break;
+			Vec3 next = BigRedPhysics.feedPoint(level(), last, target);
+			if (next.distanceToSqr(last) < SECTION_STEP * SECTION_STEP * 0.9) break;
+			append(next);
+			count++;
+		}
+		if (count > 0 || tickCount % 20 == 0) consume(player, stack, count);
+		return entityData.get(HOLDER).isPresent() ? target : null;
 	}
 
 	private void finishPull() {
-		List<BigRedFirecracker> chain = connectedFirecrackers();
-		for (BigRedFirecracker part : chain) {
-			if (part.entityData.get(HOLDER).isPresent()) {
-				part.detachGlue();
-			}
-			part.entityData.set(HOLDER, Optional.empty());
-			part.entityData.set(OFF_HAND, false);
+		Player player = holder();
+		if (player != null) {
+			player.displayClientMessage(Component.literal("✔ ").append(YearEchoItems.BIG_RED_FIRECRACKER.get().getDescription())
+					.append("  ").append(Component.translatable("tooltip.yearecho.big_red", size(), CAPACITY)), true);
 		}
-	}
-
-	private ItemStack recoveryStack() {
-		ItemStack result = getItem().copyWithCount(1);
-		BigRedFirecrackerItem.clearRemaining(result);
-		return result;
-	}
-
-	public boolean ignite(ServerLevel server, @Nullable UUID owner) {
-		return ignite(server, owner, INITIAL_DELAY);
-	}
-
-	private boolean ignite(ServerLevel server, @Nullable UUID owner, int delay) {
-		if (isRemoved() || entityData.get(SPENT) || entityData.get(BURNING)) {
-			return false;
-		}
-		entityData.set(BURNING, true);
-		entityData.set(BURN_OWNER, Optional.ofNullable(owner));
-		entityData.set(FUSE_DEADLINE, server.getGameTime() + delay);
-		PyroProgress.entityLit(this, owner);
-		YearEchoSounds.ignite(server, centerPoint(1.0F));
-		return true;
-	}
-
-	public void igniteNear(ServerLevel server, @Nullable UUID owner, Vec3 center, int delay) {
-		BigRedFirecracker nearest = null;
-		double distance = Double.POSITIVE_INFINITY;
-		for (BigRedFirecracker part : connectedFirecrackers()) {
-			if (part.entityData.get(SPENT)) {
-				continue;
-			}
-			double next = part.position().distanceToSqr(center);
-			if (next < distance) {
-				distance = next;
-				nearest = part;
-			}
-		}
-		if (nearest != null) {
-			nearest.ignite(server, owner, delay);
-		}
-	}
-
-	private void pop(ServerLevel server) {
-		if (!entityData.get(BURNING) || entityData.get(SPENT)) {
-			return;
-		}
-		UUID owner = entityData.get(BURN_OWNER).orElse(null);
-		entityData.set(BURNING, false);
-		entityData.set(SPENT, true);
-		List<BigRedFirecracker> chain = connectedFirecrackers();
-		long remaining = chain.stream().filter(part -> !part.entityData.get(SPENT)).count();
-		FirecrackerExplosion.burstLight(server, centerPoint(1.0F), this, owner,
-				remaining == 0 ? Style.STRING_FINALE : Style.STRING_POP);
-		// 只沿节序向相邻节传火，防止鞭串折叠时跳过中间几节。
-		for (BigRedFirecracker neighbor : chain) {
-			if (Math.abs(neighbor.index() - index()) == 1 && !neighbor.entityData.get(SPENT)) {
-				neighbor.ignite(server, owner, POP_INTERVAL);
-			}
-		}
-		if (remaining == 0) {
-			for (BigRedFirecracker part : chain) {
-				part.discard();
-			}
-		}
+		entityData.set(HOLDER, Optional.empty());
+		entityData.set(OFF_HAND, false);
+		sleeping = false;
 	}
 
 	@Override
-	public void tick() {
-		if (level() instanceof ServerLevel server && entityData.get(HOLDER).isPresent() && !isRemoved()) {
-			// 绳索解算前先延长鞭串。原末节留在已有绳链的末端，
-			// 只有新生成的一节跟随手部移动。
-			pull(server);
-		}
-		super.tick();
-	}
-
-	@Override
-	protected void afterPhysicsTick() {
-		if (!(level() instanceof ServerLevel server) || isRemoved()) {
-			return;
-		}
-		if (entityData.get(BURNING) && server.getGameTime() >= entityData.get(FUSE_DEADLINE)) {
-			pop(server);
+	public void setPos(double x, double y, double z) {
+		super.setPos(x, y, z);
+		if (sections != null && size() == 1 && !receivedPositions) {
+			if (!section(0).pos.equals(position())) section(0).pos = section(0).prevPos = position();
+			setBoundingBox(new AABB(position(), position()).inflate(MARGIN));
 		}
 	}
 
-	@Override
-	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
-		if (player == holder()) {
-			if (!level().isClientSide) {
-				finishPull();
-			}
-			return InteractionResult.sidedSuccess(level().isClientSide);
+	private void refreshBounds() {
+		Vec3 first = section(0).pos;
+		double minX = first.x, minY = first.y, minZ = first.z, maxX = first.x, maxY = first.y, maxZ = first.z;
+		double x = 0, y = 0, z = 0;
+		for (var node : sections) {
+			Vec3 p = node.pos;
+			minX = Math.min(minX, p.x);
+			minY = Math.min(minY, p.y);
+			minZ = Math.min(minZ, p.z);
+			maxX = Math.max(maxX, p.x);
+			maxY = Math.max(maxY, p.y);
+			maxZ = Math.max(maxZ, p.z);
+			x += p.x;
+			y += p.y;
+			z += p.z;
 		}
-		if (isBurning()) {
-			return InteractionResult.PASS;
-		}
-		ItemStack held = player.getItemInHand(hand);
-		if (FuseIgnitionUtil.isIgniter(held)) {
-			if (level() instanceof ServerLevel server && ignite(server, player.getUUID())) {
-				if (IncenseItem.isLit(held)) {
-					IncenseItem.litCracker(player);
-				}
-				FuseIgnitionUtil.consumeIgniter(player, hand, held);
-				return InteractionResult.sidedSuccess(level().isClientSide);
-			}
-			return InteractionResult.PASS;
-		}
-		InteractionResult wax = PropInteractionUtil.tryWaxOrUnwax(this, player, hand,
-				FirecrackerWaterproof.hasCoating(getItem()), coated -> setItem(coated
-						? FirecrackerWaterproof.applyCoating(getItem())
-						: FirecrackerWaterproof.removeCoating(getItem())));
-		if (wax.consumesAction()) {
-			return wax;
-		}
-		if (holder() != null || PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
-			return InteractionResult.PASS;
-		}
-		return PropInteractionUtil.recover(this, player, hand, recoveryStack(), SoundEvents.WOOL_BREAK, .7F, 1.0F);
-	}
-
-	@Override
-	public boolean skipAttackInteraction(@NotNull Entity attacker) {
-		if (attacker instanceof Player player && !isBurning() && holder() == null) {
-			PropInteractionUtil.breakByPlayer(this, player, recoveryStack(),
-					SoundEvents.WOOL_BREAK, .7F, 1.0F);
-		}
-		return true;
-	}
-
-	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		tag.putInt("BigRedFirecrackerIndex", index());
-		tag.put("BigRedFirecrackerItem", getItem().save(registryAccess()));
-		tag.putBoolean("BigRedFirecrackerBurning", entityData.get(BURNING));
-		tag.putBoolean("BigRedFirecrackerSpent", entityData.get(SPENT));
-		tag.putLong("BigRedFirecrackerFuseDelay", Math.max(0L, entityData.get(FUSE_DEADLINE) - level().getGameTime()));
-		UUID owner = entityData.get(BURN_OWNER).orElse(null);
-		if (owner != null) {
-			tag.putUUID("BigRedFirecrackerBurnOwner", owner);
-		}
-		UUID holder = entityData.get(HOLDER).orElse(null);
-		if (holder != null) {
-			tag.putUUID("BigRedFirecrackerHolder", holder);
-			tag.putBoolean("BigRedFirecrackerOffHand", entityData.get(OFF_HAND));
-		}
-	}
-
-	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		entityData.set(INDEX, Math.max(0, tag.getInt("BigRedFirecrackerIndex")));
-		if (tag.contains("BigRedFirecrackerItem")) {
-			setItem(ItemStack.parseOptional(registryAccess(), tag.getCompound("BigRedFirecrackerItem")));
-		}
-		entityData.set(BURNING, tag.getBoolean("BigRedFirecrackerBurning"));
-		entityData.set(SPENT, tag.getBoolean("BigRedFirecrackerSpent"));
-		entityData.set(FUSE_DEADLINE, level().getGameTime() + Math.max(0L, tag.getLong("BigRedFirecrackerFuseDelay")));
-		entityData.set(BURN_OWNER, tag.hasUUID("BigRedFirecrackerBurnOwner")
-				? Optional.of(tag.getUUID("BigRedFirecrackerBurnOwner")) : Optional.empty());
-		entityData.set(HOLDER, tag.hasUUID("BigRedFirecrackerHolder")
-				? Optional.of(tag.getUUID("BigRedFirecrackerHolder")) : Optional.empty());
-		entityData.set(OFF_HAND, tag.getBoolean("BigRedFirecrackerOffHand"));
+		setPosRaw(x / size(), y / size(), z / size());
+		setBoundingBox(new AABB(minX, minY, minZ, maxX, maxY, maxZ).inflate(MARGIN));
 	}
 
 	@Override
 	public boolean shouldRenderAtSqrDistance(double distance) {
-		return distance < 4096.0;
+		double range = 64 + size() * SECTION_STEP;
+		return distance < range * range;
+	}
+
+	@Override
+	public boolean isPickable() {
+		return isAlive();
 	}
 
 	@Override
 	public boolean canUsePortal(boolean allowPassengers) {
 		return false;
+	}
+
+	@Override
+	protected boolean updateInWaterStateAndDoFluidPushing() {
+		// 整串包围盒包含大片空地。水和熔岩仅在各节接触处判定。
+		return false;
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (!(level() instanceof ServerLevel server) || isRemoved()) return;
+		Vec3 hand = entityData.get(HOLDER).isPresent() ? pull() : null;
+		kick(server);
+		if (sleeping && (tickCount + getId()) % 10 != 0) return;
+		for (var node : sections) {
+			if (node.pinned() && server.hasChunkAt(node.pinBlock) && server.getBlockState(node.pinBlock).isAir()) {
+				node.pinBlock = null;
+				dirty = true;
+			}
+		}
+		double motion = BigRedPhysics.advance(sections, area -> server.getBlockCollisions(null, area), hand);
+		refreshBounds();
+		burn(server);
+		if (isRemoved()) return;
+		boolean rest = hand == null && !isBurning() && motion < 1E-6;
+		if (dirty || rest != sleeping || !rest && tickCount % 2 == 0) sync();
+		sleeping = rest;
+	}
+
+	private void kick(ServerLevel server) {
+		for (var living : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.3),
+				body -> body.isAlive() && !body.isSpectator() && body != holder())) {
+			Vec3 movement = living.position().subtract(living.xOld, living.yOld, living.zOld).multiply(1, 0, 1);
+			if (movement.horizontalDistanceSqr() < 1E-5) movement = living.getDeltaMovement().multiply(1, 0, 1);
+			double speed = Math.min(0.4, movement.length());
+			if (speed < 0.015) continue;
+			Vec3 kick = movement.normalize().scale(speed * 0.65).add(0, speed * 0.2, 0);
+			for (var node : sections) {
+				double gap = Math.sqrt(living.getBoundingBox().distanceToSqr(node.pos));
+				if (gap >= 0.3) continue;
+				node.impulse(kick.scale(1 - gap / 0.3));
+				sleeping = false;
+			}
+		}
+	}
+
+	public void recoil(Vec3 center, double radius) {
+		for (var node : sections) {
+			Vec3 delta = node.pos.subtract(center);
+			if (delta.lengthSqr() >= radius * radius) continue;
+			node.impulse(delta.normalize().scale(0.18).add(0, 0.09, 0).scale(1 - delta.length() / radius));
+			sleeping = false;
+		}
+	}
+
+	public boolean ignite(ServerLevel server, @Nullable UUID owner) {
+		return light(server, section(0), owner, INITIAL_DELAY);
+	}
+
+	public void igniteNear(ServerLevel server, @Nullable UUID owner, Vec3 center, int delay) {
+		light(server, closest(center), owner, delay);
+	}
+
+	private Section closest(Vec3 point) {
+		Section nearest = section(0);
+		for (var node : sections) {
+			if (node.pos.distanceToSqr(point) < nearest.pos.distanceToSqr(point)) nearest = node;
+		}
+		return nearest;
+	}
+
+	public boolean touches(AABB area) {
+		return sections.stream().anyMatch(node -> node.bounds().intersects(area));
+	}
+
+	public boolean within(Vec3 point, double squaredRadius) {
+		return closest(point).pos.distanceToSqr(point) <= squaredRadius;
+	}
+
+	private boolean light(ServerLevel server, Section node, @Nullable UUID owner, int ticks) {
+		if (isRemoved() || node.burning()) return false;
+		node.fuseTotalTicks = Math.max(1, ticks);
+		node.fuseDeadline = server.getGameTime() + node.fuseTotalTicks;
+		node.burnOwner = owner;
+		node.environmentExposed = false;
+		dirty = true;
+		sleeping = false;
+		PyroProgress.entityLit(this, owner);
+		YearEchoSounds.ignite(server, node.pos);
+		return true;
+	}
+
+	private void extinguish(Section node) {
+		node.fuseTotalTicks = 0;
+		node.fuseDeadline = 0;
+		node.burnOwner = null;
+		dirty = true;
+	}
+
+	public boolean splash(ServerLevel server, AABB area, Vec3 center, float chance) {
+		boolean out = false;
+		for (var node : sections) {
+			if (node.burning() && !node.waxed && area.contains(node.pos) && node.pos.distanceToSqr(center) < 16
+					&& FuseExposure.roll(server, chance, node.pos)) {
+				extinguish(node);
+				out = true;
+			}
+		}
+		return out;
+	}
+
+	private void burn(ServerLevel server) {
+		long now = server.getGameTime();
+		BitSet popped = new BitSet();
+		for (int i = 0; i < size(); i++) {
+			Section node = section(i);
+			if (!node.burning() && FuseIgnitionUtil.sectionHazard(server, node.bounds())) {
+				light(server, node, null, INITIAL_DELAY);
+			}
+			if (!node.burning()) continue;
+			if (!node.waxed) {
+				float chance = FuseExposure.exposure(server, node.pos, node.bounds());
+				boolean entered = !node.environmentExposed && chance > 0;
+				node.environmentExposed = chance > 0;
+				if (entered && FuseExposure.roll(server, chance, node.pos)) {
+					extinguish(node);
+					continue;
+				}
+			}
+			if (now >= node.fuseDeadline) popped.set(i);
+		}
+		if (popped.isEmpty()) return;
+		int remaining = size();
+		for (int i = popped.nextSetBit(0); i >= 0; i = popped.nextSetBit(i + 1)) {
+			Section node = section(i);
+			PyroProgress.stringPop(server, this, node.burnOwner);
+			for (int j = i - 1; j <= i + 1; j += 2) {
+				if (j < 0 || j >= size() || popped.get(j)) continue;
+				Section neighbor = section(j);
+				light(server, neighbor, node.burnOwner, POP_INTERVAL);
+				neighbor.impulse(new Vec3(random.triangle(0, 0.13), 0.09, random.triangle(0, 0.13)));
+			}
+			FirecrackerExplosion.burstLight(server, node.pos, this, node.burnOwner,
+					--remaining == 0 ? Style.STRING_FINALE : Style.STRING_POP);
+		}
+		splitIntoRuns(server, popped, -1);
+	}
+
+	private void splitIntoRuns(ServerLevel server, BitSet removed, int cut) {
+		List<Section> original = new ArrayList<>(sections);
+		int offset = firstIndex;
+		int start = 0;
+		boolean first = true;
+		for (int i = 0; i <= original.size(); i++) {
+			if (i != cut && i < original.size() && !removed.get(i)) continue;
+			if (i > start) {
+				var run = first ? this : new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), server);
+				run.sections.clear();
+				run.sections.addAll(original.subList(start, i));
+				run.firstIndex = offset + start;
+				run.sleeping = false;
+				run.dirty = true;
+				run.refreshBounds();
+				if (!first && i == original.size() && entityData.get(HOLDER).isPresent()) {
+					run.entityData.set(HOLDER, entityData.get(HOLDER));
+					run.entityData.set(OFF_HAND, entityData.get(OFF_HAND));
+					run.selectedSlot = selectedSlot;
+					entityData.set(HOLDER, Optional.empty());
+				}
+				run.sync();
+				if (!first) server.addFreshEntity(run);
+				first = false;
+			}
+			start = removed.get(i) ? i + 1 : i;
+		}
+		if (removed.get(original.size() - 1) && entityData.get(HOLDER).isPresent()) finishPull();
+		if (first) discard();
+	}
+
+	public Vec3 point(int index, float partial) {
+		if (!level().isClientSide) return section(index).pos;
+		float fraction = Math.min(1, (level().getGameTime() - lastUpdate + partial) / lerpTicks);
+		return section(index).position(fraction);
+	}
+
+	public Vec3 tangent(int index, float partial) {
+		Vec3 span = point(Math.min(index + 1, size() - 1), partial).subtract(point(Math.max(0, index - 1), partial));
+		return span.lengthSqr() < 1E-8 ? new Vec3(0, 0, 1) : span.normalize();
+	}
+
+	public record Hit(int index, Vec3 point) {}
+
+	public @Nullable Hit hitSectionIndex(Vec3 start, Vec3 end) {
+		Hit hit = null;
+		double best = Double.POSITIVE_INFINITY;
+		for (int i = 0; i < size(); i++) {
+			Vec3 center = point(i, 1);
+			Vec3 axis = tangent(i, 1);
+			Vec3 across = new Vec3(axis.z, 0, -axis.x).normalize();
+			if (across == Vec3.ZERO) across = new Vec3(1, 0, 0);
+			Vec3 up = axis.cross(across);
+			Vec3 a = start.subtract(center), b = end.subtract(center);
+			AABB box = new AABB(-0.18, -0.1, -0.115, 0.18, 0.1, 0.115);
+			Vec3 localStart = new Vec3(a.dot(across), a.dot(up), a.dot(axis));
+			Vec3 localEnd = new Vec3(b.dot(across), b.dot(up), b.dot(axis));
+			var local = box.contains(localStart) ? localStart : box.clip(localStart, localEnd).orElse(null);
+			if (local == null || local.distanceToSqr(localStart) >= best) continue;
+			best = local.distanceToSqr(localStart);
+			hit = new Hit(i, center.add(across.scale(local.x)).add(up.scale(local.y)).add(axis.scale(local.z)));
+		}
+		return hit;
+	}
+
+	private @Nullable Hit aim(Player player) {
+		Vec3 start = player.getEyePosition();
+		return hitSectionIndex(start, player.pick(player.entityInteractionRange(), 1, false).getLocation());
+	}
+
+	private ItemStack recoveryStack() {
+		ItemStack item = new ItemStack(YearEchoItems.BIG_RED_FIRECRACKER.get());
+		BigRedFirecrackerItem.setRemaining(item, size());
+		return section(0).waxed ? FirecrackerWaterproof.applyCoating(item) : item;
+	}
+
+	@Override
+	public ItemStack getPickedResult(HitResult target) {
+		return recoveryStack();
+	}
+
+	@Override
+	public InteractionResult interact(Player player, InteractionHand hand) {
+		if (isRemoved() || player.isSpectator()) return InteractionResult.PASS;
+		if (player == holder()) {
+			if (!level().isClientSide) finishPull();
+			return InteractionResult.sidedSuccess(level().isClientSide);
+		}
+		Hit hit = aim(player);
+		if (hit == null) return InteractionResult.PASS;
+		ItemStack held = player.getItemInHand(hand);
+		if (FuseIgnitionUtil.isIgniter(held)) {
+			if (section(hit.index).burning()) return InteractionResult.PASS;
+			if (level() instanceof ServerLevel server && light(server, section(hit.index), player.getUUID(), INITIAL_DELAY)) {
+				if (IncenseItem.isLit(held)) IncenseItem.litCracker(player);
+				FuseIgnitionUtil.consumeIgniter(player, hand, held);
+			}
+			return InteractionResult.sidedSuccess(level().isClientSide);
+		}
+		InteractionResult wax = PropInteractionUtil.tryWaxOrUnwax(this, player, hand, section(0).waxed, coated -> {
+			for (var node : sections) {
+				node.waxed = coated;
+				node.environmentExposed = false;
+			}
+			dirty = true;
+			sleeping = false;
+		});
+		if (wax.consumesAction()) return wax;
+		if (isBurning() || entityData.get(HOLDER).isPresent() || !PropInteractionUtil.hasEmptyInteractionHand(player, hand)
+				|| PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) return InteractionResult.PASS;
+		if (level() instanceof ServerLevel server) {
+			if (!player.getAbilities().instabuild) player.setItemInHand(hand, recoveryStack());
+			server.playSound(null, BlockPos.containing(hit.point), SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, .7F, 1);
+			discard();
+		}
+		return InteractionResult.sidedSuccess(level().isClientSide);
+	}
+
+	@Override
+	public boolean skipAttackInteraction(Entity attacker) {
+		if (!(level() instanceof ServerLevel server) || !(attacker instanceof Player player)
+				|| isRemoved() || !player.mayBuild() || player.isSpectator()) return true;
+		Hit hit = aim(player);
+		if (hit == null) return true;
+		if (size() == 1) {
+			if (!isBurning()) PropInteractionUtil.breakByPlayer(this, player, recoveryStack(), SoundEvents.WOOL_BREAK, .7F, 1);
+			return true;
+		}
+		splitIntoRuns(server, new BitSet(), Math.clamp(hit.index, 1, size() - 1));
+		server.playSound(null, BlockPos.containing(hit.point), SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 1, 1);
+		return true;
+	}
+
+	// 原版按实体中心所在区段索引，查询范围须覆盖长串伸到相邻区块的两端。
+	public static List<BigRedFirecracker> near(Level level, AABB area) {
+		return level.getEntitiesOfClass(BigRedFirecracker.class, area.inflate(CAPACITY * SECTION_STEP / 2 + 1),
+				red -> red.isAlive() && red.getBoundingBox().intersects(area));
+	}
+
+	private void sync() {
+		if (dirty) {
+			var state = new CompoundTag();
+			state.putInt("First", firstIndex);
+			state.putLong("Time", level().getGameTime());
+			var flags = ByteBuffer.allocate(size() * 3);
+			for (var node : sections) {
+				flags.put((byte) ((node.waxed ? 1 : 0) | (node.pinned() ? 2 : 0) | (node.burning() ? 4 : 0)));
+				if (node.burning()) flags.put((byte) node.fuseTotalTicks).put((byte) node.remaining(level().getGameTime(), 0));
+			}
+			state.putByteArray("Flags", Arrays.copyOf(flags.array(), flags.position()));
+			entityData.set(STATE, state);
+			dirty = false;
+		}
+		entityData.set(POSITIONS, BigRedPhysics.encode(sections));
+	}
+
+	@Override
+	public void onSyncedDataUpdated(List<SynchedEntityData.DataValue<?>> values) {
+		super.onSyncedDataUpdated(values);
+		if (values.stream().noneMatch(value -> value.id() == STATE.id() || value.id() == POSITIONS.id())) return;
+		CompoundTag state = entityData.get(STATE);
+		int first = state.getInt("First");
+		Vec3[] points = BigRedPhysics.decode(entityData.get(POSITIONS));
+		ByteBuffer flags = ByteBuffer.wrap(state.getByteArray("Flags"));
+		var next = new ArrayList<Section>(points.length);
+		for (int i = 0; i < points.length; i++) {
+			Section node = new Section(points[i]);
+			int old = first + i - firstIndex;
+			if (receivedPositions && old >= 0 && old < size()) node.prevPos = point(old, 0);
+			int bits = flags.get();
+			node.waxed = (bits & 1) != 0;
+			if ((bits & 2) != 0) node.pinBlock = BlockPos.containing(node.pos);
+			if ((bits & 4) != 0) {
+				node.fuseTotalTicks = Byte.toUnsignedInt(flags.get());
+				node.fuseDeadline = state.getLong("Time") + Byte.toUnsignedInt(flags.get());
+			}
+			next.add(node);
+		}
+		firstIndex = first;
+		sections.clear();
+		sections.addAll(next);
+		lerpTicks = Math.clamp(level().getGameTime() - lastUpdate, 1, 2);
+		lastUpdate = level().getGameTime();
+		receivedPositions = true;
+		refreshBounds();
+	}
+
+	@Override
+	public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+		// 使用同步节坐标的中心，避免原版移动包将包围盒重置为单节大小。
+		if (!receivedPositions) super.lerpTo(x, y, z, yaw, pitch, steps);
+	}
+
+	@Override
+	protected void addAdditionalSaveData(CompoundTag tag) {
+		ListTag list = new ListTag();
+		for (var node : sections) {
+			CompoundTag data = new CompoundTag();
+			data.put("Pos", newDoubleList(node.pos.x, node.pos.y, node.pos.z));
+			data.put("Prev", newDoubleList(node.prevPos.x, node.prevPos.y, node.prevPos.z));
+			data.putBoolean("Waxed", node.waxed);
+			if (node.pinned()) data.putLong("Pin", node.pinBlock.asLong());
+			if (node.burning()) {
+				data.putInt("Total", node.fuseTotalTicks);
+				data.putInt("Left", (int) node.remaining(level().getGameTime(), 0));
+				data.putBoolean("Exposed", node.environmentExposed);
+				if (node.burnOwner != null) data.putUUID("Owner", node.burnOwner);
+			}
+			list.add(data);
+		}
+		tag.put("Sections", list);
+		entityData.get(HOLDER).ifPresent(id -> {
+			tag.putUUID("Holder", id);
+			tag.putBoolean("OffHand", entityData.get(OFF_HAND));
+			tag.putInt("Slot", selectedSlot);
+		});
+	}
+
+	@Override
+	protected void readAdditionalSaveData(CompoundTag tag) {
+		ListTag list = tag.getList("Sections", Tag.TAG_COMPOUND);
+		if (list.isEmpty()) return;
+		sections.clear();
+		for (int i = 0; i < Math.min(CAPACITY, list.size()); i++) {
+			CompoundTag data = list.getCompound(i);
+			var node = new Section(readPoint(data.getList("Pos", Tag.TAG_DOUBLE)));
+			node.prevPos = readPoint(data.getList("Prev", Tag.TAG_DOUBLE));
+			node.waxed = data.getBoolean("Waxed");
+			if (data.contains("Pin")) node.pinBlock = BlockPos.of(data.getLong("Pin"));
+			node.fuseTotalTicks = Math.clamp(data.getInt("Total"), 0, 255);
+			node.fuseDeadline = level().getGameTime() + Math.clamp(data.getInt("Left"), 0, node.fuseTotalTicks);
+			node.environmentExposed = data.getBoolean("Exposed");
+			if (data.hasUUID("Owner")) node.burnOwner = data.getUUID("Owner");
+			sections.add(node);
+		}
+		if (tag.hasUUID("Holder")) {
+			entityData.set(HOLDER, Optional.of(tag.getUUID("Holder")));
+			entityData.set(OFF_HAND, tag.getBoolean("OffHand"));
+			selectedSlot = tag.getInt("Slot");
+		}
+		refreshBounds();
+		dirty = true;
+		sync();
+	}
+
+	private static Vec3 readPoint(ListTag list) {
+		return new Vec3(list.getDouble(0), list.getDouble(1), list.getDouble(2));
 	}
 }

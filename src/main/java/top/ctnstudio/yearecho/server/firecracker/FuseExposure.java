@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -202,6 +204,9 @@ public final class FuseExposure {
 					}
 				}
 			}
+		}
+		for (var red : BigRedFirecracker.near(level, area)) {
+			extinguished |= red.splash(level, area, impact, WATER_CHANCE);
 		}
 		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(area.minX, area.minY, area.minZ),
 				BlockPos.containing(area.maxX, area.maxY, area.maxZ))) {

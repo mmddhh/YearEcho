@@ -1,5 +1,8 @@
 package top.ctnstudio.yearecho.client.decoration;
 
+import software.bernie.geckolib.loading.json.typeadapter.KeyFramesAdapter;
+import software.bernie.geckolib.loading.object.BakedAnimations;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -53,6 +56,16 @@ public final class FixtureChecks {
 	public static void run() throws IOException {
 		checkLocators();
 		checkPyro();
+		var redGeometry = read("geo/entity/firecracker/big_red_section.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+		var red = new BigRedModel(redGeometry);
+		for (var direction : List.of(new Vec3(1, 0, 0), new Vec3(0, 0, 1), new Vec3(2, 3, 4))) {
+			var pose = new PoseStack();
+			red.orient(pose, direction, PyroVisuals.OFF);
+			var axis = pose.last().pose().transformDirection(new Vector3f(0, 1, 0));
+			if (Math.abs(axis.y) > 1E-5 || Math.abs(axis.dot(direction.toVector3f())) > 1E-5) {
+				throw new AssertionError("Big Red body does not lie across the cord");
+			}
+		}
 		checkHeadwear();
 		checkSounds();
 		checkSparkler();
@@ -136,7 +149,9 @@ public final class FixtureChecks {
 		var data = read("pyro_visuals");
 		PyroVisuals.load(data);
 		var tracks = read("animations/firework/common_pyro.animation").getAsJsonObject("animations");
+		var baked = KeyFramesAdapter.GEO_GSON.fromJson(tracks, BakedAnimations.class);
 		for (String name : List.of("burn", "recoil")) {
+			if (baked.getAnimation("animation.yearecho.pyro." + name) == null) throw new AssertionError("GeckoLib failed to bake " + name);
 			var track = tracks.getAsJsonObject("animation.yearecho.pyro." + name);
 			if (track.get("animation_length").getAsFloat() <= 0 || !track.has("bones")) throw new AssertionError(name);
 		}

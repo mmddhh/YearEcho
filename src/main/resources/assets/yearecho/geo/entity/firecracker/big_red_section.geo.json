@@ -1,0 +1,169 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.big_red_section",
+        "texture_width": 16,
+        "texture_height": 16,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 2.5,
+        "visible_bounds_offset": [
+          0,
+          0.75,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [0, 3.5, 0],
+          "rotation": [0, 0, -90]
+        },
+        {
+          "name": "cord",
+          "pivot": [0, 0, 0],
+          "cubes": [
+            { "origin": [-0.2, -0.2, -2], "size": [0.4, 0.4, 4], "uv": [0, 4] }
+          ]
+        },
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.5,
+                0,
+                -1.5
+              ],
+              "size": [
+                3,
+                7,
+                3
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -1.5,
+                6,
+                -1.5
+              ],
+              "size": [
+                3,
+                1,
+                3
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                10
+              ]
+            },
+            {
+              "origin": [
+                -1.5,
+                0,
+                -1.5
+              ],
+              "size": [
+                3,
+                1,
+                3
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                10
+              ]
+            }
+          ],
+          "parent": "root"
+        },
+        {
+          "name": "fuse",
+          "parent": "body",
+          "pivot": [
+            0,
+            7,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0,
+                7,
+                -0.5
+              ],
+              "size": [
+                0,
+                2,
+                1
+              ],
+              "pivot": [
+                0,
+                8.5,
+                0
+              ],
+              "rotation": [
+                0,
+                -90,
+                0
+              ],
+              "uv": [
+                12,
+                -1
+              ]
+            },
+            {
+              "origin": [
+                0,
+                7,
+                -0.5
+              ],
+              "size": [
+                0,
+                2,
+                1
+              ],
+              "pivot": [
+                0,
+                8.5,
+                0
+              ],
+              "rotation": [
+                0,
+                -177.5,
+                0
+              ],
+              "uv": [
+                12,
+                -1
+              ]
+            }
+          ],
+          "locators": {
+            "fuse_root": [
+              0,
+              7,
+              0
+            ],
+            "spark": [
+              0,
+              9,
+              0
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.mixin.entity;
 
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +29,7 @@ public abstract class ProjectileUtilBasinCollisionMixin {
 			double maxDistanceSqr,
 			Operation<EntityHitResult> original) {
 		EntityHitResult hit = original.call(source, start, end, search,
-				filter.and(target -> !(target instanceof FlyingBasinEntity)), maxDistanceSqr);
+				filter.and(target -> !(target instanceof FlyingBasinEntity) && !(target instanceof BigRedFirecracker)), maxDistanceSqr);
 		return yearEcho$nearestBasin(source.level(), source, start, end, search,
 				filter.and(target -> !target.isPassengerOfSameVehicle(source)), maxDistanceSqr, hit);
 	}
@@ -41,7 +43,7 @@ public abstract class ProjectileUtilBasinCollisionMixin {
 			Predicate<Entity> filter,
 			Operation<EntityHitResult> original) {
 		EntityHitResult hit = original.call(level, source, start, end, search,
-				filter.and(target -> !(target instanceof FlyingBasinEntity)));
+				filter.and(target -> !(target instanceof FlyingBasinEntity) && !(target instanceof BigRedFirecracker)));
 		return yearEcho$nearestBasin(level, source, start, end, search, filter, start.distanceToSqr(end), hit);
 	}
 
@@ -55,7 +57,7 @@ public abstract class ProjectileUtilBasinCollisionMixin {
 			float margin,
 			Operation<EntityHitResult> original) {
 		EntityHitResult hit = original.call(level, source, start, end, search,
-				filter.and(target -> !(target instanceof FlyingBasinEntity)), margin);
+				filter.and(target -> !(target instanceof FlyingBasinEntity) && !(target instanceof BigRedFirecracker)), margin);
 		return yearEcho$nearestBasin(level, source, start, end, search, filter, start.distanceToSqr(end), hit);
 	}
 
@@ -79,6 +81,14 @@ public abstract class ProjectileUtilBasinCollisionMixin {
 			if (distance <= closestDistance) {
 				closest = new EntityHitResult(basin, contact.position());
 				closestDistance = distance;
+			}
+		}
+		for (var red : BigRedFirecracker.near(level, search)) {
+			if (red == source || !filter.test(red)) continue;
+			var hit = red.hitSectionIndex(start, end);
+			if (hit != null && start.distanceToSqr(hit.point()) <= closestDistance) {
+				closest = new EntityHitResult(red, hit.point());
+				closestDistance = start.distanceToSqr(hit.point());
 			}
 		}
 		return closest;

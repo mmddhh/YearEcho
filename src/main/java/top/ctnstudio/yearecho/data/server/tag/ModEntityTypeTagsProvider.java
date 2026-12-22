@@ -25,10 +25,9 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
 		tag(YearEchoEntityTypeTags.PHYSICAL_FIRECRACKERS).add(
 				YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), YearEchoEntityTypes.FIRECRACKER_LARGE.get(),
-				YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), YearEchoEntityTypes.FIRECRACKER_CHAIN.get(),
-				YearEchoEntityTypes.BIG_RED_FIRECRACKER.get());
+				YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), YearEchoEntityTypes.FIRECRACKER_CHAIN.get());
 		tag(YearEchoEntityTypeTags.FIRECRACKERS).addTag(YearEchoEntityTypeTags.PHYSICAL_FIRECRACKERS)
-				.add(YearEchoEntityTypes.FIRECRACKER_SNAP.get());
+				.add(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), YearEchoEntityTypes.BIG_RED_FIRECRACKER.get());
 		tag(YearEchoEntityTypeTags.PHYSICAL_FIREWORKS).add(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(),
 				YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), YearEchoEntityTypes.FIREWORK_ROCKET.get());
 		tag(YearEchoEntityTypeTags.FIREWORKS).addTag(YearEchoEntityTypeTags.FIRECRACKERS).addTag(YearEchoEntityTypeTags.PHYSICAL_FIREWORKS);

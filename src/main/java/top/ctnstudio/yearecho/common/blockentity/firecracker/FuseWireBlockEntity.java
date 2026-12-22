@@ -513,7 +513,11 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			}
 		}
 		AABB activationBox = getBlockState().getShape(server, worldPosition).bounds().move(worldPosition).inflate(0.1);
-		List<Entity> entities = server.getEntities((Entity) null, activationBox, Entity::isAlive);
+		List<Entity> entities = server.getEntities((Entity) null, activationBox,
+				entity -> entity.isAlive() && !(entity instanceof BigRedFirecracker));
+		for (var red : BigRedFirecracker.near(server, activationBox)) {
+			if (red.touches(activationBox)) activateTargetEntity(server, red);
+		}
 		for (Entity entity : entities) {
 			activateTargetEntity(server, entity);
 		}

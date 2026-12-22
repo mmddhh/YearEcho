@@ -1,5 +1,9 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import net.minecraft.world.phys.shapes.Shapes;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedPhysics;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedPhysics.Section;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -30,6 +34,7 @@ public final class SimulationChecks {
 		checkCollisionGeometry();
 		checkSharedContactPoint();
 		checkChainPhysics();
+		checkBigRed();
 		GrainConfigChecks.main(args);
 	}
 	private static void checkRescheduling() {
@@ -123,6 +128,40 @@ public final class SimulationChecks {
 		check(face.sharedContactPoint(parallel, normal).distanceToSqr(new Vec3(0.9, 0.6, 0.5)) < 1.0E-12,
 				"Parallel faces must share the midpoint of the contact patch");
 	}
+	private static void checkBigRed() {
+		var nodes = new ArrayList<Section>();
+		for (int i = 0; i < 200; i++) nodes.add(new Section(new Vec3(12000000 + i * 0.249, 0.1, -9000000 + i * 0.02)));
+		var packet = BigRedPhysics.encode(nodes);
+		var points = BigRedPhysics.decode(packet);
+		check(points.length == 200 && packet.getByteArray("D").length == 598, "Big Red position payload");
+		for (int i = 0; i < points.length; i++) {
+			check(nodes.get(i).position(1).distanceTo(points[i]) < 0.004, "Accumulated Big Red quantization error");
+		}
+		var floor = Shapes.create(new AABB(-5, -1, -5, 5, 0, 5));
+		var pillar = Shapes.create(new AABB(0, 0, 0, 1, 2, 1));
+		BigRedPhysics.Terrain terrain = area -> List.of(floor, pillar);
+		nodes.clear();
+		for (int i = 0; i < 10; i++) nodes.add(new Section(new Vec3(-0.3, 0.6, 1.45 - i * 0.25)));
+		for (int i = 0; i < 30; i++) BigRedPhysics.advance(nodes, terrain, null);
+		check(BigRedPhysics.advance(nodes, terrain, null) < 1E-6, "Big Red cannot sleep");
+		Vec3 start = nodes.getFirst().position(1);
+		nodes.getFirst().impulse(new Vec3(0.1, 0.15, 0));
+		BigRedPhysics.advance(nodes, terrain, null);
+		check(nodes.getFirst().position(1).y > start.y && nodes.getFirst().position(1).x > start.x, "Pinned free end");
+		for (int tick = 0; tick < 25; tick++) {
+			BigRedPhysics.advance(nodes, terrain, new Vec3(0.85, 0.1, -0.2));
+			for (var node : nodes) {
+				Vec3 p = node.position(1);
+				check(p.y > 0.09 && !pillar.bounds().inflate(0.09).contains(p), "Big Red crossed terrain");
+			}
+		}
+		check(nodes.getLast().position(1).x > 0.5, "Big Red failed to slide around pillar");
+		for (int i = 1; i < nodes.size(); i++) {
+			check(Math.abs(nodes.get(i).position(1).distanceTo(nodes.get(i - 1).position(1)) - 0.25) < 0.03,
+					"Stretched Big Red link " + i);
+		}
+	}
+
 	private static void checkChainPhysics() {
 		Vec3 down = new Vec3(0, -1, 0);
 		Vec3 anchor = new Vec3(0.12, 1.3, 0);

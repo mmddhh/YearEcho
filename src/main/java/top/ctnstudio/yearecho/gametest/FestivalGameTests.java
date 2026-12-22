@@ -1,5 +1,8 @@
 package top.ctnstudio.yearecho.gametest;
 
+import net.minecraft.nbt.CompoundTag;
+import top.ctnstudio.yearecho.common.item.firecracker.BigRedFirecrackerItem;
+
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,6 +69,78 @@ import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
 public final class FestivalGameTests {
+	@GameTest(template = "bastion/mobs/empty", batch = "big_red")
+	public static void bigRedSections(GameTestHelper helper) {
+		var level = helper.getLevel();
+		var player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.getAbilities().mayBuild = true;
+		player.getAbilities().instabuild = false;
+		var hand = InteractionHand.MAIN_HAND;
+		player.setPos(helper.absolutePos(new BlockPos(1, 8, 1)).getCenter());
+		player.setYRot(0);
+		player.setXRot(0);
+		Vec3 origin = FuseExposure.handPoint(player, hand).add(0, 0, -1.4);
+		ItemStack spool = new ItemStack(YearEchoItems.BIG_RED_FIRECRACKER.get());
+		player.setItemInHand(hand, spool);
+		helper.assertTrue(BigRedFirecracker.place(level, player, hand, origin)
+				&& BigRedFirecrackerItem.remaining(spool) == 199, "First section was not charged");
+		var red = BigRedFirecracker.pulledBy(player);
+		helper.assertTrue(red != null && !red.section(0).pinned(), "Free end was anchored");
+		red.tick();
+		helper.assertTrue(red.size() == 6 && BigRedFirecrackerItem.remaining(spool) == 194, "Incorrect hand feed");
+		red.interact(player, hand);
+		helper.assertTrue(red.holder() == null, "Right click failed to release");
+		red.igniteNear(level, player.getUUID(), red.point(0, 1), 15);
+		player.setPos(red.point(3, 1).add(0, 0.25, 0));
+		player.setXRot(90);
+		red.skipAttackInteraction(player);
+		var area = new AABB(origin, origin).inflate(3);
+		var runs = BigRedFirecracker.near(level, area);
+		helper.assertTrue(runs.size() == 2 && red.size() == 3 && red.isBurning(), "Emergency cut lost the lit run");
+		var safe = runs.stream().filter(run -> run != red).findFirst().orElseThrow();
+		helper.assertTrue(!safe.isBurning() && safe.size() == 3, "Emergency cut did not isolate the unlit run");
+		player.setItemInHand(hand, new ItemStack(Items.HONEYCOMB));
+		safe.interact(player, hand);
+		player.setItemInHand(hand, ItemStack.EMPTY);
+		safe.interact(player, hand);
+		helper.assertTrue(safe.isRemoved() && BigRedFirecrackerItem.remaining(player.getItemInHand(hand)) == 3
+				&& FirecrackerWaterproof.hasCoating(player.getItemInHand(hand)), "Recovery lost wax or length");
+		red.igniteNear(level, player.getUUID(), red.point(1, 1), 1);
+		helper.assertTrue(red.section(0).burning() && red.section(1).burning(), "Multiple ignition points lost");
+		CompoundTag saved = red.saveWithoutId(new CompoundTag());
+		var restored = new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), level);
+		restored.load(saved);
+		helper.assertTrue(restored.size() == 3 && restored.section(1).remaining(level.getGameTime(), 0) == 1
+				&& restored.point(2, 1).equals(red.point(2, 1)), "Section persistence lost position or fuse");
+		Vec3 wet = red.point(0, 1);
+		helper.assertTrue(red.splash(level, new AABB(wet, wet).inflate(0.1), wet, 1)
+				&& !red.section(0).burning() && red.section(1).burning(), "Water extinguished another section");
+		var shortRoll = new ItemStack(YearEchoItems.BIG_RED_FIRECRACKER.get());
+		BigRedFirecrackerItem.setRemaining(shortRoll, 1);
+		player.setItemInHand(hand, shortRoll);
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SLIME_BALL));
+		var support = BlockPos.containing(origin).above(3);
+		level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+		var wall = support.getCenter().add(0.5 + BigRedFirecracker.HEIGHT / 2, 0, 0);
+		helper.assertTrue(BigRedFirecracker.place(level, player, hand, wall, support)
+				&& shortRoll.isEmpty() && player.getOffhandItem().isEmpty(), "Slime or last section not consumed");
+		var pinned = BigRedFirecracker.near(level, new AABB(wall, wall).inflate(0.1)).getFirst();
+		helper.assertTrue(pinned.holder() == null && pinned.section(0).pinned(), "Exhausted roll did not release");
+		level.removeBlock(support, false);
+		pinned.tick();
+		helper.assertTrue(!pinned.section(0).pinned() && pinned.point(0, 1).y < wall.y, "Removed support retained pin");
+		pinned.discard();
+		level.getServer().getPlayerList().remove(player);
+		helper.runAfterDelay(2, () -> {
+			var halves = BigRedFirecracker.near(level, area);
+			helper.assertTrue(halves.size() == 2 && halves.stream().allMatch(run -> run.size() == 1 && run.isBurning()),
+					"Middle burst did not split and spread in both directions");
+			halves.forEach(BigRedFirecracker::discard);
+			helper.succeed();
+		});
+	}
+
 	@GameTest(template = "bastion/mobs/empty", batch = "fuse_weather")
 	public static void fuseWeather(GameTestHelper helper) {
 		var level = helper.getLevel();

@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.util.firecracker;
 
+import net.minecraft.world.phys.AABB;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -84,6 +86,15 @@ public final class FuseIgnitionUtil {
 			if (!shape.isEmpty() && EntityContactBoxes.at(entity).intersects(OrientedBox.fromAabb(shape.bounds().move(pos)))) {
 				return true;
 			}
+		}
+		return false;
+	}
+
+	public static boolean sectionHazard(ServerLevel server, AABB bounds) {
+		for (var pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY - 0.01, bounds.minZ),
+				BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
+			if (server.hasChunkAt(pos) && (server.getFluidState(pos).is(FluidTags.LAVA)
+					|| isFireHazardBlock(server, pos, true))) return true;
 		}
 		return false;
 	}

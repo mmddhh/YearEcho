@@ -1,5 +1,8 @@
 package top.ctnstudio.yearecho.common.item.firecracker;
 
+import net.minecraft.core.Direction;
+import net.neoforged.neoforge.common.Tags;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -81,7 +84,9 @@ public final class BigRedFirecrackerItem extends Item {
 				|| !level.mayInteract(player, pos) || !player.mayUseItemAt(pos, context.getClickedFace(), stack)) {
 			return InteractionResult.FAIL;
 		}
-		if (level instanceof ServerLevel server && !BigRedFirecracker.place(server, player, context.getHand(), origin)) {
+		BlockPos pin = context.getClickedFace() != Direction.UP && player.getOffhandItem().is(Tags.Items.SLIME_BALLS)
+				? context.getClickedPos() : null;
+		if (level instanceof ServerLevel server && !BigRedFirecracker.place(server, player, context.getHand(), origin, pin)) {
 			return InteractionResult.FAIL;
 		}
 		return InteractionResult.sidedSuccess(level.isClientSide);
