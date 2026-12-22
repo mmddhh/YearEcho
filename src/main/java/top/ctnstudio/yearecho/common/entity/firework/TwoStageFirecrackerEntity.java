@@ -301,7 +301,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		Vec3 launchPos = position();
 		server.gameEvent(this, GameEvent.EXPLODE, launchPos);
 		server.playSound(null, launchPos.x, launchPos.y, launchPos.z, YearEchoSounds.FIREWORK_LAUNCH.get(),
-				SoundSource.AMBIENT, 2.2F, 1.15F);
+				SoundSource.AMBIENT, 1.0F, 1.15F);
 		sendTwoStageVisual(server, launchPos, false);
 
 		setDeltaMovement(flightDirection().scale(LAUNCH_SPEED));

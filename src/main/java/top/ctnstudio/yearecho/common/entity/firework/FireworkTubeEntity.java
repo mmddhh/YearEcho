@@ -323,7 +323,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		this.hasImpulse = true;
 		this.hurtMarked = true;
 		server.playSound(null, getX(), getY(), getZ(), YearEchoSounds.FIREWORK_LAUNCH.get(),
-				SoundSource.AMBIENT, 3.0F, 1.0F);
+				SoundSource.AMBIENT, 1.0F, 1.0F);
 	}
 
 	public void detonateNow(ServerLevel server, @Nullable UUID owner) {

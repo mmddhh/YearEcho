@@ -23,7 +23,7 @@ public final class YearEchoSounds {
 	public static final Supplier<SoundEvent> FIRECRACKER_LARGE_BLAST = registerFixed("firecracker_large_blast", 30.0F);
 	public static final Supplier<SoundEvent> FIRECRACKER_SNAP = registerFixed("firecracker_snap", 30.0F);
 	public static final Supplier<SoundEvent> FIRECRACKER_STRING_POP = registerFixed("firecracker_string_pop", 30.0F);
-	public static final Supplier<SoundEvent> FIREWORK_LAUNCH = register("firework_launch");
+	public static final Supplier<SoundEvent> FIREWORK_LAUNCH = registerFixed("firework_launch", 30.0F);
 	public static final Supplier<SoundEvent> FIREWORK_BURST = registerFixed("firework_burst", 30.0F);
 	public static final Supplier<SoundEvent> ROCKET_CHAIR_IGNITION = registerFixed("rocket_chair_ignition", 40.0F);
 	public static final Supplier<SoundEvent> ROCKET_CHAIR_THRUST = register("rocket_chair_thrust");

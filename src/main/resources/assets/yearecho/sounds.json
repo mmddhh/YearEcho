@@ -45,8 +45,8 @@
   },
   "firework_launch": {
     "sounds": [
-      "yearecho:firework/launch_1",
-      "yearecho:firework/launch_2"
+      { "name": "yearecho:firework/launch_1", "attenuation_distance": 30 },
+      { "name": "yearecho:firework/launch_2", "attenuation_distance": 30 }
     ]
   },
   "firework_burst": {
