@@ -96,9 +96,11 @@ public final class FirstPersonParticleManager {
 		}
 		// 只调用原版工厂，粒子由手部队列独立更新、绘制。
 		var factory = (ParticleEngineInvoker) minecraft.particleEngine;
-		incense(factory, arm, ParticleTypes.FLAME, true, worldTip, 0, 0.75F);
-		if (now % 4 == 0) {
-			incense(factory, arm, ParticleTypes.SMOKE, false, worldTip, 0.01, 0.5F);
+		if (now % 6 == 0 && INCENSE.stream().filter(entry -> entry.arm == arm && entry.followPosition).count() < 2) {
+			incense(factory, arm, ParticleTypes.FLAME, true, worldTip, 0, 0.55F);
+		}
+		if (now % 10 == 0) {
+			incense(factory, arm, ParticleTypes.SMOKE, false, worldTip, 0.012, 0.42F);
 		}
 	}
 
@@ -128,7 +130,6 @@ public final class FirstPersonParticleManager {
 	}
 
 	public static void tick(Minecraft minecraft, LocalPlayer player) {
-		HeldEffects.tick(minecraft);
 		if (!HeldEffects.matchesView(minecraft, player, true)) {
 			if (owner != null) {
 				clearHands();

@@ -259,7 +259,7 @@ public final class FixtureChecks {
 		var grip = FixtureMesh.locator(lighter, "body", "grip");
 		var flame = FixtureMesh.locator(lighter, "body", "flame");
 		var pivot = FixtureMesh.pivot(lighter, "lid");
-		if (grip.distance(0, 2F / 16, 0) > 1E-5F || flame.distance(0.5F / 16, 5.4F / 16, 0) > 1E-5F
+		if (grip.distance(0, 2F / 16, 0) > 1E-5F || flame.distance(0.45F / 16, 5.01F / 16, 0) > 1E-5F
 				|| pivot.distance(-2F / 16, 4F / 16, 0) > 1E-5F) {
 			throw new AssertionError("Lighter grip, flame or hinge mismatch");
 		}

@@ -13,16 +13,12 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4x3f;
 import org.joml.Vector3f;
-import org.mesdag.particlestorm.particle.MolangParticleEngine;
-import org.mesdag.particlestorm.particle.ParticleEmitter;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
-import top.ctnstudio.yearecho.common.item.firecracker.LighterItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
@@ -30,7 +26,6 @@ import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -38,18 +33,11 @@ public final class HeldEffects {
 	private static final Map<Player, TubeMouth[]> TUBE_MOUTHS = new WeakHashMap<>();
 	private static final Map<Player, long[]> LAST_EMISSION = new WeakHashMap<>();
 	private static final Map<Player, long[]> LAST_RECOIL = new WeakHashMap<>();
-	private static final Map<Hand, ParticleEmitter> LIGHTERS = new HashMap<>();
 
 	public static void pose(ModelPart arm, ItemStack stack, boolean left, float time, float pitch) {
 		if (stack.is(YearEchoItems.FIRECRACKER_CHAIN.get())) {
 			arm.xRot = (float) Math.toRadians(-90.0F + pitch * 0.25F);
 			arm.yRot = 0;
-			arm.zRot = 0;
-			return;
-		}
-		if (stack.getItem() instanceof LighterItem) {
-			arm.xRot = -0.95F;
-			arm.yRot = (left ? -1 : 1) * 0.12F;
 			arm.zRot = 0;
 			return;
 		}
@@ -84,16 +72,6 @@ public final class HeldEffects {
 			if (stack.has(YearEchoDataComponents.FUSE)) {
 				emit(player, arm, tip, Effect.CRACKER);
 			}
-			return true;
-		}
-		if (stack.getItem() instanceof LighterItem) {
-			int side = arm == HumanoidArm.LEFT ? -1 : 1;
-			poses.translate(0, 0.12, -0.03);
-			poses.mulPose(Axis.XP.rotationDegrees(55.0F));
-			poses.mulPose(Axis.YP.rotationDegrees(side * -12.0F));
-			poses.scale(0.48F, 0.48F, 0.48F);
-			LighterModel.alignGrip(poses, side);
-			emit(player, arm, LighterModel.render(poses, buffers, light, 122.5F), Effect.LIGHTER);
 			return true;
 		}
 		if (stack.getItem() instanceof LongFireworkTubeItem) {
@@ -210,26 +188,6 @@ public final class HeldEffects {
 			mouths[arm.ordinal()] = new TubeMouth(position, now, false);
 			return;
 		}
-		if (effect == Effect.LIGHTER) {
-			LAST_EMISSION.computeIfAbsent(player, ignored -> new long[]{-1, -1})[arm.ordinal()] = now;
-			ParticleEmitter emitter = LIGHTERS.computeIfAbsent(new Hand(player, arm), hand -> {
-				// 与第一人称共用仅跟随位置的定义，1.7.2 需要显式缩放局部偏移。
-				var flame = new ParticleEmitter(player.level(), position, ModParticleEffects.LIGHTER_FLAME) {
-					@Override
-					public void local2World(Vector3f vec, float partialTick) {
-						if (preset.localPosition && !preset.localRotation) {
-							vec.mul(getLocalSpaceScale());
-						}
-						super.local2World(vec, partialTick);
-					}
-				};
-				flame.setLocalSpace(new Matrix4x3f().scaling(0.15F), false);
-				MolangParticleEngine.INSTANCE.addEmitter(flame);
-				return flame;
-			});
-			emitter.setPos(position);
-			return;
-		}
 		long[] last = LAST_EMISSION.computeIfAbsent(player, ignored -> new long[]{-1, -1});
 		if (last[arm.ordinal()] == now) {
 			return;
@@ -255,33 +213,13 @@ public final class HeldEffects {
 		}
 	}
 
-	static void tick(Minecraft minecraft) {
-		LIGHTERS.entrySet().removeIf(entry -> {
-			Hand hand = entry.getKey();
-			Player player = hand.player();
-			var stack = hand.arm() == player.getMainArm() ? player.getMainHandItem() : player.getOffhandItem();
-			if (!player.isRemoved() && player.level() == minecraft.level && matchesView(minecraft, player, false)
-					&& stack.getItem() instanceof LighterItem
-					&& player.level().getGameTime() - LAST_EMISSION.get(player)[hand.arm().ordinal()] <= 2) {
-				return false;
-			}
-			entry.getValue().remove();
-			return true;
-		});
-	}
-
 	static void clear() {
-		LIGHTERS.values().forEach(ParticleEmitter::remove);
-		LIGHTERS.clear();
 		TUBE_MOUTHS.clear();
 		LAST_RECOIL.clear();
 		LAST_EMISSION.clear();
 	}
 
-	private record Hand(Player player, HumanoidArm arm) {
-	}
-
-	private enum Effect {INCENSE, FIREWORK_SPARKLER, CRACKER, TUBE, LIGHTER}
+	private enum Effect {INCENSE, FIREWORK_SPARKLER, CRACKER, TUBE}
 
 	private record TubeMouth(Vec3 position, long tick, boolean firstPerson) {
 	}
