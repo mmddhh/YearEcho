@@ -20,6 +20,15 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 
 	@Override
 	protected void addTranslations() {
+		addConfigurationAndGrains();
+		addItemsAndEntities();
+		addAdvancements();
+		addFestivalGuideAndTools();
+		addFireworkWorkbench();
+		addCreativeTabsAndMessages();
+	}
+
+	private void addConfigurationAndGrains() {
 		add("yearecho.configuration.title", "YearEcho Configuration");
 		add("yearecho.configuration.section.yearecho.client.toml", "Client Settings");
 		add("yearecho.configuration.section.yearecho.client.toml.title", "YearEcho Client Settings");
@@ -72,6 +81,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.clear.sand", "Cleared sand, gravel and concrete powder in this dimension.");
 		add("grain.yearecho.clear.paper", "Cleared firecracker scraps in this dimension.");
 		add("grain.yearecho.sample", "Hold snow, sand, gravel or concrete powder in your offhand. The sample is reusable.");
+	}
+
+	private void addItemsAndEntities() {
 		add(YearEchoItems.LIGHTER.get(), "Lighter");
 		add(YearEchoItems.FIRECRACKER_MATCH.get(), "Match Cracker");
 		add(YearEchoBlocks.PAPER_CUT.get(), "Paper Window Cutout");
@@ -146,7 +158,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), "Grand Aerial Salute");
 		add(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), "Snap Cracker");
 		add(YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), "Two-Stage Firecracker");
+	}
 
+	private void addAdvancements() {
 		add(ModAdvancementProvider.titleKey("lantern_and_couplet"), "Deck the Halls");
 		add(ModAdvancementProvider.descriptionKey("lantern_and_couplet"), "Hang a red lantern and put up a matching set of spring couplets and a Fu sign");
 		add(ModAdvancementProvider.titleKey("door_god_ward"), "Guardians of the Gate");
@@ -198,7 +212,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.titleKey("chain_container_blast"), "Domino Effect");
 		add(ModAdvancementProvider.descriptionKey("chain_container_blast"), "Chain explosions through three containers of fireworks");
 		add(ModAdvancementProvider.titleKey("rain_snow_dud"), "Damp Squib");
-		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "Let rain or snow put out an unwaxed cracker");
+		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "Let rain or a powder snow block put out an unwaxed firecracker");
 		add(ModAdvancementProvider.titleKey("flame_bow_auto_ignite"), "Flaming Arrow");
 		add(ModAdvancementProvider.descriptionKey("flame_bow_auto_ignite"), "Shoot an unlit regular cracker with a Flame bow and ignite it automatically");
 		add(ModAdvancementProvider.titleKey("long_range_snap_hit"), "Long Shot");
@@ -225,6 +239,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("upside_down_fu"), "Turn a Fu sign upside down. In Chinese, upside down sounds like arriving.");
 		add(ModAdvancementProvider.titleKey("brush_write_couplet"), "Ink and Tradition");
 		add(ModAdvancementProvider.descriptionKey("brush_write_couplet"), "Use a brush to create and save your own artwork on a red paper decoration");
+	}
+
+	private void addFestivalGuideAndTools() {
 		add("item.yearecho.sky_monkey", "Sky Monkey");
 		add("item.yearecho.lantern_riddle", "Lantern Riddle");
 		add("item.yearecho.iron_flower", "Iron Flower Show");
@@ -310,6 +327,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), "Roman Candle");
 		add(YearEchoBlocks.FIREWORK_RACK.get(), "Firework Rack");
 		add(YearEchoBlocks.FIREWORK_WORKBENCH.get(), "Firework Workbench");
+	}
+
+	private void addFireworkWorkbench() {
 		add("show.yearecho.hold", "Hold a firework or rocket in your main hand");
 		add("show.yearecho.mount", "Load a firework, then sneak-use empty handed to aim");
 		add("show.yearecho.page0", "Shape");
@@ -382,6 +402,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("show.yearecho.shape.heart", "Heart");
 		add("show.yearecho.shape.smile", "Smile");
 		add("show.yearecho.shape.custom", "Custom");
+	}
+
+	private void addCreativeTabsAndMessages() {
 		add("creative.yearecho.banner.fireworks", "Fireworks & Firecrackers");
 		add("creative.yearecho.banner.decoration", "Decorations");
 		add("creative.yearecho.banner.food", "Food");

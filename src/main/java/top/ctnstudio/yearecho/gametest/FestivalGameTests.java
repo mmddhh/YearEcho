@@ -174,7 +174,7 @@ public final class FestivalGameTests {
 		try {
 			for (var climate : List.of(Biomes.PLAINS, Biomes.SNOWY_PLAINS)) {
 				FillBiomeCommand.fill(level, from, to, level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(climate));
-				float chance = climate == Biomes.PLAINS ? 0.7F : 0.3F;
+				float chance = climate == Biomes.PLAINS ? 0.7F : 0.0F;
 				helper.assertTrue(FuseExposure.exposure(level, pos.getBottomCenter(), box) == chance
 						&& FuseExposure.heldExposure(level, player) == chance, "Open precipitation " + climate);
 				for (var roof : List.of(Blocks.STONE, Blocks.GLASS, Blocks.STONE_SLAB, Blocks.OAK_TRAPDOOR, Blocks.OAK_LEAVES)) {

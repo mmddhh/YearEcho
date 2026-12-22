@@ -20,6 +20,15 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 
 	@Override
 	protected void addTranslations() {
+		addConfigurationAndGrains();
+		addItemsAndEntities();
+		addAdvancements();
+		addFestivalGuideAndTools();
+		addFireworkWorkbench();
+		addCreativeTabsAndMessages();
+	}
+
+	private void addConfigurationAndGrains() {
 		add("yearecho.configuration.title", "年声送福配置");
 		add("yearecho.configuration.section.yearecho.client.toml", "客户端配置");
 		add("yearecho.configuration.section.yearecho.client.toml.title", "年声送福客户端配置");
@@ -72,6 +81,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.clear.sand", "已清除当前维度的沙、沙砾和混凝土粉末");
 		add("grain.yearecho.clear.paper", "已清除当前维度的散落的鞭炮碎纸");
 		add("grain.yearecho.sample", "副手放入雪、沙、沙砾或混凝土粉末，撒料不消耗样本");
+	}
+
+	private void addItemsAndEntities() {
 		add(YearEchoItems.LIGHTER.get(), "打火机");
 		add(YearEchoItems.FIRECRACKER_MATCH.get(), "擦炮");
 		add(YearEchoBlocks.PAPER_CUT.get(), "窗花");
@@ -146,7 +158,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), "大礼花");
 		add(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), "摔炮");
 		add(YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), "二踢脚");
+	}
 
+	private void addAdvancements() {
 		add(ModAdvancementProvider.titleKey("lantern_and_couplet"), "张灯结彩");
 		add(ModAdvancementProvider.descriptionKey("lantern_and_couplet"), "挂起红灯笼，成套贴好春联与福字");
 		add(ModAdvancementProvider.titleKey("door_god_ward"), "门神镇宅");
@@ -198,7 +212,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.titleKey("chain_container_blast"), "火烧连营");
 		add(ModAdvancementProvider.descriptionKey("chain_container_blast"), "由一次爆炸连锁引爆至少 3 个装有烟花爆竹的容器。");
 		add(ModAdvancementProvider.titleKey("rain_snow_dud"), "扫兴哑炮");
-		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "在雨天或雪地中点燃未上蜡的鞭炮，使其被雨雪浇灭哑火（引导玩家使用蜜脾上蜡防水）。");
+		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "让未上蜡的鞭炮被雨水浇灭，或在细雪方块中哑火。");
 		add(ModAdvancementProvider.titleKey("flame_bow_auto_ignite"), "烈焰穿杨");
 		add(ModAdvancementProvider.descriptionKey("flame_bow_auto_ignite"), "使用带有「火矢」附魔的弓，直接将副手中未点燃的普通鞭炮自动点燃并射出。");
 		add(ModAdvancementProvider.titleKey("long_range_snap_hit"), "百步穿炮");
@@ -225,6 +239,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("upside_down_fu"), "空手转动福字两次，倒贴迎福。“福倒”谐音“福到”。");
 		add(ModAdvancementProvider.titleKey("brush_write_couplet"), "笔墨传薪");
 		add(ModAdvancementProvider.descriptionKey("brush_write_couplet"), "使用毛笔在红纸装饰上亲手书写或绘制并保存一幅作品。挥毫泼墨写春联，感受传统书法艺术。");
+	}
+
+	private void addFestivalGuideAndTools() {
 		add("item.yearecho.sky_monkey", "窜天猴");
 		add("item.yearecho.lantern_riddle", "灯谜");
 		add("item.yearecho.iron_flower", "打铁花");
@@ -310,6 +327,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), "长筒礼花");
 		add(YearEchoBlocks.FIREWORK_RACK.get(), "烟花架");
 		add(YearEchoBlocks.FIREWORK_WORKBENCH.get(), "烟花工作台");
+	}
+
+	private void addFireworkWorkbench() {
 		add("show.yearecho.hold", "请主手拿礼花或烟花火箭");
 		add("show.yearecho.mount", "手持礼花或火箭安装，空手潜行右键调整");
 		add("show.yearecho.page0", "花型");
@@ -382,6 +402,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("show.yearecho.shape.heart", "爱心");
 		add("show.yearecho.shape.smile", "笑脸");
 		add("show.yearecho.shape.custom", "自绘图案");
+	}
+
+	private void addCreativeTabsAndMessages() {
 		add("creative.yearecho.banner.fireworks", "烟花爆竹");
 		add("creative.yearecho.banner.decoration", "装饰");
 		add("creative.yearecho.banner.food", "美食");
