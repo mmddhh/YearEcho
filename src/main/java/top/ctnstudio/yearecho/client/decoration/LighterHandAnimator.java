@@ -88,7 +88,8 @@ final class LighterHandAnimator {
 		LighterModel.alignGrip(poses, side);
 		var tip = LighterModel.render(poses, event.getMultiBufferSource(), event.getPackedLight(), lid);
 		if (state.lit) {
-			FirstPersonParticleManager.syncEmitter(player, arm, ModParticleEffects.LIGHTER_FLAME, HeldEffects.viewPoint(tip), 0.24F);
+			FirstPersonParticleManager.syncEmitter(player, arm, ModParticleEffects.LIGHTER_FLAME,
+					HeldEffects.worldPoint(tip), 0.24F, poses, true);
 		}
 	}
 }

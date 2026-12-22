@@ -14,7 +14,8 @@
     "components": {
       "minecraft:emitter_local_space": {
         "position": true,
-        "rotation": true
+        "rotation": false,
+        "scale": true
       },
       "minecraft:emitter_rate_steady": {
         "spawn_rate": 15,

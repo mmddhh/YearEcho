@@ -23,6 +23,7 @@
 		"client.BasinHeadLayerMixin",
 		"client.HeldArmMixin",
 		"client.MolangParticleEngineMixin",
+		"client.EmitterPresetMixin",
 		"client.ParticleEngineInvoker",
 		"client.ParticleAccessor",
 		"client.ItemInHandRendererMixin",

@@ -10,8 +10,9 @@
     },
     "components": {
       "minecraft:emitter_local_space": {
-        "position": true,
-        "rotation": true
+        "position": false,
+        "rotation": false,
+        "scale": true
       },
       "minecraft:emitter_rate_instant": {
         "num_particles": 3
@@ -29,11 +30,11 @@
       "minecraft:particle_lifetime_expression": {
         "max_lifetime": "math.random(0.35, 0.75)"
       },
-      "minecraft:particle_initial_speed": "math.random(2.5, 4.5)",
+      "minecraft:particle_initial_speed": "math.random(1.6, 2.88)",
       "minecraft:particle_motion_dynamic": {
         "linear_acceleration": [
           0,
-          -10,
+          -6.4,
           0
         ]
       },

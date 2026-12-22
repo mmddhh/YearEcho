@@ -3,8 +3,9 @@
   "particle_effect": {
     "components": {
       "minecraft:emitter_local_space": {
-        "position": true,
-        "rotation": true
+        "position": false,
+        "rotation": false,
+        "scale": true
       },
       "minecraft:emitter_lifetime_once": {
         "active_time": 0.05

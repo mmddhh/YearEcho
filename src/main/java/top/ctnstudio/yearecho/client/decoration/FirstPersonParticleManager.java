@@ -2,6 +2,7 @@ package top.ctnstudio.yearecho.client.decoration;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -17,8 +18,9 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
+import org.joml.Quaternionf;
 import org.mesdag.particlestorm.api.IMolangParticleInstance;
 import org.mesdag.particlestorm.api.IntAllocator;
 import org.mesdag.particlestorm.particle.MolangParticleManager;
@@ -46,9 +48,7 @@ public final class FirstPersonParticleManager {
 	private static final List<FirstPersonParticleEmitter> ACTIVE = new ArrayList<>();
 	private static final long[] LAST_TIP = {-1, -1};
 	private static final List<IncenseParticle> INCENSE = new ArrayList<>();
-	private static final HandCamera INCENSE_CAMERA = new HandCamera();
-	private static final Camera CAMERA = new Camera();
-	private static final Frustum FRUSTUM = new Frustum(new Matrix4f(), new Matrix4f().setOrtho(-4, 4, -4, 4, -4, 4));
+	private static final Vec3[] INCENSE_TIPS = new Vec3[2];
 	private static LocalPlayer owner;
 
 	public static void addParticle(IMolangParticleInstance particle) {
@@ -59,51 +59,55 @@ public final class FirstPersonParticleManager {
 		return MANAGER.getParticlesForEmitter(emitter);
 	}
 
-	static void syncEmitter(LocalPlayer player, HumanoidArm arm, ResourceLocation effect, Vector3f tip, float scale) {
-		// 按手臂和特效复用发射器，每帧只更新挂点，避免双手串位或重复生成粒子。
+	static void syncEmitter(LocalPlayer player, HumanoidArm arm, ResourceLocation effect,
+			Vec3 worldTip, float scale, @Nullable PoseStack poses, boolean inertia) {
 		for (var emitter : ACTIVE) {
 			if (emitter.arm == arm && emitter.particleId.equals(effect) && !emitter.isRemoved()) {
-				emitter.follow(tip);
+				emitter.follow(worldTip, poses);
 				return;
 			}
 		}
-		var emitter = new FirstPersonParticleEmitter(player, arm, effect, scale);
-		emitter.follow(tip);
+		var emitter = new FirstPersonParticleEmitter(player, arm, effect, worldTip, scale, inertia);
+		emitter.follow(worldTip, poses);
 		ACTIVE.add(emitter);
 		MANAGER.addEmitter(emitter);
 	}
 
-	static void emitTip(LocalPlayer player, HumanoidArm arm, Vector3f tip, boolean sparkler) {
+	static void emitTip(LocalPlayer player, HumanoidArm arm, Vec3 worldTip, boolean sparkler, PoseStack poses) {
 		var minecraft = Minecraft.getInstance();
 		long now = player.level().getGameTime();
+		// 挂点按帧更新，只有出生频率按游戏刻限制。
+		if (!sparkler) {
+			INCENSE_TIPS[arm.ordinal()] = worldTip;
+		}
 		if (minecraft.isPaused() || LAST_TIP[arm.ordinal()] == now) {
 			return;
 		}
 		LAST_TIP[arm.ordinal()] = now;
 		if (sparkler) {
 			if (now % 2 == 0) {
-				var emitter = new FirstPersonParticleEmitter(player, arm, ModParticleEffects.HAND_IGNITION_SPARK, 0.64F);
-				emitter.follow(tip);
+				var emitter = new FirstPersonParticleEmitter(player, arm, ModParticleEffects.HAND_IGNITION_SPARK,
+						worldTip, 0.64F, false);
+				emitter.follow(worldTip, poses);
 				emitter.getVars().setValue("variable.yearecho_size_reduction", instance -> 0.5F);
 				MANAGER.addEmitter(emitter);
 			}
 			return;
 		}
-		// 只调用原版工厂，不加入世界队列。以眼睛为光照采样原点，绘制时抵消该偏移。
+		// 只调用原版工厂，粒子由手部队列独立更新、绘制。
 		var factory = (ParticleEngineInvoker) minecraft.particleEngine;
-		Vec3 origin = player.getEyePosition();
-		Vec3 position = origin.add(tip.x, tip.y, tip.z);
-		incense(factory, ParticleTypes.FLAME, origin, position, 0, 0.75F);
+		incense(factory, arm, ParticleTypes.FLAME, true, worldTip, 0, 0.75F);
 		if (now % 4 == 0) {
-			incense(factory, ParticleTypes.SMOKE, origin, position, 0.01, 0.5F);
+			incense(factory, arm, ParticleTypes.SMOKE, false, worldTip, 0.01, 0.5F);
 		}
 	}
 
-	private static void incense(ParticleEngineInvoker factory, SimpleParticleType type, Vec3 origin, Vec3 position, double vy, float scale) {
+	private static void incense(ParticleEngineInvoker factory, HumanoidArm arm, SimpleParticleType type,
+			boolean followPosition, Vec3 position, double vy, float scale) {
 		var particle = factory.yearecho$makeParticle(type, position.x, position.y, position.z, 0, vy, 0);
 		if (particle != null) {
 			((ParticleAccessor) particle).yearecho$setPhysics(false);
-			INCENSE.add(new IncenseParticle(particle.scale(scale), origin));
+			INCENSE.add(new IncenseParticle(particle.scale(scale), arm, followPosition, position));
 		}
 	}
 
@@ -152,29 +156,40 @@ public final class FirstPersonParticleManager {
 
 	public static void renderHandParticles(LightTexture light, TextureManager textures, float partialTick) {
 		var minecraft = Minecraft.getInstance();
-		if (minecraft.player == null || !HeldEffects.matchesView(minecraft, minecraft.player, true)
-				|| (INCENSE.isEmpty() && MANAGER.totalParticleCount() == 0)) {
+		if (minecraft.player == null || !HeldEffects.matchesView(minecraft, minecraft.player, true)) {
 			return;
 		}
-		// GameRenderer 将手部变换分别放在姿态栈和模型视图栈中。
-		// 挂点已包含两部分变换，此处只保留手部投影和深度，避免重复变换。
+		INCENSE.removeIf(entry -> entry.followPosition && INCENSE_TIPS[entry.arm.ordinal()] == null);
+		if (INCENSE.isEmpty() && MANAGER.totalParticleCount() == 0) {
+			Arrays.fill(INCENSE_TIPS, null);
+			return;
+		}
+		// 两种粒子都自行减去相机位置。此处只应用逆旋转，沿用手部投影和已绘制模型的深度。
+		Camera mainCamera = minecraft.gameRenderer.getMainCamera();
+		Vec3 camPos = mainCamera.getPosition();
+		var viewRotation = new Matrix4f().rotation(mainCamera.rotation().conjugate(new Quaternionf()));
+		var handFrustum = new Frustum(viewRotation, RenderSystem.getProjectionMatrix());
+		handFrustum.prepare(camPos.x, camPos.y, camPos.z);
 		var matrices = RenderSystem.getModelViewStack();
-		matrices.pushMatrix().identity();
-		RenderSystem.applyModelViewMatrix();
-		RenderSystem.enableDepthTest();
+		matrices.pushMatrix().set(viewRotation);
 		try {
+			RenderSystem.applyModelViewMatrix();
+			RenderSystem.enableDepthTest();
 			if (!INCENSE.isEmpty()) {
 				light.turnOnLightLayer();
 				var builder = ParticleRenderType.PARTICLE_SHEET_OPAQUE.begin(Tesselator.getInstance(), textures);
 				RenderSystem.setShader(GameRenderer::getParticleShader);
 				for (var entry : INCENSE) {
-					INCENSE_CAMERA.moveTo(entry.origin);
-					entry.particle.render(builder, INCENSE_CAMERA, partialTick);
+					if (entry.followPosition) {
+						entry.follow(INCENSE_TIPS[entry.arm.ordinal()]);
+					}
+					entry.particle.render(builder, mainCamera, partialTick);
 				}
 				BufferUploader.drawWithShader(builder.buildOrThrow());
 			}
-			MANAGER.renderParticles(light, textures, CAMERA, partialTick, FRUSTUM, type -> true);
+			MANAGER.renderParticles(light, textures, mainCamera, partialTick, handFrustum, type -> true);
 		} finally {
+			Arrays.fill(INCENSE_TIPS, null);
 			matrices.popMatrix();
 			RenderSystem.applyModelViewMatrix();
 			RenderSystem.depthMask(true);
@@ -186,6 +201,7 @@ public final class FirstPersonParticleManager {
 		MANAGER.removeAll();
 		ACTIVE.clear();
 		INCENSE.clear();
+		Arrays.fill(INCENSE_TIPS, null);
 		Arrays.fill(LAST_TIP, -1);
 		owner = null;
 		LighterHandAnimator.clear();
@@ -196,12 +212,29 @@ public final class FirstPersonParticleManager {
 		HeldEffects.clear();
 	}
 
-	private record IncenseParticle(Particle particle, Vec3 origin) {
-	}
+	private static final class IncenseParticle {
+		private final Particle particle;
+		private final HumanoidArm arm;
+		private final boolean followPosition;
+		private Vec3 lastTip;
 
-	private static final class HandCamera extends Camera {
-		void moveTo(Vec3 origin) {
-			setPosition(origin);
+		private IncenseParticle(Particle particle, HumanoidArm arm, boolean followPosition, Vec3 tip) {
+			this.particle = particle;
+			this.arm = arm;
+			this.followPosition = followPosition;
+			this.lastTip = tip;
+		}
+
+		private void follow(Vec3 tip) {
+			// 两个插值端点一起平移，保留火苗自身的微动，避免再插值一次手部位移。
+			Vec3 delta = tip.subtract(lastTip);
+			lastTip = tip;
+			var access = (ParticleAccessor) particle;
+			access.yearecho$setPreviousX(access.yearecho$previousX() + delta.x);
+			access.yearecho$setPreviousY(access.yearecho$previousY() + delta.y);
+			access.yearecho$setPreviousZ(access.yearecho$previousZ() + delta.z);
+			Vec3 position = particle.getPos().add(delta);
+			particle.setPos(position.x, position.y, position.z);
 		}
 	}
 }

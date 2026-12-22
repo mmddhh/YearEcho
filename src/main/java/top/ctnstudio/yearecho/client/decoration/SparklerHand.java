@@ -59,7 +59,8 @@ public final class SparklerHand {
 			poses.scale(0.4F, 0.4F, 0.4F);
 			var tip = SparklerModel.chain.render(player, arm, true, poses, event.getMultiBufferSource(), event.getPackedLight());
 			if (stack.has(YearEchoDataComponents.FUSE)) {
-				FirstPersonParticleManager.syncEmitter(player, arm, ModParticleEffects.FIRECRACKER_SPARK, HeldEffects.viewPoint(tip), 0.4F);
+				FirstPersonParticleManager.syncEmitter(player, arm, ModParticleEffects.FIRECRACKER_SPARK,
+						HeldEffects.worldPoint(tip), 0.4F, poses, false);
 			}
 			poses.popPose();
 			return;
@@ -87,12 +88,10 @@ public final class SparklerHand {
 		poses.scale(0.64F, 0.64F, 0.64F);
 		poses.translate(0, 0.29, 0);
 		var tip = SparklerModel.render(stack, player.level().getGameTime(), poses, event.getMultiBufferSource(), event.getPackedLight());
-		poses.popPose();
-		if (!lit) {
-			return;
+		if (lit) {
+			FirstPersonParticleManager.emitTip(player, arm, HeldEffects.worldPoint(tip), sparkler, poses);
 		}
-		HeldEffects.viewPoint(tip);
-		FirstPersonParticleManager.emitTip(player, arm, tip, sparkler);
+		poses.popPose();
 	}
 
 	static void renderArm(RenderHandEvent event, LocalPlayer player, int side, double x, double y, double z,
@@ -133,8 +132,8 @@ public final class SparklerHand {
 				: stack.is(YearEchoItems.FIRECRACKER_MATCH.get()) ? new Vector3f(-4.5F, -1.5F, 0.5F)
 				: new Vector3f(5.5F, 4.5F, 0.5F);
 		poses.last().pose().transformPosition(tip.div(16));
-		poses.popPose();
 		FirstPersonParticleManager.syncEmitter(player, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT,
-				ModParticleEffects.FIRECRACKER_SPARK, HeldEffects.viewPoint(tip), 0.4F);
+				ModParticleEffects.FIRECRACKER_SPARK, HeldEffects.worldPoint(tip), 0.4F, poses, false);
+		poses.popPose();
 	}
 }

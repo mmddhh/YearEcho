@@ -133,8 +133,11 @@ public final class HeldEffects {
 		return false;
 	}
 
-	static Vector3f viewPoint(Vector3f tip) {
-		return RenderSystem.getModelViewMatrix().transformPosition(tip);
+	static Vec3 worldPoint(Vector3f tip) {
+		var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+		// 保留手部投影，世界坐标只对视图空间的偏移做相机正旋转。
+		Vector3f offset = camera.rotation().transform(RenderSystem.getModelViewMatrix().transformPosition(tip));
+		return camera.getPosition().add(offset.x, offset.y, offset.z);
 	}
 
 	public static void launchTube(HeldTubeLaunchPayload payload) {
@@ -156,7 +159,7 @@ public final class HeldEffects {
 			LAST_RECOIL.computeIfAbsent(player, ignored -> new long[]{-10, -10})[arm.ordinal()] = player.tickCount;
 			FirstPersonParticleManager.stopEffect(arm, ModParticleEffects.FIREWORK_LAUNCH_SPARK);
 			FirstPersonParticleManager.syncEmitter(local, arm, ModParticleEffects.FIREWORK_LAUNCH_SPARK,
-					mouth.position().toVector3f(), 0.35F);
+					mouth.position(), 0.35F, null, false);
 			return;
 		}
 		FirecrackerEffects.burst(client.level, mouth.position(), Style.TUBE_LAUNCH);
@@ -177,12 +180,13 @@ public final class HeldEffects {
 			emit(player, arm, tip, Effect.TUBE);
 			return;
 		}
-		viewPoint(tip);
+		Vec3 worldTip = worldPoint(tip);
 		var mouths = TUBE_MOUTHS.computeIfAbsent(player, ignored -> new TubeMouth[2]);
-		mouths[arm.ordinal()] = new TubeMouth(new Vec3(tip), player.level().getGameTime(), true);
+		mouths[arm.ordinal()] = new TubeMouth(worldTip, player.level().getGameTime(), true);
 		var stack = arm == player.getMainArm() ? player.getMainHandItem() : player.getOffhandItem();
 		if (stack.has(YearEchoDataComponents.FUSE) && player instanceof LocalPlayer local) {
-			FirstPersonParticleManager.syncEmitter(local, arm, ModParticleEffects.FIREWORK_LAUNCH_SPARK, tip, 0.35F);
+			FirstPersonParticleManager.syncEmitter(local, arm, ModParticleEffects.FIREWORK_LAUNCH_SPARK,
+					worldTip, 0.35F, poses, false);
 		}
 	}
 
@@ -209,7 +213,16 @@ public final class HeldEffects {
 		if (effect == Effect.LIGHTER) {
 			LAST_EMISSION.computeIfAbsent(player, ignored -> new long[]{-1, -1})[arm.ordinal()] = now;
 			ParticleEmitter emitter = LIGHTERS.computeIfAbsent(new Hand(player, arm), hand -> {
-				var flame = new ParticleEmitter(player.level(), position, ModParticleEffects.LIGHTER_FLAME);
+				// 与第一人称共用仅跟随位置的定义，1.7.2 需要显式缩放局部偏移。
+				var flame = new ParticleEmitter(player.level(), position, ModParticleEffects.LIGHTER_FLAME) {
+					@Override
+					public void local2World(Vector3f vec, float partialTick) {
+						if (preset.localPosition && !preset.localRotation) {
+							vec.mul(getLocalSpaceScale());
+						}
+						super.local2World(vec, partialTick);
+					}
+				};
 				flame.setLocalSpace(new Matrix4x3f().scaling(0.15F), false);
 				MolangParticleEngine.INSTANCE.addEmitter(flame);
 				return flame;
