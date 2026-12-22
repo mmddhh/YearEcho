@@ -12,8 +12,9 @@ final class RocketChairChecks {
 		var full = new RocketChairEngine<Integer>();
 		slow.restore(5, 0, 0, false);
 		close(slow.speed(), full.speed() / 2);
-		for (int i = 0; i < 120; i++) {
-			if (i == 60) {
+		slow.restore(10, 0, 0, false);
+		for (int tick = 0; tick < 55; tick++) {
+			if (tick == 20) {
 				slow.rocket(2, null);
 				full.rocket(2, null);
 			}
@@ -22,6 +23,7 @@ final class RocketChairChecks {
 			close(slow.heat(), full.heat());
 			slow.advance(true, ignored -> {});
 			full.advance(true, ignored -> {});
+			if (slow.fuel() <= 0 || slow.speed() >= full.speed()) { throw new AssertionError("Expected slower low-fuel flight"); }
 		}
 		full.restore(100, 50, 0, false);
 		full.powder();
@@ -36,15 +38,15 @@ final class RocketChairChecks {
 		if (full.heat() >= peak) { throw new AssertionError("Powder heat did not expire"); }
 		var engine = new RocketChairEngine<Integer>();
 		var blooms = new ArrayList<Integer>();
-		for (int tick = 0; tick < 3600; tick++) {
-			close(engine.fuel(), 100 - tick / 36.0);
-			close(engine.speed(), 1.5 * Math.min(1, (3600 - tick) / 360.0));
+		for (int tick = 0; tick < 600; tick++) {
+			close(engine.fuel(), 100 - tick / 6.0);
+			close(engine.speed(), 1.5 * Math.min(1, (600 - tick) / 60.0));
 			engine.thermalTick(true, false, false, false, false, 1);
 			engine.advance(true, blooms::add);
 		}
 		close(engine.fuel(), 0);
 		close(engine.speed(), 0);
-		close(engine.heat(), 50);
+		if (Math.abs(engine.heat() - 50) >= 0.01) { throw new AssertionError("Unexpected cruising heat " + engine.heat()); }
 		engine.powder();
 		close(engine.fuel(), 1);
 		for (int tick = 0; tick < 20; tick++) {
@@ -52,16 +54,16 @@ final class RocketChairChecks {
 			engine.advance(false, blooms::add);
 		}
 		close(engine.powderBoost(), 0);
-		for (int i = 0; i < 120; i++) engine.powder();
+		for (int i = 0; i < 120; i++) { engine.powder(); }
 		close(engine.powderBoost(), 0.5);
 		close(engine.fuel(), 100);
-		for (int flight = 1; flight <= 3; flight++) engine.rocket(flight, flight);
+		for (int flight = 1; flight <= 3; flight++) { engine.rocket(flight, flight); }
 		for (int tick = 0; tick < 45; tick++) {
 			close(engine.rocketBoost(), tick < 25 ? 0.3 : tick < 35 ? 0.2 : 0.1);
 			engine.advance(false, blooms::add);
 		}
-		if (!blooms.equals(List.of(1, 2, 3))) throw new AssertionError("Incorrect star expiry order");
-		for (int i = 0; i < 55; i++) engine.rocket(3, null);
+		if (!blooms.equals(List.of(1, 2, 3))) { throw new AssertionError("Incorrect star expiry order"); }
+		for (int i = 0; i < 55; i++) { engine.rocket(3, null); }
 		close(engine.rocketBoost(), 5);
 		close(engine.speed(), 9);
 		for (int tick = 0; tick < 45 && !engine.locked(); tick++) {
@@ -71,14 +73,14 @@ final class RocketChairChecks {
 		close(engine.heat(), 100);
 		for (int tick = 1; tick <= 24; tick++) {
 			boolean burst = engine.thermalTick(true, false, false, false, false, 1);
-			if (burst != (tick == 24) || !engine.locked()) throw new AssertionError("Incorrect spin transition");
+			if (burst != (tick == 24) || !engine.locked()) { throw new AssertionError("Incorrect spin transition"); }
 		}
 		for (int i = 0; i < 40; i++) {
 			engine.thermalTick(false, false, false, false, false, 1);
-			if (engine.locked() != (engine.heat() >= 70)) throw new AssertionError("Incorrect restart threshold");
+			if (engine.locked() != (engine.heat() >= 70)) { throw new AssertionError("Incorrect restart threshold"); }
 		}
 		engine.restore(100, 70, 0, true);
-		for (int i = 0; i < 20; i++) engine.thermalTick(false, false, true, false, true, 1);
+		for (int i = 0; i < 20; i++) { engine.thermalTick(false, false, true, false, true, 1); }
 		close(engine.heat(), 0);
 	}
 

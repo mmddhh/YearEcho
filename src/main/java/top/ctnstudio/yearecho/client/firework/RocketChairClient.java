@@ -67,7 +67,7 @@ public final class RocketChairClient {
 		oldFov = fov;
 		oldRoll = roll;
 		fov = Mth.lerp(0.22F, fov, Math.min(14, chair.boost() * 9 + Math.max(0, chair.heat() - 50) * 0.07F));
-		roll = Mth.lerp(0.26F, roll, Mth.clamp(chair.bank(1), -38, 38) * 0.28F);
+		roll = Mth.lerp(0.26F, roll, Mth.clamp(chair.bank(1) * 1.8F, -22, 22));
 	}
 
 	@SubscribeEvent
@@ -88,12 +88,16 @@ public final class RocketChairClient {
 
 	public static void animate(HumanoidModel<?> model, Player player, RocketChairEntity chair, float time) {
 		float partial = time - player.tickCount;
-		float lean = Mth.clamp(chair.bank(partial) / 38, -1, 1);
+		float lean = Mth.clamp(chair.bank(partial) / 10F, -1, 1);
 		float g = Mth.clamp(chair.recoil(partial) / 20 + chair.boost() * 0.14F, 0, 1);
 		model.body.xRot = -0.25F * g;
 		model.body.zRot = -0.12F * lean;
-		model.head.xRot = Mth.clamp((player.getXRot() - chair.getXRot()) * Mth.DEG_TO_RAD, -0.7F, 0.7F) - g * 0.28F;
-		model.head.yRot = Mth.clamp(Mth.wrapDegrees(player.getYRot() - chair.getYRot()) * Mth.DEG_TO_RAD + lean * 0.24F, -1, 1);
+		var look = chair.attitude(partial).conjugate().transform(player.getViewVector(partial).toVector3f());
+		float pitch = (float) Math.atan2(-look.y, Math.hypot(look.x, look.z));
+		// Keep the head facing forward when the view crosses directly behind the seat.
+		float yaw = (float) Math.atan2(-look.x, Math.max(0.1F, look.z));
+		model.head.xRot = Mth.clamp(pitch - g * 0.28F, -0.7F, 0.7F);
+		model.head.yRot = Mth.clamp(yaw + lean * 0.24F, -1, 1);
 		model.hat.copyFrom(model.head);
 		model.leftLeg.xRot = model.rightLeg.xRot = -1.41F - 0.24F * g;
 		if (chair.heat() >= 85 || chair.mode() >= RocketChairEntity.OVERHEAT_SPIN) {

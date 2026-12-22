@@ -39,10 +39,10 @@ public final class RocketChairExhaust {
 
 	public static void tick(RocketChairEntity chair) {
 		var level = chair.level();
-		if (!level.isClientSide || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(chair.position()) > 16384) return;
+		if (!level.isClientSide || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(chair.position()) > 16384) { return; }
 		int mode = chair.mode();
 		boolean steam = chair.isInWater() && chair.heat() > 0;
-		if (mode == RocketChairEntity.IDLE && !steam) return;
+		if (mode == RocketChairEntity.IDLE && !steam) { return; }
 		var orientation = RocketChairRenderer.rotation(chair, 1);
 		var seat = chair.position().add(0, RocketChairEntity.SEAT, 0);
 		boolean hot = chair.heat() > 50;
@@ -51,7 +51,7 @@ public final class RocketChairExhaust {
 		boolean fast = chair.boost() > 0 || mode == RocketChairEntity.OVERHEAT_SPIN;
 		boolean skim = chair.skimming();
 		var random = level.random;
-		float turn = Mth.clamp(chair.bank(1) / 18, -1, 1);
+		float turn = Mth.clamp(chair.bank(1) / 10F, -1, 1);
 		Vec3 trail = new Vec3(orientation.transform(new Vector3f(0, -1, 0)));
 		Vec3 last = chair.getPosition(0).add(0, RocketChairEntity.SEAT, 0);
 		int steps = Mth.clamp(Mth.ceil(last.distanceTo(seat) / 0.36), 1, 28);
@@ -81,10 +81,10 @@ public final class RocketChairExhaust {
 					if (skim || steam) { level.addParticle(ParticleTypes.SPLASH, tip.x, chair.getY() - 0.25, tip.z, dx, 0.25, dz); }
 				}
 			}
-			if (steam) continue;
+			if (steam) { continue; }
 			if (cough || alarm || mode == RocketChairEntity.OVERHEAT_FALL) {
 				level.addParticle(ParticleTypes.LARGE_SMOKE, tip.x, tip.y, tip.z, 0, 0.04, 0);
-				if (cough || mode == RocketChairEntity.OVERHEAT_FALL) continue;
+				if (cough || mode == RocketChairEntity.OVERHEAT_FALL) { continue; }
 			}
 			float bias = (1 - i) * turn;
 			float count = (fast ? 8 : mode == RocketChairEntity.CRUISE && i != 1 ? 1 : 3) * (1 + bias * (bias > 0 ? 0.4F : 0.3F));
@@ -102,17 +102,21 @@ public final class RocketChairExhaust {
 			}
 		}
 		if ((charging || chair.running()) && !skim && !steam && chair.tickCount % 2 == 0) {
-			var hit = level.clip(new ClipContext(chair.position().add(0, 0.1, 0), chair.position().add(0, -3.5, 0),
+			var hit = level.clip(new ClipContext(seat, seat.add(trail.scale(3.5)),
 					ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, chair));
 			if (hit.getType() == HitResult.Type.BLOCK) {
 				var dust = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(hit.getBlockPos()));
 				boolean snow = level.getBiome(hit.getBlockPos()).value().coldEnoughToSnow(hit.getBlockPos());
+				var normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+				var tangent = normal.y == 0 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
+				var bitangent = normal.cross(tangent);
 				for (int i = 0; i < 32; i++) {
 					float angle = (i + random.nextFloat()) * Mth.TWO_PI / 32;
-					double x = Mth.cos(angle), z = Mth.sin(angle);
-					var point = hit.getLocation().add(x * 0.8, 0.08, z * 0.8);
+					var radial = tangent.scale(Mth.cos(angle)).add(bitangent.scale(Mth.sin(angle)));
+					var point = hit.getLocation().add(radial.scale(0.8)).add(normal.scale(0.08));
+					var velocity = radial.scale(0.35).add(normal.scale(0.12));
 					level.addParticle(i % 5 == 0 ? ParticleTypes.FLAME : snow ? ParticleTypes.SNOWFLAKE : dust,
-							point.x, point.y, point.z, x * 0.35, 0.12, z * 0.35);
+							point.x, point.y, point.z, velocity.x, velocity.y, velocity.z);
 				}
 			}
 		}

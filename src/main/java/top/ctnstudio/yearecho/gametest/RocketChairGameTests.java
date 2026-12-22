@@ -20,6 +20,8 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.Collections;
 import java.util.List;
+import org.joml.Vector3f;
+import net.minecraft.util.Mth;
 
 @GameTestHolder
 @PrefixGameTestTemplate(false)
@@ -114,6 +116,80 @@ public final class RocketChairGameTests {
 		helper.assertTrue(chair.running() && chair.verticalCollision && chair.position().distanceToSqr(stopped) < 1E-6
 				&& chair.getDeltaMovement().lengthSqr() < 1E-6, "Blocked chair moved or stopped burning");
 		helper.assertTrue(chair.fuel() < fuel && Math.abs(chair.heat() - 50) < 0.5, "Blocked thrust changed combustion");
+		helper.succeed();
+	}
+
+	@GameTest(template = "bastion/mobs/empty", batch = "rocket_chair")
+	public static void freeRotation(GameTestHelper helper) {
+		for (int sign : List.of(1, -1)) {
+			checkRotation(helper, sign, 0);
+			checkRotation(helper, 0, sign);
+		}
+		helper.succeed();
+	}
+
+	private static void checkRotation(GameTestHelper helper, int pitch, int steer) {
+		var chair = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
+		chair.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 120, 1))));
+		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.assertTrue(pilot.startRiding(chair, true) && chair.launch(), "Could not start rotation test");
+		var input = new RocketChairInputPayload(pitch > 0, pitch < 0, steer, 0, false, false);
+		float previous = 0, total = 0;
+		for (int tick = 0; tick < 54; tick++) {
+			chair.control(input);
+			chair.tick();
+			var thrust = chair.attitude(1).transform(new Vector3f(0, 1, 0));
+			float angle = (float) Math.atan2(pitch * thrust.z - steer * thrust.x, thrust.y) * Mth.RAD_TO_DEG;
+			float step = Mth.wrapDegrees(angle - previous);
+			helper.assertTrue(step > 0 && step < 15, "Rotation stopped, reversed or jumped at tick " + tick);
+			total += step;
+			previous = angle;
+		}
+		var inverted = chair.attitude(1);
+		helper.assertTrue(total > 360 && inverted.transform(new Vector3f(0, 1, 0)).y < 0, "Expected inversion after a full turn");
+		chair.control(new RocketChairInputPayload(false, false, 0, 0, false, false));
+		for (int tick = 0; tick < 12; tick++) { chair.tick(); }
+		var held = chair.attitude(1);
+		helper.assertTrue(Math.abs(held.dot(inverted)) > 0.995F, "Release did not hold the inverted attitude");
+		var upright = new RocketChairInputPayload(false, false, 0, 0, true, false);
+		float up = held.transform(new Vector3f(0, 1, 0)).y;
+		for (int tick = 0; tick < 12; tick++) {
+			chair.control(upright);
+			chair.tick();
+			float next = chair.attitude(1).transform(new Vector3f(0, 1, 0)).y;
+			helper.assertTrue(next > up && next - up < 0.8F, "Space did not recover smoothly");
+			up = next;
+		}
+		helper.assertTrue(up > 0.95F && chair.getDeltaMovement().y > 0, "Space failed to climb");
+		pilot.stopRiding();
+	}
+
+	@GameTest(template = "bastion/mobs/empty", batch = "rocket_chair")
+	public static void attitudePersistence(GameTestHelper helper) {
+		var chair = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
+		chair.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 60, 1))));
+		chair.setYRot(37);
+		chair.place(true, 100);
+		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.assertTrue(pilot.startRiding(chair, true), "Could not mount bamboo chair");
+		for (int tick = 0; tick < 9; tick++) {
+			chair.control(new RocketChairInputPayload(true, false, 1, 179, false, false));
+			chair.tick();
+		}
+		var pose = chair.attitude(1);
+		helper.assertTrue(pose.transform(new Vector3f(0, 1, 0)).y < 0, "Expected compound inversion");
+		var saved = chair.saveWithoutId(new CompoundTag());
+		var restored = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
+		restored.load(saved);
+		helper.assertTrue(Math.abs(pose.dot(restored.attitude(1))) > 0.99999F, "Lost compound attitude on reload");
+		for (String key : List.of("RotX", "RotY", "RotZ", "RotW")) { saved.putFloat(key, 0); }
+		restored.load(saved);
+		helper.assertTrue(restored.attitude(1).w == 1, "Invalid rotation did not reset to identity");
+		saved.remove("RotW");
+		restored.load(saved);
+		var heading = RocketChairEntity.orientation(chair.getYRot(), 0, 0);
+		helper.assertTrue(Math.abs(heading.dot(restored.attitude(1))) > 0.99999F, "Legacy save lost its heading");
+		pilot.stopRiding();
 		helper.succeed();
 	}
 }

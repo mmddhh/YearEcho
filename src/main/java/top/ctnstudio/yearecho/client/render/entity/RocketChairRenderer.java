@@ -28,7 +28,7 @@ public final class RocketChairRenderer extends GeoEntityRenderer<RocketChairEnti
 	}
 
 	public static Quaternionf rotation(RocketChairEntity chair, float partial) {
-		return RocketChairEntity.orientation(Mth.rotLerp(partial, chair.yRotO, chair.getYRot()), chair.tilt(partial), chair.bank(partial));
+		return chair.attitude(partial);
 	}
 
 	@Override

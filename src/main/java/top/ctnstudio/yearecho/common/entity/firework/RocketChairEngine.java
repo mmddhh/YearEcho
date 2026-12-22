@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 public final class RocketChairEngine<T> {
 	public static final double BASE_SPEED = 1.5;
 	public static final int SPIN_TICKS = 24;
-	private static final double BURN = 100.0 / 3600;
+	private static final double BURN = 100.0 / 600;
 	private final List<Pulse<T>> rockets = new ArrayList<>();
 	private final int[] powder = new int[20];
 	private int cursor;
