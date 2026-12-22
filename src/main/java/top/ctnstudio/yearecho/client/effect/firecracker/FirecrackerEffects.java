@@ -64,11 +64,14 @@ public class FirecrackerEffects {
 				boolean water = level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER);
 				if (resolved == Style.FIREWORK) {
 					level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIREWORK_BURST.get(),
-							SoundSource.AMBIENT, 4.2F, water ? 0.8F : 1, true);
+							SoundSource.AMBIENT, 1.0F, water ? 0.8F : 1, true);
 				} else {
 					var sound = large ? YearEchoSounds.FIRECRACKER_LARGE_BLAST : YearEchoSounds.FIRECRACKER_POP;
+					float pitch = large
+							? (water ? 0.85F : 1.06F + level.random.nextFloat() * 0.10F)
+							: (water ? 0.9F : 1.18F + level.random.nextFloat() * 0.14F);
 					level.playLocalSound(pos.x, pos.y, pos.z, sound.get(), SoundSource.BLOCKS,
-							large ? 1.85F : 1.25F, water ? 0.8F : 1, false);
+							large ? 1.0F : 0.92F, pitch, false);
 				}
 				if (water) {
 					burstWater(level, pos, large);
@@ -113,7 +116,7 @@ public class FirecrackerEffects {
 
 	private static void burstMatch(Level level, Vec3 pos) {
 		level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIRECRACKER_SNAP.get(),
-				SoundSource.BLOCKS, 1.05F, 1.9F, false);
+				SoundSource.BLOCKS, 0.90F, 1.95F, false);
 		flash(level, pos.add(0.0, 0.06, 0.0));
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_MATCH_BURST));
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS));
@@ -123,7 +126,7 @@ public class FirecrackerEffects {
 
 	private static void burstSnap(Level level, Vec3 pos) {
 		level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIRECRACKER_SNAP.get(),
-				SoundSource.NEUTRAL, 0.85F, 1.15F, false);
+				SoundSource.NEUTRAL, 0.85F, 1.35F, false);
 		flash(level, pos);
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SNAP_BURST));
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS));
@@ -134,8 +137,8 @@ public class FirecrackerEffects {
 	private static void burstString(Level level, Vec3 pos, boolean finale) {
 		RandomSource random = level.getRandom();
 		level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIRECRACKER_STRING_POP.get(),
-				SoundSource.BLOCKS, finale ? 1.65F : 1.15F,
-				finale ? 1.05F : 1.35F + random.nextFloat() * 0.35F, false);
+				SoundSource.BLOCKS, finale ? 1.0F : 0.88F,
+				finale ? 1.25F : 1.45F + random.nextFloat() * 0.30F, false);
 		if (finale) {
 			level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
 					SoundSource.BLOCKS, 0.9F, 1.35F, false);

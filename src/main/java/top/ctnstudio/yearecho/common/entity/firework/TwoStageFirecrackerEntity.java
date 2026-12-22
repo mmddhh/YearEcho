@@ -325,7 +325,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	private void detonateAerial(ServerLevel server) {
 		Vec3 pos = position();
 		server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
-				SoundSource.AMBIENT, 2.6F, 1.25F);
+				SoundSource.AMBIENT, 1.875F, 1.25F);
 		sendTwoStageVisual(server, pos, true);
 
 		FirecrackerExplosion.burst(server, pos, this, ownerUuid, FirecrackerExplosion.DAMAGE_HEAVY, Style.FIREWORK);

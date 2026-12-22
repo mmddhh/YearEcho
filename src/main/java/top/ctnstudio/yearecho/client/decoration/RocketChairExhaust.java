@@ -131,9 +131,10 @@ public final class RocketChairExhaust {
 		if (!chair.isInWater() && (chair.running() || mode == RocketChairEntity.OVERHEAT_SPIN && chair.fuel() > 0)) {
 			float power = Math.min(1, chair.fuel() / 10) * (1 + chair.boost()) / 6.5F;
 			float heat = chair.heat() / 100;
-			Layer.THRUST.sustain(chair, seat, 0.38F + 0.4F * power + 0.2F * heat, 0.76F + 0.5F * power + 0.24F * heat);
+			Layer.THRUST.sustain(chair, seat, Math.min(1.0F, 0.85F + 0.15F * power + 0.12F * heat),
+					0.95F + 0.45F * power + 0.22F * heat);
 			if (alarm) {
-				Layer.OVERHEAT.sustain(chair, seat, 0.2F + (heat - 0.75F) * 2, 1 + (heat - 0.75F) * 1.6F);
+				Layer.OVERHEAT.sustain(chair, seat, 0.45F + (heat - 0.75F) * 2, 1 + (heat - 0.75F) * 1.6F);
 			}
 		}
 	}

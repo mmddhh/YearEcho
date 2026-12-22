@@ -51,7 +51,7 @@ public final class BloomEffects {
 		var level = rocket.level();
 		FirecrackerEffects.rocketBurst(level, rocket.position());
 		level.playLocalSound(rocket.getX(), rocket.getY(), rocket.getZ(), YearEchoSounds.FIREWORK_BURST.get(),
-				SoundSource.AMBIENT, 20, 1, true);
+				SoundSource.AMBIENT, 1.0F, 1, true);
 		var program = FireworkProgram.decode(ShowItems.data(stack));
 		var fireworks = ShowItems.inherited(stack);
 		List<FireworkExplosion> stars = fireworks == null ? List.of() : fireworks.explosions();
@@ -105,7 +105,7 @@ public final class BloomEffects {
 		}
 		if (age == shot.duration() && shot.flicker()) {
 			world.playLocalSound(center.x, center.y, center.z,
-					SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.AMBIENT, 2, 1, true);
+					SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.AMBIENT, 1.875F, 1, true);
 		}
 		return age >= shot.duration();
 	}

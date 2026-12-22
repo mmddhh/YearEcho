@@ -7,8 +7,8 @@
   },
   "burn": {
     "sounds": [
-      "yearecho:burn",
-      "yearecho:burn_2"
+      { "name": "yearecho:burn", "attenuation_distance": 12 },
+      { "name": "yearecho:burn_2", "attenuation_distance": 12 }
     ]
   },
   "sparkler": {
@@ -19,28 +19,28 @@
   },
   "firecracker_pop": {
     "sounds": [
-      "yearecho:firecracker/pop_1",
-      "yearecho:firecracker/pop_2",
-      "yearecho:firecracker/pop_3"
+      { "name": "yearecho:firecracker/pop_1", "attenuation_distance": 30 },
+      { "name": "yearecho:firecracker/pop_2", "attenuation_distance": 30 },
+      { "name": "yearecho:firecracker/pop_3", "attenuation_distance": 30 }
     ]
   },
   "firecracker_large_blast": {
     "sounds": [
-      "yearecho:firecracker/large_1",
-      "yearecho:firecracker/large_2"
+      { "name": "yearecho:firecracker/large_1", "attenuation_distance": 30 },
+      { "name": "yearecho:firecracker/large_2", "attenuation_distance": 30 }
     ]
   },
   "firecracker_snap": {
     "sounds": [
-      "yearecho:firecracker/snap_1",
-      "yearecho:firecracker/snap_2"
+      { "name": "yearecho:firecracker/snap_1", "attenuation_distance": 30 },
+      { "name": "yearecho:firecracker/snap_2", "attenuation_distance": 30 }
     ]
   },
   "firecracker_string_pop": {
     "sounds": [
-      "yearecho:firecracker/string_1",
-      "yearecho:firecracker/string_2",
-      "yearecho:firecracker/string_3"
+      { "name": "yearecho:firecracker/string_1", "attenuation_distance": 30 },
+      { "name": "yearecho:firecracker/string_2", "attenuation_distance": 30 },
+      { "name": "yearecho:firecracker/string_3", "attenuation_distance": 30 }
     ]
   },
   "firework_launch": {
@@ -51,29 +51,29 @@
   },
   "firework_burst": {
     "sounds": [
-      "yearecho:firework/burst_1",
-      "yearecho:firework/burst_2"
+      { "name": "yearecho:firework/burst_1", "attenuation_distance": 30 },
+      { "name": "yearecho:firework/burst_2", "attenuation_distance": 30 }
     ]
   },
   "rocket_chair_ignition": {
     "sounds": [
-      "yearecho:firework/chair_ignite"
+      { "name": "yearecho:firework/chair_ignite", "attenuation_distance": 40 }
     ]
   },
   "rocket_chair_thrust": {
     "sounds": [
-      "yearecho:firework/chair_thrust_1",
-      "yearecho:firework/chair_thrust_2"
+      { "name": "yearecho:firework/chair_thrust_1", "attenuation_distance": 48 },
+      { "name": "yearecho:firework/chair_thrust_2", "attenuation_distance": 48 }
     ]
   },
   "rocket_chair_boost": {
     "sounds": [
-      "yearecho:firework/chair_boost"
+      { "name": "yearecho:firework/chair_boost", "attenuation_distance": 40 }
     ]
   },
   "rocket_chair_overheat": {
     "sounds": [
-      "yearecho:firework/chair_overheat"
+      { "name": "yearecho:firework/chair_overheat", "attenuation_distance": 48 }
     ]
   }
 }

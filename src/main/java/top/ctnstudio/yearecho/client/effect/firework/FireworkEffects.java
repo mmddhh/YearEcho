@@ -136,7 +136,7 @@ public final class FireworkEffects {
 			radial(level, center, ParticleTypes.EXPLOSION, 4, 0.6, 0.05, false);
 		}
 		level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
-				SoundSource.AMBIENT, 20, large ? 0.9F : 1, true);
+				SoundSource.AMBIENT, 1.0F, large ? 0.9F : 1, true);
 		List<FireworkExplosion> combined = new ArrayList<>(large ? DEFAULT_BIG_EXPLOSIONS : DEFAULT_FESTIVAL_EXPLOSIONS);
 		if (explosions != null) {
 			combined.addAll(explosions);

@@ -16,27 +16,35 @@ import java.util.function.Supplier;
 
 public class CrossfadeLoopSound {
 	public enum Layer {
-		BURN(() -> YearEchoSounds.BURN.get(), SoundSource.BLOCKS, 20, 6),
-		SPARKLER(() -> YearEchoSounds.FIREWORK_SPARKLER.get(), SoundSource.BLOCKS, 50, 10),
-		THRUST(() -> YearEchoSounds.ROCKET_CHAIR_THRUST.get(), SoundSource.NEUTRAL, 80, 14),
-		OVERHEAT(() -> YearEchoSounds.ROCKET_CHAIR_OVERHEAT.get(), SoundSource.NEUTRAL, 60, 12);
+		BURN(() -> YearEchoSounds.BURN.get(), SoundSource.BLOCKS, 20, 6, 12),
+		SPARKLER(() -> YearEchoSounds.FIREWORK_SPARKLER.get(), SoundSource.BLOCKS, 50, 10, 16),
+		THRUST(() -> YearEchoSounds.ROCKET_CHAIR_THRUST.get(), SoundSource.NEUTRAL, 80, 14, 48),
+		OVERHEAT(() -> YearEchoSounds.ROCKET_CHAIR_OVERHEAT.get(), SoundSource.NEUTRAL, 60, 12, 48);
 
 		private final Supplier<SoundEvent> event;
 		private final SoundSource category;
-		private final int duration, overlap;
+		private final int duration, overlap, maxDistance;
 		private final Map<Object, CrossfadeLoopSound> active = new HashMap<>();
 
-		Layer(Supplier<SoundEvent> event, SoundSource category, int duration, int overlap) {
+		Layer(Supplier<SoundEvent> event, SoundSource category, int duration, int overlap, int maxDistance) {
 			this.event = event;
 			this.category = category;
 			this.duration = duration;
 			this.overlap = overlap;
+			this.maxDistance = maxDistance;
 		}
 
 		public void sustain(Object source, Vec3 position, float volume, float pitch) {
 			var player = Minecraft.getInstance().player;
-			if (player == null || player.distanceToSqr(position) > 256) { return; }
-			var loop = active.computeIfAbsent(source, key -> new CrossfadeLoopSound(this));
+			if (player == null) { return; }
+			boolean riding = (this == THRUST || this == OVERHEAT) && source == player.getVehicle();
+			if (!riding && player.distanceToSqr(position) > maxDistance * maxDistance) { return; }
+			var loop = active.get(source);
+			if (loop == null || loop.riding != riding) {
+				if (loop != null) { loop.stop(); }
+				loop = new CrossfadeLoopSound(this, riding);
+				active.put(source, loop);
+			}
 			loop.position = position;
 			loop.targetVolume = volume;
 			loop.targetPitch = pitch;
@@ -53,14 +61,16 @@ public class CrossfadeLoopSound {
 	}
 
 	private final Layer layer;
+	private final boolean riding;
 	private Channel current, next;
 	private Vec3 position;
 	private float volume, targetVolume, pitch, targetPitch;
 	private boolean updated;
 	private int quietTicks;
 
-	private CrossfadeLoopSound(Layer layer) {
+	private CrossfadeLoopSound(Layer layer, boolean riding) {
 		this.layer = layer;
+		this.riding = riding;
 	}
 
 	public static float outgoing(float progress) {
@@ -97,7 +107,8 @@ public class CrossfadeLoopSound {
 
 	private boolean advance(SoundManager sounds) {
 		if (updated) {
-			volume = Mth.lerp(0.35F, volume * release(quietTicks), targetVolume);
+			volume = current == null && layer == Layer.THRUST ? targetVolume
+					: Mth.lerp(0.35F, volume * release(quietTicks), targetVolume);
 			pitch = current == null ? targetPitch : Mth.lerp(0.25F, pitch, targetPitch);
 			quietTicks = 0;
 			updated = false;
@@ -111,7 +122,7 @@ public class CrossfadeLoopSound {
 			next = null;
 			if (current == null) {
 				if (quietTicks > 0) { return true; }
-				current = new Channel(layer);
+				current = new Channel(layer, riding);
 				current.mix(position, gain, pitch);
 				sounds.play(current);
 				return false;
@@ -121,7 +132,7 @@ public class CrossfadeLoopSound {
 		current.mix(position, gain * outgoing(progress), pitch);
 		if (current.elapsed < layer.duration - layer.overlap) { return false; }
 		boolean start = next == null || !sounds.isActive(next);
-		if (start) { next = new Channel(layer); }
+		if (start) { next = new Channel(layer, riding); }
 		next.mix(position, gain * incoming(progress), pitch);
 		if (start) { sounds.play(next); }
 		if (progress >= 1) {
@@ -136,16 +147,19 @@ public class CrossfadeLoopSound {
 		private final float variation;
 		private float elapsed;
 
-		Channel(Layer layer) {
+		Channel(Layer layer, boolean riding) {
 			super(layer.event.get(), layer.category, RandomSource.create());
-			looping = false;
+			attenuation = riding ? Attenuation.NONE : Attenuation.LINEAR;
+			relative = riding;
 			variation = 0.97F + random.nextFloat() * 0.06F;
 		}
 
 		void mix(Vec3 position, float gain, float frequency) {
-			x = position.x;
-			y = position.y;
-			z = position.z;
+			if (!relative) {
+				x = position.x;
+				y = position.y;
+				z = position.z;
+			}
 			volume = gain;
 			pitch = frequency * variation;
 		}

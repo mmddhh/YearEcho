@@ -156,6 +156,6 @@ public final class RocketChairClient {
 			FireworkEffects.stars(level, center, Vec3.ZERO, ShowItems.inherited(packet.star()).explosions());
 		}
 		level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
-				SoundSource.AMBIENT, large ? 6 : 0.7F, large ? 0.75F : 1.3F, true);
+				SoundSource.AMBIENT, large ? 1.0F : 0.7F, large ? 0.75F : 1.3F, true);
 	}
 }

@@ -469,7 +469,7 @@ public final class FixtureChecks {
 			};
 			if (sounds.size() != variants) { throw new AssertionError("Wrong variant count: " + name); }
 			for (var entry : sounds) {
-				String sound = entry.getAsString();
+				String sound = (entry.isJsonObject() ? entry.getAsJsonObject().get("name") : entry).getAsString();
 				if (!sound.startsWith(YearEcho.MOD_ID + ":") || !paths.add(sound)) {
 					throw new AssertionError("Foreign or duplicate sound: " + sound);
 				}
