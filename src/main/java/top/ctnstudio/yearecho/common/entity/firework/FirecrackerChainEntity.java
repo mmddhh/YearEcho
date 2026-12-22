@@ -324,11 +324,21 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 
 	public ChainBodyPhysics chainBody() {
 		if (body == null) {
-			Vec3 top = EntityContactBoxes.localToWorldPosition(this, localTop(), 1);
-			body = new ChainBodyPhysics(top, EntityContactBoxes.localToWorldVector(this, new Vec3(0, -1, 0), 1));
-			simulatedPops = getPoppedCount();
+			resetChainBody();
 		}
+		copyPhysicsRotation(body.orientation);
 		return body;
+	}
+
+	public void resetChainBody() {
+		Vec3 top = EntityContactBoxes.localToWorldPosition(this, localTop(), 1);
+		Vec3 down = EntityContactBoxes.localToWorldVector(this, new Vec3(0, -1, 0), 1);
+		if (body == null) {
+			body = new ChainBodyPhysics(top, down);
+		} else {
+			body.reset(top, down);
+		}
+		simulatedPops = getPoppedCount();
 	}
 
 	private void tickChain() {

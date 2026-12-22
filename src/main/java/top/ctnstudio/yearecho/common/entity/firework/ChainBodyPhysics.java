@@ -4,6 +4,7 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Random;
@@ -17,11 +18,13 @@ public final class ChainBodyPhysics {
 	private final Vec3[] previous = new Vec3[SECTIONS + 1];
 	private final boolean[] contact = new boolean[SECTIONS + 1];
 
+	final Quaternionf orientation = new Quaternionf();
+
 	public ChainBodyPhysics(Vec3 anchor, Vec3 down) {
 		reset(anchor, down);
 	}
 
-	private void reset(Vec3 anchor, Vec3 down) {
+	void reset(Vec3 anchor, Vec3 down) {
 		for (int i = 0; i <= SECTIONS; i++) {
 			nodes[i] = previous[i] = anchor.add(down.scale(i * LINK_LENGTH));
 			contact[i] = false;
@@ -155,8 +158,10 @@ public final class ChainBodyPhysics {
 		return delta.lengthSqr() < 1E-12 ? nodes[section + 1].subtract(nodes[section]) : delta;
 	}
 
-	public static Quaternionf rotation(Vec3 link) {
-		return new Quaternionf().rotationTo(0, -1, 0, (float) link.x, (float) link.y, (float) link.z);
+	public Quaternionf rotation(Vec3 link) {
+		// Keep the placement's twist around the cord while following the simulated bend.
+		var down = orientation.transform(0, -1, 0, new Vector3f());
+		return new Quaternionf().rotationTo(down, link.toVector3f()).mul(orientation);
 	}
 
 	public Vec3 locator(int section, Vec3 local, float partialTick) {

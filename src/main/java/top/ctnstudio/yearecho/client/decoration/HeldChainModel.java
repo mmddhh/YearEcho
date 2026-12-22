@@ -158,13 +158,13 @@ final class HeldChainModel {
 			poses.pushPose();
 			poses.translate(offset.x, offset.y, offset.z);
 			var link = body.link(i, partialTick);
-			poses.mulPose(ChainBodyPhysics.rotation(link));
+			poses.mulPose(body.rotation(link));
 			poses.scale(1, (float) (link.length() / ChainBodyPhysics.LINK_LENGTH), 1);
 			var active = drawSection(poses, vertices, light, i, popped, frame);
-			if (active != null) glow = active;
+			if (active != null) { glow = active; }
 			poses.popPose();
 		}
-		if (glow != null) crackers[popped].glow(glow, buffers, frame);
+		if (glow != null) { crackers[popped].glow(glow, buffers, frame); }
 	}
 
 	private PoseStack.@Nullable Pose drawSection(PoseStack poses, VertexConsumer vertices, int light, int section,
