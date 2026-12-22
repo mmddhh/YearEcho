@@ -160,6 +160,8 @@ public final class EntityMotionEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void entityJoined(EntityJoinLevelEvent event) {
+		FirecrackerWorldEvents.itemJoined(event);
+		EntityGlueTickEvents.joined(event);
 		if (event.getLevel() instanceof ServerLevel server) {
 			if (event.getEntity() instanceof SegmentedBody) {
 				SEGMENTS.computeIfAbsent(server, ignored -> new LinkedHashSet<>()).add(event.getEntity());
@@ -170,6 +172,8 @@ public final class EntityMotionEvents {
 
 	@SubscribeEvent
 	public static void entityLeft(EntityLeaveLevelEvent event) {
+		BasinProgressEvents.left(event);
+		EntityGlueTickEvents.left(event);
 		if (event.getEntity() instanceof SegmentedBody && event.getLevel() instanceof ServerLevel server) {
 			var segments = SEGMENTS.get(server);
 			if (segments != null && segments.remove(event.getEntity()) && segments.isEmpty()) SEGMENTS.remove(server);
@@ -219,8 +223,14 @@ public final class EntityMotionEvents {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void afterVehicleTicks(LevelTickEvent.Post event) {
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void afterLevelTick(LevelTickEvent.Post event) {
+		afterVehicleTicks(event);
+		EntityGlueTickEvents.afterLevelTick(event);
+		finishMotion(event);
+	}
+
+	private static void afterVehicleTicks(LevelTickEvent.Post event) {
 		if (event.getLevel() instanceof ServerLevel server) {
 			for (ServerPlayer player : server.players()) {
 				GrainToolContacts.tick(server, player);
@@ -229,8 +239,7 @@ public final class EntityMotionEvents {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public static void afterLevelTick(LevelTickEvent.Post event) {
+	private static void finishMotion(LevelTickEvent.Post event) {
 		if (event.getLevel() instanceof ServerLevel server) {
 			finishPassengerMotions(server);
 			// 刚体岛已写回，分节体按实际扫过的形状结算一次接触。
@@ -256,7 +265,6 @@ public final class EntityMotionEvents {
 		resumeFreeWakes(server);
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void afterServerTick(ServerTickEvent.Post event) {
 		for (ServerLevel server : event.getServer().getAllLevels()) {
 			finishFreeMotion(server);

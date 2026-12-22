@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -16,7 +17,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import top.ctnstudio.yearecho.client.firework.WorkbenchScreen;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
@@ -25,9 +25,16 @@ import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
+import java.util.function.BiConsumer;
+
 public final class ShowBlock extends Block {
 	private static final MapCodec<ShowBlock> CODEC = simpleCodec(ShowBlock::new);
 	private static final VoxelShape RACK = box(1, 0, 1, 15, 10, 15);
+	private static BiConsumer<BlockPos, ItemStack> workbenchOpener;
+
+	public static void setWorkbenchOpener(BiConsumer<BlockPos, ItemStack> opener) {
+		workbenchOpener = opener;
+	}
 
 	public ShowBlock(Properties properties) {
 		super(properties);
@@ -46,7 +53,7 @@ public final class ShowBlock extends Block {
 				if (ShowItems.count(stack) == 0) {
 					player.displayClientMessage(Component.translatable("show.yearecho.hold"), true);
 				} else {
-					WorkbenchScreen.open(pos, stack);
+					workbenchOpener.accept(pos, stack);
 				}
 			}
 			return true;

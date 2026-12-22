@@ -27,7 +27,6 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
-import top.ctnstudio.yearecho.client.firework.BloomEffects;
 import top.ctnstudio.yearecho.mixin.entity.FireworkRocketInvoker;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
@@ -37,8 +36,10 @@ import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEntity {
+	private static BiConsumer<Entity, ItemStack> rocketBloom;
 	public static final int DEFAULT_FUSE_TICKS = 16;
 	public static final int MAX_FLIGHT_TICKS = 36;
 	private static final double LAUNCH_SPEED = 0.72;
@@ -352,10 +353,14 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		discard();
 	}
 
+	public static void setRocketBloom(BiConsumer<Entity, ItemStack> bloom) {
+		rocketBloom = bloom;
+	}
+
 	@Override
 	public void handleEntityEvent(byte event) {
 		if (event == 17 && isRocket() && level().isClientSide()) {
-			BloomEffects.physical(this, recoveryStack());
+			rocketBloom.accept(this, recoveryStack());
 			return;
 		}
 		super.handleEntityEvent(event);

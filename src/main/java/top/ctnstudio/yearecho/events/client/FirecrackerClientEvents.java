@@ -27,9 +27,9 @@ import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
@@ -46,6 +46,8 @@ import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
 import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebrisRenderer;
 import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
+import top.ctnstudio.yearecho.client.firework.BloomEffects;
+import top.ctnstudio.yearecho.client.firework.WorkbenchScreen;
 import top.ctnstudio.yearecho.client.festival.FestivalBook;
 import top.ctnstudio.yearecho.client.firecracker.BigRedFirecrackerControls;
 import top.ctnstudio.yearecho.client.granular.GrainControls;
@@ -72,13 +74,17 @@ import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.decoration.PaperItem;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.yearecho.common.firework.ShowBlock;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
 import top.ctnstudio.yearecho.common.item.firecracker.BigRedFirecrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerChainItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.events.FirecrackerPayloadEvents;
 import top.ctnstudio.yearecho.events.FirecrackerWorldEvents;
+import top.ctnstudio.yearecho.events.PlayerInteractionEvents;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
@@ -106,7 +112,12 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void clientSetup(FMLClientSetupEvent event) {
 		FestivalGiftClient.setup(event);
-		event.enqueueWork(GranularPass::prepare);
+		event.enqueueWork(() -> {
+			PlayerInteractionEvents.setPaperEditor(PaperRenderer::open);
+			ShowBlock.setWorkbenchOpener(WorkbenchScreen::open);
+			FireworkTubeEntity.setRocketBloom(BloomEffects::physical);
+			GranularPass.prepare();
+		});
 		event.enqueueWork(() -> ItemProperties.register(
 				YearEchoItems.FIREWORK_SPARKLER.get(),
 				YearEcho.id("lit"),
@@ -143,12 +154,23 @@ public class FirecrackerClientEvents {
 	}
 
 	@SubscribeEvent
-	public static void editPaper(PlayerInteractEvent.RightClickBlock event) {
-		PaperRenderer.open(event);
+	public static void resizeGrains(InputEvent.MouseScrollingEvent event) {
+		GrainControls.resize(event);
 	}
 
 	@SubscribeEvent
-	public static void tickPaper(ClientTickEvent.Post event) {
+	public static void rocketChairFov(ViewportEvent.ComputeFov event) {
+		RocketChairClient.fov(event);
+	}
+
+	@SubscribeEvent
+	public static void beforeClientTick(ClientTickEvent.Pre event) {
+		RocketChairClient.tick(event);
+	}
+
+	@SubscribeEvent
+	public static void afterClientTick(ClientTickEvent.Post event) {
+		BloomEffects.tick(event);
 		CrossfadeLoopSound.tick();
 		PaperDebris.tick();
 	}
@@ -163,12 +185,9 @@ public class FirecrackerClientEvents {
 	}
 
 	@SubscribeEvent
-	public static void granularPass(RenderLevelStageEvent event) {
+	public static void renderLevel(RenderLevelStageEvent event) {
+		GrainControls.preview(event);
 		GranularPass.finish(event);
-	}
-
-	@SubscribeEvent
-	public static void renderPreviews(RenderLevelStageEvent event) {
 		FixtureRenderer.preview(event);
 		PaperRenderer.preview(event);
 		PropPlacementPreview.render(event);
@@ -178,6 +197,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerPayload(RegisterPayloadHandlersEvent event) {
+		FirecrackerPayloadEvents.registerServerbound(event);
 		GrainSync.register(event, (packet, context) -> GranularPass.snapshot(context.player().level(), packet));
 		GrainMessage.Action.register(event, (packet, context) -> GranularPass.action(context.player().level(), packet));
 		GuidePayload.register(event, (payload, context) -> FestivalBook.open(payload));

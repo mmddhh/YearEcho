@@ -10,11 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.firework.BloomPattern;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
@@ -27,7 +23,6 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public final class BloomEffects {
 	private static final Deque<BloomEffects> ACTIVE = new ArrayDeque<>();
 	private final Level world;
@@ -70,7 +65,6 @@ public final class BloomEffects {
 		ACTIVE.addLast(new BloomEffects(world, center, shot));
 	}
 
-	@SubscribeEvent
 	public static void tick(ClientTickEvent.Post event) {
 		Minecraft client = Minecraft.getInstance();
 		if (ACTIVE.isEmpty()) {

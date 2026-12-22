@@ -4,13 +4,10 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID)
 public record RocketChairInputPayload(boolean forward, boolean brake, int steer, float lookYaw, boolean vertical,
                                       boolean dismountPressed) implements CustomPacketPayload {
 	private static final Type<RocketChairInputPayload> TYPE = new Type<>(YearEcho.id("rocket_chair_input"));
@@ -20,7 +17,6 @@ public record RocketChairInputPayload(boolean forward, boolean brake, int steer,
 			ByteBufCodecs.BOOL, RocketChairInputPayload::vertical, ByteBufCodecs.BOOL, RocketChairInputPayload::dismountPressed,
 			RocketChairInputPayload::new);
 
-	@SubscribeEvent
 	public static void register(RegisterPayloadHandlersEvent event) {
 		event.registrar("1").playToServer(TYPE, CODEC, (packet, context) -> {
 			var player = context.player();

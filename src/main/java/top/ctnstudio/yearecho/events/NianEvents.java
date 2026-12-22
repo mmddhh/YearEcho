@@ -93,40 +93,12 @@ public final class NianEvents {
 				player.getBoundingBox().inflate(18), NianBeast::bombing).isEmpty();
 	}
 
-	private static boolean blocked(PlayerInteractEvent event) {
+	static boolean blocked(PlayerInteractEvent event) {
 		return event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player && locked(player);
 	}
 
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void rightClickItem(PlayerInteractEvent.RightClickItem event) {
-		if (blocked(event)) {
-			event.setCanceled(true);
-		}
-	}
-
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-		if (blocked(event)) {
-			event.setCanceled(true);
-		}
-	}
-
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public static void leftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-		if (blocked(event)) {
-			event.setCanceled(true);
-		}
-	}
-
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void entityInteract(PlayerInteractEvent.EntityInteract event) {
-		if (blocked(event)) {
-			event.setCanceled(true);
-		}
-	}
-
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
 		if (blocked(event)) {
 			event.setCanceled(true);
 		}
@@ -139,7 +111,6 @@ public final class NianEvents {
 		}
 	}
 
-	@SubscribeEvent
 	public static void impact(ProjectileImpactEvent event) {
 		if (!(event.getProjectile() instanceof Snowball ball) || !(ball.level() instanceof ServerLevel level)) {
 			return;

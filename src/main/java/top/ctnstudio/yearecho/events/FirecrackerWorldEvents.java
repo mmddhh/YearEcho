@@ -39,7 +39,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -71,6 +73,8 @@ import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.common.firework.ShowBlock;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
@@ -183,7 +187,19 @@ public class FirecrackerWorldEvents {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
+	@SubscribeEvent
+	public static void registerCommands(RegisterCommandsEvent event) {
+		GrainClear.register(event);
+	}
+
+	@SubscribeEvent
+	public static void projectileImpact(ProjectileImpactEvent event) {
+		NianEvents.impact(event);
+		if (!event.isCanceled()) {
+			GrainMessage.snowImpact(event);
+		}
+	}
+
 	public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
 		if (!event.getEntity().isShiftKeyDown() && event.getItemStack().is(YearEchoItemTags.FIRECRACKERS)
 				&& event.getLevel().getBlockState(event.getPos()).is(Blocks.DECORATED_POT)) {
@@ -227,7 +243,6 @@ public class FirecrackerWorldEvents {
 		}
 	}
 
-	@SubscribeEvent
 	public static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
 		Entity target = event.getTarget();
 		EntityHitResult hit = new EntityHitResult(target, target.position().add(event.getLocalPos()));
@@ -242,6 +257,12 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent
 	public static void onExplosionDetonate(ExplosionEvent.Detonate event) {
+		BasinProgressEvents.beforeBlast(event);
+		applyBlast(event);
+		BasinProgressEvents.afterBlast(event);
+	}
+
+	private static void applyBlast(ExplosionEvent.Detonate event) {
 		if (!(event.getLevel() instanceof ServerLevel server)) {
 			return;
 		}
@@ -464,6 +485,7 @@ public class FirecrackerWorldEvents {
 				|| event.getSource().is(DamageTypes.FIREWORKS))) {
 			PyroProgress.blastDamage(level, player);
 		}
+		BasinProgressEvents.fallDamage(event);
 	}
 
 	@SubscribeEvent
@@ -473,7 +495,6 @@ public class FirecrackerWorldEvents {
 		}
 	}
 
-	@SubscribeEvent
 	public static void itemJoined(EntityJoinLevelEvent event) {
 		if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof PrimedTnt tnt) {
 			PyroProgress.tntJoined(level, tnt);
@@ -497,6 +518,7 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent
 	public static void levelUnloaded(LevelEvent.Unload event) {
+		EntityGlueTickEvents.onLevelUnload(event);
 		if (event.getLevel() instanceof Level level) {
 			BasinHeadLandingEvents.levelUnloaded(level);
 		}
@@ -513,6 +535,7 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void serverTick(ServerTickEvent.Post event) {
+		EntityMotionEvents.afterServerTick(event);
 		FirecrackerScheduler.serverTick(event.getServer());
 	}
 

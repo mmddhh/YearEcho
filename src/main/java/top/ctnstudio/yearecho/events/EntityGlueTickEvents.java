@@ -1,14 +1,10 @@
 package top.ctnstudio.yearecho.events;
 
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PropRopeSolver;
 import top.ctnstudio.yearecho.server.physics.PropIslands;
@@ -24,7 +20,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID)
 public final class EntityGlueTickEvents {
 	private static final Map<ServerLevel, Participants> LEVELS = new IdentityHashMap<>();
 
@@ -129,7 +124,6 @@ public final class EntityGlueTickEvents {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void joined(EntityJoinLevelEvent event) {
 		if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof PhysicsPropEntity prop) {
 			register(level, prop);
@@ -139,7 +133,6 @@ public final class EntityGlueTickEvents {
 		}
 	}
 
-	@SubscribeEvent
 	public static void left(EntityLeaveLevelEvent event) {
 		if (event.getLevel() instanceof ServerLevel level) {
 			Participants participants = LEVELS.get(level);
@@ -165,7 +158,6 @@ public final class EntityGlueTickEvents {
 		}
 	}
 
-	@SubscribeEvent(priority = EventPriority.HIGH)
 	public static void afterLevelTick(LevelTickEvent.Post event) {
 		if (!(event.getLevel() instanceof ServerLevel level)) {
 			return;
@@ -230,7 +222,6 @@ public final class EntityGlueTickEvents {
 		}
 	}
 
-	@SubscribeEvent
 	public static void onLevelUnload(LevelEvent.Unload event) {
 		if (event.getLevel() instanceof ServerLevel level) {
 			Participants participants = LEVELS.remove(level);

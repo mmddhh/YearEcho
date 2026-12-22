@@ -18,9 +18,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -32,7 +29,6 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 /**
  * 客户端只发送尺寸调整和单次左键点击操作。
  */
-@EventBusSubscriber(modid = YearEcho.MOD_ID)
 public record GrainMessage(int size, boolean offhand) implements CustomPacketPayload {
 	public static final int THROW = -1;
 	public static final int SPRINKLE = 0, TOSS = 1, SWEEP = 2, SNOW_IMPACT = 4;
@@ -41,12 +37,10 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 			ByteBufCodecs.INT, GrainMessage::size,
 			ByteBufCodecs.BOOL, GrainMessage::offhand, GrainMessage::new);
 
-	@SubscribeEvent
 	public static void register(RegisterPayloadHandlersEvent event) {
 		event.registrar("1").playToServer(TYPE, CODEC, (packet, context) -> packet.apply(context.player()));
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void snowImpact(ProjectileImpactEvent event) {
 		if (!(event.getProjectile() instanceof Snowball ball) || !(ball.level() instanceof ServerLevel level)) {
 			return;

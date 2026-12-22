@@ -42,7 +42,6 @@ public final class BasinProgressEvents {
 	private static final Map<ServerPlayer, Balance> BALANCES = new WeakHashMap<>();
 
 	// 模组爆炸复用同一个爆炸场，原版爆炸在每次查询时都会新建爆炸场。
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public static void beforeBlast(ExplosionEvent.Detonate event) {
 		if (!(event.getLevel() instanceof ServerLevel level) || !BasinHeadLandingEvents.hasProps(level)) {
 			return;
@@ -61,7 +60,6 @@ public final class BasinProgressEvents {
 		PyroProgress.chain(level, explosion, null, owner -> IGNITERS.put(field, owner));
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void afterBlast(ExplosionEvent.Detonate event) {
 		if (event.getLevel() instanceof ServerLevel level && event.getExplosion().getDirectSourceEntity() instanceof PrimedTnt) {
 			TNT.remove(level);
@@ -91,7 +89,6 @@ public final class BasinProgressEvents {
 		return ((ServerPlayerTeleportSequenceAccessor) player.connection).yearEcho$getTeleportSequence();
 	}
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void fallDamage(LivingDamageEvent.Post event) {
 		if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0
 				&& event.getSource().is(DamageTypeTags.IS_FALL)) {
@@ -99,7 +96,6 @@ public final class BasinProgressEvents {
 		}
 	}
 
-	@SubscribeEvent
 	public static void left(EntityLeaveLevelEvent event) {
 		if (event.getEntity() instanceof ServerPlayer player) {
 			RIDES.remove(player);
@@ -152,7 +148,12 @@ public final class BasinProgressEvents {
 	}
 
 	@SubscribeEvent
-	public static void tick(PlayerTickEvent.Post event) {
+	public static void playerTick(PlayerTickEvent.Post event) {
+		tick(event);
+		LanternViewingEvents.watchLantern(event);
+	}
+
+	private static void tick(PlayerTickEvent.Post event) {
 		if (!(event.getEntity() instanceof ServerPlayer player)) {
 			return;
 		}

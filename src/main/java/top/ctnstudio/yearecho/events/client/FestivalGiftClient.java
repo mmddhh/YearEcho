@@ -23,6 +23,7 @@ public final class FestivalGiftClient {
 	@SubscribeEvent
 	public static void register(RegisterMenuScreensEvent event) {
 		event.register(EnvelopeMenus.RED_ENVELOPE.get(), RedEnvelopeScreen::new);
+		GuzhengClient.register(event);
 	}
 
 	public static void setup(FMLClientSetupEvent event) {

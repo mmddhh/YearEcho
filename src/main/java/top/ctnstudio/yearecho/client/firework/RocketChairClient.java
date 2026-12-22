@@ -9,9 +9,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -28,14 +25,12 @@ import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
 import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public final class RocketChairClient {
 	private static final ResourceLocation OAK = YearEcho.id("textures/gui/rocket_chair_oak.png");
 	private static final ResourceLocation BAMBOO = YearEcho.id("textures/gui/rocket_chair_bamboo.png");
 	private static RocketChairEntity mounted;
 	private static float fov, oldFov;
 
-	@SubscribeEvent
 	public static void tick(ClientTickEvent.Pre event) {
 		var mc = Minecraft.getInstance();
 		var player = mc.player;
@@ -67,7 +62,6 @@ public final class RocketChairClient {
 		return chair.attitude(partial).rotateY(Mth.PI - yaw * Mth.DEG_TO_RAD).rotateX(-pitch * Mth.DEG_TO_RAD).normalize();
 	}
 
-	@SubscribeEvent
 	public static void fov(ViewportEvent.ComputeFov event) {
 		if (mounted != null && !event.getCamera().isDetached() && event.usedConfiguredFov()) {
 			event.setFOV(event.getFOV() + Mth.lerp((float) event.getPartialTick(), oldFov, fov));

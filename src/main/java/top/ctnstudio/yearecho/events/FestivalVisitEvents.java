@@ -7,19 +7,14 @@ import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalTrade;
 import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID)
 public final class FestivalVisitEvents {
-	@SubscribeEvent
 	public static void visit(PlayerInteractEvent.EntityInteract event) {
 		if (!(event.getTarget() instanceof Villager villager) || villager.isBaby() || !villager.isAlive()
 				|| event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.RED_ENVELOPE.get())

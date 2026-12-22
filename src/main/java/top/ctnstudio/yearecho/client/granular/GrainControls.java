@@ -8,13 +8,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
@@ -22,13 +18,11 @@ import top.ctnstudio.yearecho.common.gameplay.granular.SweepArea;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public final class GrainControls {
 	private static boolean adjustable(ItemStack stack) {
 		return stack.is(YearEchoItems.BROOM.get()) || stack.is(YearEchoItems.GRAIN_SHOVEL.get());
 	}
 
-	@SubscribeEvent
 	public static void resize(InputEvent.MouseScrollingEvent event) {
 		var client = Minecraft.getInstance();
 		if (client.player == null || client.screen != null || !Screen.hasControlDown() || event.getScrollDeltaY() == 0) {
@@ -56,7 +50,6 @@ public final class GrainControls {
 		PacketDistributor.sendToServer(new GrainMessage(GrainMessage.THROW, false));
 	}
 
-	@SubscribeEvent
 	public static void preview(RenderLevelStageEvent event) {
 		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
 			return;

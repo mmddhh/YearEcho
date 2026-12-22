@@ -4,13 +4,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import top.ctnstudio.yearecho.YearEcho;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID)
 public final class GrainClear {
 	private GrainClear() {
 	}
@@ -29,7 +25,6 @@ public final class GrainClear {
 		return source.hasPermission(2) || player != null && source.getServer().isSingleplayerOwner(player.getGameProfile());
 	}
 
-	@SubscribeEvent
 	public static void register(RegisterCommandsEvent event) {
 		var clear = Commands.literal("clear").requires(GrainClear::allowed)
 				.executes(ctx -> clear(ctx.getSource(), ALL, "all"));
