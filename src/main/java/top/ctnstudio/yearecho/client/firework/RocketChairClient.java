@@ -23,6 +23,7 @@ import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
 import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
+import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 
 public final class RocketChairClient {
 	private static final ResourceLocation OAK = YearEcho.id("textures/gui/rocket_chair_oak.png");
@@ -119,7 +120,8 @@ public final class RocketChairClient {
 		int width = 10;
 		int height = 52;
 		if (heat) {
-			g.blit(texture, x + 3, y + 43, 36, 52, 12, 6, 64, 64);
+			int limitY = bottom - Math.round(height * RocketChairEngine.CRUISE_HEAT / 100F);
+			g.blit(texture, x + 3, limitY - 3, 36, 52, 12, 6, 64, 64);
 		}
 		int filled = Math.round(height * percent / 100);
 		if (filled > 0) {
