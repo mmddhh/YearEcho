@@ -14,13 +14,12 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4x3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.mesdag.particlestorm.particle.EmitterPreset;
+import org.mesdag.particlestorm.particle.MolangParticleManager;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
 
 public final class FirstPersonParticleEmitter extends ParticleEmitter {
 	private static final float MAX_SLOPE = (float) Math.tan(0.55);
 	final HumanoidArm arm;
-	private final EmitterPreset defaults;
 	private final boolean inertia;
 	private final float scale;
 	private final Vector3f drag = new Vector3f();
@@ -32,56 +31,19 @@ public final class FirstPersonParticleEmitter extends ParticleEmitter {
 			Vec3 worldTip, float scale, boolean inertia) {
 		super(player.level(), worldTip, effect);
 		this.arm = arm;
-		this.defaults = preset;
 		this.inertia = inertia;
 		this.scale = scale;
 		setLocalSpace(new Matrix4x3f().scaling(scale), false);
 	}
 
-	// 1.7.2 的形状、参数运动及 final 的缩放和旋转查询直接读 preset。仅覆写时隔离四个标记。
-	public interface CopyablePreset extends Cloneable {
-		EmitterPreset yearecho$copy();
-	}
-
-	public final void setLocalSpaceMode(@Nullable Boolean position, @Nullable Boolean rotation,
-			@Nullable Boolean velocity, @Nullable Boolean scale) {
-		boolean localPosition = position != null ? position : defaults.localPosition;
-		boolean localRotation = rotation != null ? rotation : defaults.localRotation;
-		if (localRotation && !localPosition) {
-			throw new IllegalArgumentException("Local rotation requires local position");
-		}
-		if (position == null && rotation == null && velocity == null && scale == null) {
-			preset = defaults;
-			return;
-		}
-		if (preset == defaults) {
-			preset = ((CopyablePreset) defaults).yearecho$copy();
-		}
-		preset.localPosition = localPosition;
-		preset.localRotation = localRotation;
-		preset.localVelocity = velocity != null ? velocity : defaults.localVelocity;
-		preset.localScale = scale != null ? scale : defaults.localScale;
-	}
-
-	public boolean isLocalPosition() {
-		return preset.localPosition;
-	}
-
-	public boolean isLocalRotation() {
-		return preset.localRotation;
-	}
-
-	public boolean isLocalVelocity() {
-		return preset.localVelocity;
-	}
-
-	public boolean isLocalScale() {
-		return preset.localScale;
+	@Override
+	public MolangParticleManager getManager() {
+		return FirstPersonParticleManager.MANAGER;
 	}
 
 	@Override
 	public void local2World(Vector3f vec, float partialTick) {
-		// 1.7.2 仅在开启旋转时变换偏移。惯性只倾斜运动轨迹，公告板仍面向相机。
+		// 未开启局部旋转时，惯性只倾斜运动轨迹，公告板仍面向相机。
 		if (isLocalPosition() && !isLocalRotation()) {
 			if (inertia) {
 				vec.rotate(tiltRotation);

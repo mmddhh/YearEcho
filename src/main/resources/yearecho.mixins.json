@@ -31,7 +31,6 @@
 		"client.RocketChairPlayerMixin",
 		"client.RocketChairTrackingMixin",
 		"client.MolangParticleEngineMixin",
-		"client.EmitterPresetMixin",
 		"client.ParticleEngineInvoker",
 		"client.ParticleAccessor",
 		"client.ItemInHandRendererMixin",

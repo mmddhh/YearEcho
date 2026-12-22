@@ -21,8 +21,6 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.mesdag.particlestorm.api.IMolangParticleInstance;
-import org.mesdag.particlestorm.api.IntAllocator;
 import org.mesdag.particlestorm.particle.MolangParticleManager;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.mixin.client.ParticleAccessor;
@@ -31,33 +29,14 @@ import top.ctnstudio.yearecho.mixin.client.ParticleEngineInvoker;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Queue;
 
 public final class FirstPersonParticleManager {
-	private static final MolangParticleManager MANAGER = new MolangParticleManager(new IntAllocator()) {
-		@Override
-		public int totalParticleCount() {
-			// 瞬时发射器结束时，最后一批火星可能仍在渲染队列中。
-			int count = 0;
-			for (var particles : groupedParticles.values()) {
-				count += particles.size();
-			}
-			return count;
-		}
-	};
+	static final MolangParticleManager MANAGER = new MolangParticleManager();
 	private static final List<FirstPersonParticleEmitter> ACTIVE = new ArrayList<>();
 	private static final long[] LAST_TIP = {-1, -1};
 	private static final List<IncenseParticle> INCENSE = new ArrayList<>();
 	private static final Vec3[] INCENSE_TIPS = new Vec3[2];
 	private static LocalPlayer owner;
-
-	public static void addParticle(IMolangParticleInstance particle) {
-		MANAGER.addParticle(particle);
-	}
-
-	public static Queue<IMolangParticleInstance> particles(FirstPersonParticleEmitter emitter) {
-		return MANAGER.getParticlesForEmitter(emitter);
-	}
 
 	static void syncEmitter(LocalPlayer player, HumanoidArm arm, ResourceLocation effect,
 			Vec3 worldTip, float scale, @Nullable PoseStack poses, boolean inertia) {

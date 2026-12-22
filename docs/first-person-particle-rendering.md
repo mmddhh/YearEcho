@@ -17,7 +17,7 @@
 
 ## 验证和上游衔接
 
-- ParticleStorm 1.7.2 的 `_addParticle`、`_getParticlesForEmitter`、`tick` 和 `removeAll` 签名已核对。保留 `MolangParticleEngineMixin`，待 [ParticleStorm PR #35](https://github.com/westernat/ParticleStorm/pull/35) 合并并发布后再迁移到管理器注册接口。
+- ParticleStorm 1.8.0 通过 `FirstPersonParticleEmitter.getManager()` 将手部粒子和发射器计数交给同一个独立管理器。局部空间标记继承上游实现。`MolangParticleEngineMixin` 只在 `tick` 和 `removeAll` 末尾更新、清理手部状态。
 - 手部和世界火星定义已逐项对比。除标识符、局部空间和碰撞配置外，渲染参数与组件一致。
 - 第四轮通过 `compileJava compileVerificationJava`、`check --offline`（含 `verifySimulation`）与 `git diff --check`。1.21.1 隔离服务端的 19 项必测 GameTest 均通过。
 - 未启动游戏客户端。双手构图、火焰朝向、手部遮挡与实际像素表现尚未实机验收。
