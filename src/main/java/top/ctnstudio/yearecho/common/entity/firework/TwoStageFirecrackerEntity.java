@@ -106,7 +106,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		setIgnited(true);
 		resetFuseExposure();
 		PyroProgress.entityLit(this, owner);
-		setFuseTicks(DEFAULT_FUSE_TICKS);
+		startFuse(DEFAULT_FUSE_TICKS);
 		setFlightTicks(0);
 		claimBasin();
 	}
@@ -148,7 +148,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	}
 
 	public Vec3 fuseTipWorldPosition(float partialTick) {
-		float elapsedSeconds = (DEFAULT_FUSE_TICKS - getFuseTicks()) / 20.0F;
+		float elapsedSeconds = fuseAnimationTick(partialTick) / 20.0F;
 		Vec3 tip = FireworkLocators.spark("firecracker_two_stage");
 		float first = Mth.clamp(elapsedSeconds / 1.5F, 0.0F, 1.0F);
 		float second = Mth.clamp(elapsedSeconds - 1.5F, 0.0F, 1.0F);
@@ -266,7 +266,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		int fuse = getFuseTicks();
 		if (fuse > 0) {
 			if (level() instanceof ServerLevel server) {
-				if (fuse == DEFAULT_FUSE_TICKS) {
+				if (fuse == getFuseTotalTicks()) {
 					FirecrackerExplosion.sendEffect(server, position().add(0, 0.3, 0), Style.TWO_STAGE_PRIME);
 				}
 				int nextFuse = fuse - 1;
@@ -350,9 +350,20 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		}
 	}
 
+	private float fuseAnimationTick(float partialTick) {
+		return (1 - fuseRemainingRatio(partialTick)) * DEFAULT_FUSE_TICKS;
+	}
+
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-		controllers.add(new AnimationController<>(this, "stage", 0, this::animationPredicate));
+		controllers.add(new AnimationController<>(this, "stage", 0, this::animationPredicate) {
+			@Override
+			protected double adjustTick(double tick) {
+				double elapsed = super.adjustTick(tick);
+				// GeckoLib 的实体时钟为 tickCount + partialTick，读档或中途进入视距时也从当前引线帧开始。
+				return isIgnited() && getFuseTicks() > 0 ? fuseAnimationTick((float) (tick - tickCount)) : elapsed;
+			}
+		});
 	}
 
 	private PlayState animationPredicate(AnimationState<TwoStageFirecrackerEntity> state) {

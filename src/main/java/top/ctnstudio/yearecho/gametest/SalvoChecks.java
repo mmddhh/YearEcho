@@ -54,9 +54,14 @@ final class SalvoChecks {
 		tube.setPos(pos.getCenter());
 		tube.ignite(null);
 		var saved = tube.saveWithoutId(new CompoundTag());
+		int total = interval == 20 ? FireworkTubeEntity.DEFAULT_FUSE_TICKS : 3;
+		helper.assertTrue(saved.getInt("FuseTotalTicks") == total && tube.fuseRemainingRatio(0.5F) == (total - 0.5F) / total,
+				"Incorrect initial fuse duration or interpolation");
 		saved.putInt("FuseTicks", 0);
 		saved.putInt("ShowWait", interval);
 		tube.load(saved);
+		helper.assertTrue(tube.getFuseTotalTicks() == total && tube.shouldHideFuse() && tube.fuseRemainingRatio(0) == 0,
+				"Burned fuse reappeared during a saved salvo");
 		for (int tick = 1; tick <= 3 * interval; tick++) {
 			tube.tick();
 			var rockets = level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(3));
@@ -256,6 +261,7 @@ final class SalvoChecks {
 			var wired = (FireworkCarrierEntity) PropPlacement.create(level, stack, player);
 			wired.setPos(pos.getCenter());
 			wired.igniteFromWire(player.getUUID());
+			helper.assertTrue(wired.getFuseTotalTicks() == 1 && !wired.shouldHideFuse(), "Incorrect wire fuse");
 			wired.tick();
 			helper.assertTrue(ShowItems.progress(wired.recoveryStack()) == 1, "Wire delayed the first shot");
 			for (var rocket : level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(3))) {
@@ -278,6 +284,7 @@ final class SalvoChecks {
 				helper.assertTrue(center.x == tube.getX() && center.z == tube.getZ() && center.y == mouth.y,
 						"Ready spark left the center of the tube");
 				tube.tick();
+				helper.assertTrue(tube.shouldHideFuse() == (tick >= fuse), "Fuse visibility at tick " + tick);
 				var spawned = level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(3));
 				int expected = tick >= fuse && (tick - fuse) % FireworkProgram.DEFAULT_INTERVAL == 0 ? 1 : 0;
 				helper.assertTrue(spawned.size() == expected, "Wrong volley at tick " + tick + " for " + item);
@@ -302,7 +309,8 @@ final class SalvoChecks {
 			var empty = (FireworkCarrierEntity) PropPlacement.create(level, stack, player);
 			empty.load(tube.saveWithoutId(new CompoundTag()));
 			empty.armChainFuse(level, player.getUUID(), 0);
-			helper.assertTrue(empty.isSpentTube() && !empty.isIgnited() && ShowItems.progress(empty.recoveryStack()) == count,
+			helper.assertTrue(empty.isSpentTube() && !empty.isIgnited() && empty.shouldHideFuse()
+					&& empty.fuseRemainingRatio(0) == 0 && ShowItems.progress(empty.recoveryStack()) == count,
 					"Spent tube lost its state on reload or chain ignition");
 		}
 		level.setBlockAndUpdate(pos, YearEchoBlocks.FIREWORK_WORKBENCH.get().defaultBlockState());

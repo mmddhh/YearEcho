@@ -3,6 +3,7 @@ package top.ctnstudio.yearecho.common.resource;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import java.io.IOException;
@@ -42,6 +43,12 @@ public final class FireworkLocators {
 
 	public static Vec3 spark(String model) {
 		return point(MODELS.getAsJsonObject(model).getAsJsonArray("spark"));
+	}
+
+	public static Vec3 fuseTip(String model, float remainingRatio) {
+		var root = MODELS.getAsJsonObject(model).getAsJsonArray("fuse_root");
+		Vec3 end = spark(model);
+		return root == null ? end : point(root).lerp(end, Mth.clamp(remainingRatio, 0, 1));
 	}
 
 	private static List<Vec3> positions(String model, String group) {

@@ -9,6 +9,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -60,6 +61,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	private static final EntityDataAccessor<Boolean> RACKED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Integer> FIRED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> FUSE_TOTAL_TICKS = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.INT);
 	private static final double CONTACT_MARGIN = 0.1;
 	private static final double MOUTH_CONTACT_DEPTH = 0.04;
 	private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
@@ -138,7 +140,16 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		wakePhysics();
 	}
 
-	protected final int startFuse(int fallback) {
+	protected final void startFuse(int fallback) {
+		beginCountdown(initialFuseTicks(fallback));
+	}
+
+	private void beginCountdown(int ticks) {
+		entityData.set(FUSE_TOTAL_TICKS, Math.max(1, ticks));
+		setFuseTicks(ticks);
+	}
+
+	private int initialFuseTicks(int fallback) {
 		ItemStack loaded = entityData.get(LOAD);
 		FuseState fuse = loaded.get(YearEchoDataComponents.FUSE.get());
 		if (fuse == null || !(loaded.getItem() instanceof LongFireworkTubeItem) || !(level() instanceof ServerLevel server)) {
@@ -241,11 +252,27 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		builder.define(RACKED, false);
 		builder.define(LOAD, ItemStack.EMPTY);
 		builder.define(FIRED, 0);
+		builder.define(FUSE_TOTAL_TICKS, 1);
 	}
 
 	public abstract boolean isIgnited();
 
 	public abstract int getFuseTicks();
+
+	public final int getFuseTotalTicks() {
+		return entityData.get(FUSE_TOTAL_TICKS);
+	}
+
+	public final boolean shouldHideFuse() {
+		return isSpentTube() || isIgnited() && getFuseTicks() <= 0;
+	}
+
+	public final float fuseRemainingRatio(float partialTick) {
+		if (shouldHideFuse()) {
+			return 0;
+		}
+		return isIgnited() ? Mth.clamp((getFuseTicks() - partialTick) / getFuseTotalTicks(), 0, 1) : 1;
+	}
 
 	public abstract void setFuseTicks(int ticks);
 
@@ -257,7 +284,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		}
 		ignite(owner);
 		// 沿用引信从 1 减到 0 的正常流程，保证火箭和二踢脚仍能起飞。
-		setFuseTicks(1);
+		beginCountdown(1);
 	}
 
 	public abstract int getFlightTicks();
@@ -414,6 +441,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	protected void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		waitTicks = Math.min(40, Math.max(0, tag.getInt("ShowWait")));
+		entityData.set(FUSE_TOTAL_TICKS, Math.max(1, tag.getInt("FuseTotalTicks")));
 		rack = tag.contains("ShowRack") ? BlockPos.of(tag.getLong("ShowRack")) : null;
 		entityData.set(RACKED, rack != null);
 		setWaterproof(tag.getBoolean("HoneycombWaterproof"));
@@ -430,6 +458,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 			tag.putBoolean("HoneycombWaterproof", true);
 		}
 		tag.put("ShowLoad", recoveryStack().save(registryAccess()));
+		tag.putInt("FuseTotalTicks", getFuseTotalTicks());
 		if (waitTicks > 0) {
 			tag.putInt("ShowWait", waitTicks);
 		}

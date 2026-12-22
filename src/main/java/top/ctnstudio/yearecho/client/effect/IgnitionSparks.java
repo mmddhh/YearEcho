@@ -15,8 +15,6 @@ import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
 public final class IgnitionSparks {
-	public static final Vec3 FIRECRACKER_TIP = FireworkLocators.spark("firecracker_normal");
-
 	public static void emit(Level level, Vec3 position) {
 		if (!level.isClientSide()) {
 			return;
@@ -38,10 +36,11 @@ public final class IgnitionSparks {
 			return;
 		}
 		Vec3 tip;
-		if (entity instanceof ThrownFirecracker cracker && cracker.isLit()) {
-			Vec3 local = cracker.isLarge() ? FireworkLocators.spark("firecracker_large") : FIRECRACKER_TIP;
+		if (entity instanceof ThrownFirecracker cracker && cracker.isLit() && !cracker.shouldHideFuse()) {
+			String model = cracker.isLarge() ? "firecracker_large" : "firecracker_normal";
+			Vec3 local = FireworkLocators.fuseTip(model, cracker.fuseRemainingRatio(1));
 			tip = EntityContactBoxes.localToWorldPosition(cracker, local, 1.0F);
-		} else if (entity instanceof FireworkCarrierEntity carrier && carrier.isIgnited() && carrier.getFuseTicks() > 0) {
+		} else if (entity instanceof FireworkCarrierEntity carrier && carrier.isIgnited() && !carrier.shouldHideFuse()) {
 			if (carrier instanceof TwoStageFirecrackerEntity twoStage) {
 				tip = twoStage.fuseTipWorldPosition(1.0F);
 			} else {
@@ -50,7 +49,7 @@ public final class IgnitionSparks {
 					model = firework.isRocket() ? "firework_rocket"
 							: firework.isLongTube() ? "firework_tube_long" : "firework_tube_normal";
 				}
-				Vec3 local = FireworkLocators.spark(model);
+				Vec3 local = FireworkLocators.fuseTip(model, carrier.fuseRemainingRatio(1));
 				tip = EntityContactBoxes.localToWorldPosition(carrier, local, 1.0F);
 			}
 		} else if (entity instanceof FirecrackerChainEntity simple && simple.isBurning() && simple.getPoppedCount() == 0) {

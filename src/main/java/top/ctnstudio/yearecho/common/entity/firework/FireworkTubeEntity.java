@@ -95,7 +95,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		setIgnited(true);
 		resetFuseExposure();
 		PyroProgress.entityLit(this, owner);
-		setFuseTicks(startFuse(DEFAULT_FUSE_TICKS));
+		startFuse(DEFAULT_FUSE_TICKS);
 		setFlightTicks(0);
 		if (!isSalvo()) {
 			claimBasin();

@@ -48,6 +48,8 @@ def export(assets, check=False):
             continue
         locators = points(model)
         entry = {'spark': locators['spark']}
+        if 'fuse_root' in locators:
+            entry['fuse_root'] = locators['fuse_root']
         if kind.startswith('firework_tube_'):
             entry['launch'] = numbered(locators, 'launch')
             if not entry['launch']:

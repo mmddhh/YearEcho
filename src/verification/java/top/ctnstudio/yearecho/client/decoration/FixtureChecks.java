@@ -131,6 +131,10 @@ public final class FixtureChecks {
 		}
 	}
 	private static void checkFirecrackers() throws IOException {
+		for (String name : List.of("firecracker_normal", "firecracker_large", "firework_rocket",
+				"firework_tube_normal", "firework_tube_large")) {
+			checkFuse(name);
+		}
 		var tube = read("geo/entity/firework/tube/long.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
 		var mouth = FixtureMesh.locator(tube, "launch_points", "launch_01");
 		if (mouth.distance(FixtureMesh.locator(tube, "fuse", "spark")) > 1.0E-5F
@@ -170,6 +174,37 @@ public final class FixtureChecks {
 			}
 		}
 	}
+	private static void checkFuse(String name) throws IOException {
+		var geometry = read("geo/entity/" + ModGeoResources.path(name) + ".geo")
+				.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
+		var fuse = geometry.getAsJsonArray("bones").asList().stream().map(entry -> entry.getAsJsonObject())
+				.filter(bone -> bone.get("name").getAsString().equals("fuse")).findFirst().orElseThrow();
+		var root = FixtureMesh.pivot(geometry, "fuse");
+		var tip = FixtureMesh.locator(geometry, "fuse", "spark");
+		boolean vertical = name.startsWith("firecracker_");
+		if (!fuse.get("parent").getAsString().equals("body") || fuse.getAsJsonArray("cubes").size() != (vertical ? 2 : 1)
+				|| root.distance(FixtureMesh.locator(geometry, "fuse", "fuse_root")) > 1E-5F || root.distance(tip) < 1E-5F) {
+			throw new AssertionError("Missing independent fuse or endpoints: " + name);
+		}
+		for (var element : fuse.getAsJsonArray("cubes")) {
+			var cube = element.getAsJsonObject();
+			var size = FixtureMesh.vector(cube, "size").div(16);
+			var center = FixtureMesh.vector(cube, "origin").div(16).fma(0.5F, size);
+			var half = vertical ? new Vector3f(0, size.y / 2, 0) : new Vector3f(-size.x / 2, 0, 0);
+			if ((!vertical && cube.has("rotation")) || new Vector3f(center).sub(half).distance(root) > 1E-5F
+					|| center.add(half).distance(tip) > 1E-5F) {
+				throw new AssertionError("Fuse geometry does not follow its local axis: " + name);
+			}
+		}
+		float angle = (float) Math.toRadians(FixtureMesh.vector(fuse, "rotation").z);
+		for (float ratio : new float[]{0, 0.5F, 1}) {
+			var point = new Vector3f(tip).sub(root).mul(ratio).rotateZ(-angle).add(root).mul(-1, 1, 1);
+			if (point.distance(FireworkLocators.fuseTip(name, ratio).toVector3f()) > 1E-5F) {
+				throw new AssertionError("Exported fuse tip mismatch: " + name);
+			}
+		}
+	}
+
 	private static void checkHeldChain() throws IOException {
 		var geometry = read("geo/entity/firecracker/chain.geo").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
 		var model = new HeldChainModel(geometry);
