@@ -392,6 +392,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		registerPyroControllers(controllers);
 	}
 
 	@Override

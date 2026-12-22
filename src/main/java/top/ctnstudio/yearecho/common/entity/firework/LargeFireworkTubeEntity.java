@@ -252,6 +252,7 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		registerPyroControllers(controllers);
 	}
 
 	@Override

@@ -81,7 +81,8 @@ public final class HeldEffects {
 			poses.mulPose(Axis.XP.rotationDegrees(90));
 			poses.translate(-side * 0.025, -0.34, -0.215);
 			poses.scale(1.0F, 1.18F, 1.0F);
-			SparklerModel.shoulderTube.draw(poses, buffers, light);
+			SparklerModel.drawTube(stack, player.level().getGameTime(), Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true),
+					poses, buffers, light);
 			tubeMouth(player, arm, poses, false);
 			return true;
 		}
@@ -149,7 +150,7 @@ public final class HeldEffects {
 			return 0;
 		}
 		float t = player.tickCount - last[arm.ordinal()] + partialTick;
-		return t >= 6 ? 0 : (float) (Math.exp(-0.7 * t) * Math.cos(t * 0.9));
+		return PyroVisuals.handRecoil(t);
 	}
 
 	static void tubeMouth(Player player, HumanoidArm arm, PoseStack poses, boolean firstPerson) {

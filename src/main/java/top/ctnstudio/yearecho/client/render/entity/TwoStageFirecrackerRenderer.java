@@ -10,6 +10,7 @@ public final class TwoStageFirecrackerRenderer extends GeoEntityRenderer<TwoStag
 	public TwoStageFirecrackerRenderer(EntityRendererProvider.Context context) {
 		super(context, new TwoStageFirecrackerModel());
 		this.shadowRadius = 0.22F;
+		addRenderLayer(new PyroGlowLayer<>(this));
 	}
 
 	@Override

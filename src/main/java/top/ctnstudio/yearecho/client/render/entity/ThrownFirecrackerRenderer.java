@@ -26,6 +26,7 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context, boolean large) {
 		super(context, new ThrownFirecrackerGeoModel(large));
 		this.shadowRadius = 0.15F;
+		addRenderLayer(new PyroGlowLayer<>(this));
 	}
 
 	@SuppressWarnings("UnstableApiUsage")

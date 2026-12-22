@@ -1,0 +1,31 @@
+{
+  "default": {
+    "urgent_window_ticks": 10.0,
+    "recoil_ticks": 6.0,
+    "hand_recoil_decay": 0.7,
+    "hand_recoil_speed": 0.9,
+    "breath_speed": 0.35,
+    "breath_min_intensity": 0.12,
+    "breath_max_intensity": 0.38,
+    "urgent_flash_speed": 1.8,
+    "urgent_min_intensity": 0.35,
+    "urgent_max_intensity": 0.95,
+    "breath_color": [1.0, 0.58, 0.18],
+    "urgent_color": [1.0, 0.92, 0.72],
+    "mesh_jitter_pos": 0.012,
+    "mesh_jitter_rot": 2.2,
+    "mesh_swell": 0.06,
+    "mesh_jitter_speed": 2.6,
+    "mesh_breath_motion": 0.18
+  },
+  "overrides": {
+    "firecracker_normal": {},
+    "firecracker_large": { "mesh_swell": 0.075 },
+    "firecracker_two_stage": { "urgent_window_ticks": 12.0 },
+    "firework_rocket": { "urgent_window_ticks": 10.0 },
+    "firework_tube_normal": { "breath_max_intensity": 0.32, "urgent_max_intensity": 0.85 },
+    "firework_tube_large": { "breath_max_intensity": 0.32, "urgent_max_intensity": 0.85 },
+    "firecracker_chain": { "urgent_window_ticks": 6.0, "mesh_jitter_pos": 0.015 },
+    "big_red_firecracker": { "urgent_window_ticks": 6.0, "mesh_jitter_pos": 0.014, "mesh_swell": 0.05 }
+  }
+}

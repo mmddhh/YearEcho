@@ -74,7 +74,8 @@ public final class SparklerHand {
 			renderArm(event, player, side, 0.035, 0.30, -0.135, 12, 24, 0.72F);
 			poses.translate(0, -0.14, 0);
 			poses.scale(0.66F, 0.92F, 0.66F);
-			SparklerModel.shoulderTube.draw(poses, event.getMultiBufferSource(), event.getPackedLight());
+			SparklerModel.drawTube(stack, player.level().getGameTime(), event.getPartialTick(), poses,
+					event.getMultiBufferSource(), event.getPackedLight());
 			HeldEffects.tubeMouth(player, arm, poses, true);
 			poses.popPose();
 			return;

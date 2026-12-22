@@ -52,6 +52,7 @@ public final class FixtureChecks {
 	}
 	public static void run() throws IOException {
 		checkLocators();
+		checkPyro();
 		checkHeadwear();
 		checkSounds();
 		checkSparkler();
@@ -131,6 +132,35 @@ public final class FixtureChecks {
 			throw new AssertionError("Removed lighter block still present");
 		}
 	}
+	private static void checkPyro() throws IOException {
+		var data = read("pyro_visuals");
+		PyroVisuals.load(data);
+		var tracks = read("animations/firework/common_pyro.animation").getAsJsonObject("animations");
+		for (String name : List.of("burn", "recoil")) {
+			var track = tracks.getAsJsonObject("animation.yearecho.pyro." + name);
+			if (track.get("animation_length").getAsFloat() <= 0 || !track.has("bones")) throw new AssertionError(name);
+		}
+		for (String query : List.of("ignited", "fuse_progress", "urgency", "recoil")) {
+			if (!tracks.toString().contains("query.yearecho_" + query)) throw new AssertionError(query);
+		}
+		for (String key : data.getAsJsonObject("overrides").keySet()) {
+			float early = 0, peak = 0;
+			for (int t = 0; t < 200; t++) {
+				early = Math.max(early, PyroVisuals.evaluate(key, 20, t).intensity());
+				peak = Math.max(peak, PyroVisuals.evaluate(key, 1, t).intensity());
+			}
+			if (PyroVisuals.evaluate(key, 0, 1).intensity() != 0 || early <= 0 || early >= peak || peak > 1) {
+				throw new AssertionError("Invalid pyro brightness for " + key);
+			}
+		}
+		String key = "firecracker_two_stage";
+		if (PyroVisuals.urgency(key, 11) <= 0) throw new AssertionError("Missing override");
+		data.getAsJsonObject("overrides").remove(key);
+		PyroVisuals.load(data);
+		if (PyroVisuals.urgency(key, 11) != 0) throw new AssertionError("Stale override");
+		PyroVisuals.load(read("pyro_visuals"));
+	}
+
 	private static void checkFirecrackers() throws IOException {
 		for (String name : List.of("firecracker_normal", "firecracker_large", "firework_rocket",
 				"firework_tube_normal", "firework_tube_large")) {
@@ -215,7 +245,7 @@ public final class FixtureChecks {
 		world.recoil(5, 121);
 		world.advance(origin, down, true, List.of());
 		var bent = new ChainVertices();
-		model.drawWorld(new PoseStack(), bent, 0, world, origin, 0.5F, 0);
+		model.drawWorld(new PoseStack(), bent, 0, world, origin, 0.5F, 0, PyroVisuals.OFF, null);
 		for (int i = 0; i < FireworkLocators.BURSTS.size(); i++) {
 			var cap = world.locator(5 - i / 4, FireworkLocators.BURSTS.get(i), 0.5F);
 			if (!bent.hasFaceAt(cap.subtract(origin).toVector3f())) {
@@ -229,7 +259,7 @@ public final class FixtureChecks {
 		swing.follow(Vec3.ZERO, 0);
 		var poses = new PoseStack();
 		var rest = new ChainVertices();
-		var tip = model.draw(poses, rest, 0, swing, 0);
+		var tip = model.draw(poses, rest, 0, swing, 0, PyroVisuals.OFF, null);
 		if (!poses.clear() || rest.centres.size() != (24 * 3 + 6) * 6
 				|| tip.distance(FireworkLocators.CHAIN_SPARK.toVector3f().sub(0, 1, 0)) > 1.0E-5F) {
 			throw new AssertionError("Incomplete held chain or misplaced fuse");
@@ -240,7 +270,7 @@ public final class FixtureChecks {
 			}
 		}
 		var partial = new ChainVertices();
-		var next = model.draw(poses, partial, 0, swing, 5);
+		var next = model.draw(poses, partial, 0, swing, 5, PyroVisuals.OFF, null);
 		if (partial.centres.size() != (19 * 3 + 6) * 6 || !partial.hasFaceAt(next)) {
 			throw new AssertionError("Spent crackers or incorrect moving fuse");
 		}
@@ -257,7 +287,7 @@ public final class FixtureChecks {
 		poses.mulPose(new Quaternionf().rotationYXZ(1.7F, -0.8F, 0));
 		poses.scale(0.4F, 0.4F, 0.4F);
 		var moving = new ChainVertices();
-		var movingTip = model.draw(poses, moving, 0, swing, 0);
+		var movingTip = model.draw(poses, moving, 0, swing, 0, PyroVisuals.OFF, null);
 		if (!moving.hasFaceAt(movingTip)) {
 			throw new AssertionError("Held spark left the moving cracker cap");
 		}

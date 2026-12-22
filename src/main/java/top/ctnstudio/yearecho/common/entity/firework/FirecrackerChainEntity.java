@@ -66,6 +66,8 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 	private static final EntityDataAccessor<Integer> POPPED_COUNT = SynchedEntityData.defineId(
 			FirecrackerChainEntity.class, EntityDataSerializers.INT);
 	private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
+	private static final EntityDataAccessor<Long> NEXT_POP = SynchedEntityData.defineId(
+			FirecrackerChainEntity.class, EntityDataSerializers.LONG);
 	private int nextPopDelay;
 	private ChainBodyPhysics body;
 	private int simulatedPops;
@@ -219,6 +221,16 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		builder.define(ITEM, ItemStack.EMPTY);
 		builder.define(BURNING, false);
 		builder.define(POPPED_COUNT, 0);
+		builder.define(NEXT_POP, 0L);
+	}
+
+	public float remainingPopTicks(float partial) {
+		return isBurning() ? Math.max(0, entityData.get(NEXT_POP) - level().getGameTime() - partial) : 0;
+	}
+
+	private void schedulePop(int delay) {
+		nextPopDelay = delay;
+		entityData.set(NEXT_POP, Math.max(level().getGameTime(), chainTriggerTick) + delay);
 	}
 
 	public boolean isBurning() {
@@ -264,7 +276,7 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		YearEchoSounds.ignite(server, this);
 		entityData.set(BURNING, true);
 		PyroProgress.entityLit(this, burnOwner);
-		this.nextPopDelay = STRING_POP_INTERVAL_TICKS;
+		schedulePop(STRING_POP_INTERVAL_TICKS);
 	}
 
 	public void igniteFromWire(ServerLevel server, @Nullable UUID owner) {
@@ -272,14 +284,14 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 			return;
 		}
 		ignite(server, owner);
-		nextPopDelay = 1;
+		schedulePop(1);
 	}
 
 	public void resume(ServerLevel server, FuseState fuse) {
 		ignite(server, fuse.owner());
 		int untilNext = fuse.remaining(FuseState.now(server))
 				- (STRING_CRACKER_COUNT - 1 - getPoppedCount()) * STRING_POP_INTERVAL_TICKS;
-		nextPopDelay = Math.clamp(untilNext, 1, STRING_POP_INTERVAL_TICKS);
+		schedulePop(Math.clamp(untilNext, 1, STRING_POP_INTERVAL_TICKS));
 	}
 
 	public void igniteForChain(ServerLevel server, @Nullable UUID owner) {
@@ -297,10 +309,10 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		environmentExposed = false;
 		entityData.set(BURNING, true);
 		PyroProgress.entityLit(this, burnOwner);
-		nextPopDelay = STRING_POP_INTERVAL_TICKS;
 		if (chainTriggerTick == UNSET_CHAIN_TRIGGER_TICK || targetTick < chainTriggerTick) {
 			chainTriggerTick = targetTick;
 		}
+		schedulePop(STRING_POP_INTERVAL_TICKS);
 	}
 
 	public void detonateNow(ServerLevel server, @Nullable UUID owner) {
@@ -410,7 +422,7 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		if (finale) {
 			discard();
 		} else {
-			nextPopDelay = STRING_POP_INTERVAL_TICKS;
+			schedulePop(STRING_POP_INTERVAL_TICKS);
 		}
 	}
 
@@ -468,12 +480,12 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		}
 		entityData.set(BURNING, tag.getBoolean(BURNING_TAG));
 		entityData.set(POPPED_COUNT, Math.max(0, Math.min(STRING_CRACKER_COUNT, tag.getInt(POPPED_COUNT_TAG))));
-		nextPopDelay = tag.getInt(NEXT_POP_DELAY_TAG);
 		environmentExposed = tag.getBoolean("EnvironmentExposed");
 		burnOwner = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
 		slimePlacer = tag.hasUUID("SlimePlacer") ? tag.getUUID("SlimePlacer") : null;
 		chainTriggerTick = tag.contains(CHAIN_TRIGGER_TICK_TAG, Tag.TAG_LONG)
 				? tag.getLong(CHAIN_TRIGGER_TICK_TAG) : UNSET_CHAIN_TRIGGER_TICK;
+		schedulePop(tag.getInt(NEXT_POP_DELAY_TAG));
 	}
 
 	@Override

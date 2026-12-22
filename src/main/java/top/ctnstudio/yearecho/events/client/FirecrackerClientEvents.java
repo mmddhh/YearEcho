@@ -1,5 +1,9 @@
 package top.ctnstudio.yearecho.events.client;
 
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import top.ctnstudio.yearecho.client.decoration.PyroVisuals;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -85,6 +89,11 @@ import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public class FirecrackerClientEvents {
+	@SubscribeEvent
+	public static void reloadPyro(RegisterClientReloadListenersEvent event) {
+		event.registerReloadListener((ResourceManagerReloadListener) PyroVisuals::reload);
+	}
+
 	@SubscribeEvent
 	public static void clientSetup(FMLClientSetupEvent event) {
 		FestivalGiftClient.setup(event);

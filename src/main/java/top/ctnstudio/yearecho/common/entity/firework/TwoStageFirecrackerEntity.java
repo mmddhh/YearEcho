@@ -356,6 +356,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		registerPyroControllers(controllers);
 		controllers.add(new AnimationController<>(this, "stage", 0, this::animationPredicate) {
 			@Override
 			protected double adjustTick(double tick) {

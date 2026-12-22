@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.client.decoration;
 
+import net.minecraft.client.renderer.LightTexture;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -164,6 +166,10 @@ final class FixtureMesh {
 				vertices.add(new Vertex(point, transformed, (uv[0] + column * uv[2]) / width, (uv[1] + row * uv[3]) / height));
 			}
 		}
+	}
+
+	void glow(PoseStack.Pose pose, MultiBufferSource buffers, PyroVisuals.Frame frame) {
+		draw(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(texture)), LightTexture.FULL_BRIGHT, frame.color());
 	}
 
 	void draw(PoseStack poses, MultiBufferSource buffers, int light) {

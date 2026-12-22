@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.client.decoration;
 
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -49,7 +51,7 @@ public final class SparklerModel {
 		chain = new HeldChainModel(FixtureMesh.geometry(resources, ModGeoResources.model("firecracker_chain")));
 		shoulderTube = new FixtureMesh(ModGeoResources.texture("firework_tube_long"));
 		var tube = FixtureMesh.geometry(resources, ModGeoResources.model("firework_tube_long"));
-		shoulderTube.bake(tube, "tube", 0);
+		shoulderTube.bake(tube, "body", 0);
 		tubeMouth = FixtureMesh.locator(tube, "launch_points", "launch_01");
 		var rod = FixtureMesh.geometry(resources, "held_sparkler");
 		unlit = new SparklerModel(rod, "firework_sparkler");
@@ -59,7 +61,17 @@ public final class SparklerModel {
 
 	public static void renderChain(FirecrackerChainEntity entity, float partialTick, PoseStack poses, MultiBufferSource buffers, int light) {
 		var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(ModGeoResources.texture("firecracker_chain")));
-		chain.drawWorld(poses, vertices, light, entity.chainBody(), entity.getPosition(partialTick), partialTick, entity.getPoppedCount());
+		var frame = PyroVisuals.evaluate("firecracker_chain", entity.remainingPopTicks(partialTick), entity.tickCount + partialTick);
+		chain.drawWorld(poses, vertices, light, entity.chainBody(), entity.getPosition(partialTick), partialTick,
+				entity.getPoppedCount(), frame, buffers);
+	}
+
+	static void drawTube(ItemStack stack, long now, float partial, PoseStack poses, MultiBufferSource buffers, int light) {
+		var fuse = stack.get(YearEchoDataComponents.FUSE);
+		var frame = PyroVisuals.evaluate("firework_tube_long", fuse == null ? 0 : fuse.deadline() - now - partial, now + (double) partial);
+		frame.apply(poses);
+		shoulderTube.draw(poses, buffers, light);
+		if (frame != PyroVisuals.OFF) shoulderTube.glow(poses.last(), buffers, frame);
 	}
 
 	static Vector3f tubeMouth(PoseStack poses) {

@@ -23,7 +23,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoEntity;
+import top.ctnstudio.yearecho.common.entity.firework.PyroAnimatable;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -51,7 +51,23 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.UUID;
 
-public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
+public class ThrownFirecracker extends PhysicsPropEntity implements PyroAnimatable {
+	@Override
+	public String pyroVisualKey() {
+		return isMatchCracker() ? "firecracker_match" : PyroAnimatable.super.pyroVisualKey();
+	}
+
+	@Override
+	public boolean isPyroActive() {
+		return isLit() && !shouldHideFuse();
+	}
+
+	@Override
+	public float remainingFuseTicks(float partialTick) {
+		var fuse = getItem().get(YearEchoDataComponents.FUSE.get());
+		return fuse == null ? 0 : Math.max(0, fuse.deadline() - level().getGameTime() - partialTick);
+	}
+
 	private static final String ITEM_TAG = "Item";
 	private static final String OWNER_TAG = "Owner";
 	private static final EntityDataAccessor<Integer> LAUNCHER = SynchedEntityData.defineId(
@@ -371,6 +387,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+		registerPyroControllers(controllers);
 	}
 
 	@Override
