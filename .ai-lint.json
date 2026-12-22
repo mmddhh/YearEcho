@@ -40,6 +40,22 @@
       "severity": "warn",
       "message": "第一人称路径调用世界粒子入口可能重复发射，请确认接收者类型，改由手部阶段的 FirstPersonParticleManager 提交。",
       "match_comments": false
+    },
+    {
+      "id": "yearecho-event-subscriber",
+      "kind": "java_event_subscriber",
+      "paths": [
+        "src/main/java/top/ctnstudio/yearecho/**"
+      ],
+      "event_paths": [
+        "src/main/java/top/ctnstudio/yearecho/events/**"
+      ],
+      "client_paths": [
+        "src/main/java/top/ctnstudio/yearecho/events/client/**"
+      ],
+      "unique_event": true,
+      "severity": "error",
+      "message": "@EventBusSubscriber 必须集中放在 events/（客户端放 events/client/ 且限定 Dist.CLIENT），同一物理端、总线与事件类型只能单注册唯一入口并由入口委托"
     }
   ]
 }
