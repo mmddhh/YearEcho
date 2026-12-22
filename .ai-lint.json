@@ -1,0 +1,45 @@
+{
+  "rules": [
+    {
+      "id": "yearecho-nullable",
+      "langs": [
+        "java"
+      ],
+      "paths": [
+        "src/main/java/top/ctnstudio/yearecho/**"
+      ],
+      "pattern": "^\\s*(?:import\\s+javax\\.annotation\\.Nullable\\s*;|@javax\\.annotation\\.Nullable\\b)",
+      "severity": "error",
+      "message": "javax.annotation.Nullable 与本项目注解约定冲突，请导入 org.jetbrains.annotations.Nullable 并使用 @Nullable。",
+      "match_comments": false
+    },
+    {
+      "id": "yearecho-no-client-import",
+      "langs": [
+        "java"
+      ],
+      "paths": [
+        "src/main/java/top/ctnstudio/yearecho/common/**",
+        "src/main/java/top/ctnstudio/yearecho/server/**"
+      ],
+      "pattern": "^\\s*import\\s+(?:static\\s+)?(?:net\\.minecraft\\.client|net\\.neoforged\\.neoforge\\.client|com\\.mojang\\.blaze3d|top\\.ctnstudio\\.yearecho\\.(?:util\\.)?client)\\.",
+      "severity": "error",
+      "message": "公共或服务端代码导入了客户端专用包，请将渲染和输入移到 client 入口，公共包只传递双端数据。",
+      "match_comments": false
+    },
+    {
+      "id": "first-person-world-particle",
+      "langs": [
+        "java"
+      ],
+      "paths": [
+        "src/main/java/top/ctnstudio/yearecho/client/decoration/FirstPersonParticleManager.java",
+        "src/main/java/top/ctnstudio/yearecho/client/decoration/FirstPersonParticleEmitter.java"
+      ],
+      "pattern": "^\\s*(?:(?:Minecraft\\.getInstance\\(\\)|mc|minecraft|this)\\s*\\.\\s*level|(?:player|this\\.player)\\.level\\(\\)|level|clientLevel|world)\\s*\\.\\s*add(?:AlwaysVisible)?Particle\\s*\\(",
+      "severity": "warn",
+      "message": "第一人称路径调用世界粒子入口可能重复发射，请确认接收者类型，改由手部阶段的 FirstPersonParticleManager 提交。",
+      "match_comments": false
+    }
+  ]
+}
