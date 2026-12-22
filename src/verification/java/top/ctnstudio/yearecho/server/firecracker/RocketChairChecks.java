@@ -48,7 +48,7 @@ final class RocketChairChecks {
 		close(engine.speed(), 0);
 		if (Math.abs(engine.heat() - 50) >= 0.01) { throw new AssertionError("Unexpected cruising heat " + engine.heat()); }
 		engine.powder();
-		close(engine.fuel(), 1);
+		close(engine.fuel(), 10);
 		for (int tick = 0; tick < 20; tick++) {
 			close(engine.powderBoost(), (20 - tick) * 0.0005);
 			engine.advance(false, blooms::add);

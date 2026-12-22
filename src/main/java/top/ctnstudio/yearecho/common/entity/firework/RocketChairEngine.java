@@ -46,7 +46,7 @@ public final class RocketChairEngine<T> {
 	}
 
 	public void powder() {
-		refill(1);
+		refill(10);
 		powder[cursor]++;
 		powderHeat[heatCursor]++;
 		activePowderHeat++;
