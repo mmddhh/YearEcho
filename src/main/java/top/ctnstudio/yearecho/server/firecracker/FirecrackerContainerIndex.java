@@ -147,9 +147,9 @@ public class FirecrackerContainerIndex {
 				|| stack.is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
 			FirecrackerChainEntity.trigger(level, center, owner, FirecrackerChainEntity.popped(stack));
 		} else if (stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) {
-			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK);
+			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK, Style.FIREWORK);
 		} else {
-			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_HEAVY);
+			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_HEAVY, Style.FIREWORK);
 		}
 	}
 

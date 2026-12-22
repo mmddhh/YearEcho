@@ -19,11 +19,11 @@ import org.mesdag.particlestorm.particle.ParticleEmitter;
 import top.ctnstudio.yearecho.client.effect.FuseSound;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
-import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 
 public class FirecrackerEffects {
 
@@ -43,7 +43,7 @@ public class FirecrackerEffects {
 		}
 		if (resolved != Style.LAUNCH && resolved != Style.TUBE_LAUNCH) {
 			int scraps = switch (resolved) {
-				case STANDARD, WATER, INSTANT, LARGE -> 20;
+				case STANDARD, WATER, INSTANT, LARGE, FIREWORK -> 20;
 				case MATCH -> 6;
 				case STRING_POP -> 10;
 				case STRING_FINALE -> 24;
@@ -59,9 +59,18 @@ public class FirecrackerEffects {
 			case TUBE_LAUNCH ->
 					MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIREWORK_LAUNCH_SPARK));
 			case LAUNCH -> FireworkEffects.launchSmoke(level, pos);
-			case STANDARD, WATER, INSTANT, LARGE -> {
+			case STANDARD, WATER, INSTANT, LARGE, FIREWORK -> {
 				boolean large = resolved == Style.LARGE;
-				if (level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER)) {
+				boolean water = level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER);
+				if (resolved == Style.FIREWORK) {
+					level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIREWORK_BURST.get(),
+							SoundSource.AMBIENT, 4.2F, water ? 0.8F : 1, true);
+				} else {
+					var sound = large ? YearEchoSounds.FIRECRACKER_LARGE_BLAST : YearEchoSounds.FIRECRACKER_POP;
+					level.playLocalSound(pos.x, pos.y, pos.z, sound.get(), SoundSource.BLOCKS,
+							large ? 1.85F : 1.25F, water ? 0.8F : 1, false);
+				}
+				if (water) {
 					burstWater(level, pos, large);
 				} else {
 					burstStandard(level, pos, resolved == Style.INSTANT, large);
@@ -84,8 +93,6 @@ public class FirecrackerEffects {
 	}
 
 	private static void burstStandard(Level level, Vec3 pos, boolean instant, boolean large) {
-		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
-				SoundSource.BLOCKS, large ? 1.85F : 1.25F, large ? 1.1F : 1.55F, false);
 		emit(level, pos.add(0, 0.08, 0), ModParticleEffects.COMMON_FLASH, large);
 		var fragments = instant ? ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS : ModParticleEffects.FIRECRACKER_BURST;
 		emit(level, pos, fragments, large);
@@ -94,8 +101,6 @@ public class FirecrackerEffects {
 	}
 
 	private static void burstWater(Level level, Vec3 pos, boolean large) {
-		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
-				SoundSource.BLOCKS, large ? 1.85F : 1.25F, large ? 0.9F : 1.15F, false);
 		emit(level, pos.add(0, 0.1, 0), ModParticleEffects.COMMON_FLASH, large);
 		emit(level, pos, ModParticleEffects.WATER_FIRECRACKER_BURST, large);
 		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_SPLASH,
@@ -107,7 +112,7 @@ public class FirecrackerEffects {
 	}
 
 	private static void burstMatch(Level level, Vec3 pos) {
-		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+		level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIRECRACKER_SNAP.get(),
 				SoundSource.BLOCKS, 1.05F, 1.9F, false);
 		flash(level, pos.add(0.0, 0.06, 0.0));
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_MATCH_BURST));
@@ -117,6 +122,8 @@ public class FirecrackerEffects {
 	}
 
 	private static void burstSnap(Level level, Vec3 pos) {
+		level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIRECRACKER_SNAP.get(),
+				SoundSource.NEUTRAL, 0.85F, 1.15F, false);
 		flash(level, pos);
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SNAP_BURST));
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS));
@@ -126,7 +133,7 @@ public class FirecrackerEffects {
 
 	private static void burstString(Level level, Vec3 pos, boolean finale) {
 		RandomSource random = level.getRandom();
-		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+		level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIRECRACKER_STRING_POP.get(),
 				SoundSource.BLOCKS, finale ? 1.65F : 1.15F,
 				finale ? 1.05F : 1.35F + random.nextFloat() * 0.35F, false);
 		if (finale) {
@@ -166,15 +173,15 @@ public class FirecrackerEffects {
 		if (!level.isClientSide()) {
 			return;
 		}
-		if (entity instanceof ItemEntity drop && entity.tickCount % 2 == 0) {
+		if (entity instanceof ItemEntity drop) {
 			if (SparklerItem.isLit(drop.getItem())) {
 				FuseSound.sustain(drop, drop.position(), true);
-				IgnitionSparks.emitSparkler(level, drop.position().add(0, 0.20, 0));
+				if (entity.tickCount % 2 == 0) { IgnitionSparks.emitSparkler(level, drop.position().add(0, 0.20, 0)); }
 			} else if (lit(drop.getItem())) {
 				FuseSound.sustain(drop, drop.position(), false);
-				IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0));
+				if (entity.tickCount % 2 == 0) { IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0)); }
 			}
-		} else if (entity instanceof Player player && !player.isSpectator() && entity.tickCount % 2 == 0) {
+		} else if (entity instanceof Player player && !player.isSpectator()) {
 			if (SparklerItem.isLit(player.getMainHandItem()) || SparklerItem.isLit(player.getOffhandItem())) {
 				FuseSound.sustain(player, player.position(), true);
 			}
@@ -191,6 +198,6 @@ public class FirecrackerEffects {
 	}
 
 	private static boolean lit(ItemStack stack) {
-		return FirecrackerItem.canLight(stack) && stack.has(YearEchoDataComponents.FUSE.get());
+		return stack.has(YearEchoDataComponents.FUSE.get()) && !(stack.getItem() instanceof SparklerItem);
 	}
 }

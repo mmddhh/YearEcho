@@ -5,14 +5,13 @@ import net.minecraft.client.particle.SimpleAnimatedParticle;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import top.ctnstudio.yearecho.client.effect.CrossfadeLoopSound.Layer;
 import top.ctnstudio.yearecho.client.render.entity.RocketChairRenderer;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
@@ -125,10 +124,13 @@ public final class RocketChairExhaust {
 				level.addParticle(ParticleTypes.CLOUD, point.x, point.y, point.z, radial.x * 0.22, radial.y * 0.22, radial.z * 0.22);
 			}
 		}
-		if (hot && chair.tickCount % (alarm ? 5 : 16) == 0) {
-			var sound = mode == RocketChairEntity.OVERHEAT_SPIN ? SoundEvents.FIREWORK_ROCKET_LAUNCH
-					: alarm ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.ELYTRA_FLYING;
-			level.playLocalSound(chair.getX(), chair.getY(), chair.getZ(), sound, SoundSource.NEUTRAL, alarm ? 0.55F : 0.22F, alarm ? 1.8F : 1, false);
+		if (!chair.isInWater() && (chair.running() || mode == RocketChairEntity.OVERHEAT_SPIN && chair.fuel() > 0)) {
+			float power = Math.min(1, chair.fuel() / 10) * (1 + chair.boost()) / 6.5F;
+			float heat = chair.heat() / 100;
+			Layer.THRUST.sustain(chair, seat, 0.38F + 0.4F * power + 0.2F * heat, 0.76F + 0.5F * power + 0.24F * heat);
+			if (alarm) {
+				Layer.OVERHEAT.sustain(chair, seat, 0.2F + (heat - 0.75F) * 2, 1 + (heat - 0.75F) * 1.6F);
+			}
 		}
 	}
 }

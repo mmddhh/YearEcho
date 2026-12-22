@@ -20,6 +20,8 @@
 	"client": [
 		"client.PaperPickMixin",
 		"client.ShowBloomMixin",
+		"client.FireworkStarterMixin",
+		"client.FuseWireSoundMixin",
 		"client.PaperExplosionMixin",
 		"client.BasinHeadLayerMixin",
 		"client.HeldArmMixin",

@@ -95,4 +95,25 @@ public final class RocketChairGameTests {
 				YearEchoItems.BAMBOO_ROCKET_CHAIR.get())) >= 0, "Missing chairs beside firework rack");
 		helper.succeed();
 	}
+
+	@GameTest(template = "bastion/mobs/empty", batch = "rocket_chair")
+	public static void blockedThrust(GameTestHelper helper) {
+		var chair = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
+		var base = new BlockPos(1, 1, 1);
+		helper.setBlock(base.above(2), Blocks.STONE);
+		chair.setPos(Vec3.atBottomCenterOf(helper.absolutePos(base)));
+		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
+		helper.assertTrue(pilot.startRiding(chair, true), "Could not mount chair");
+		chair.control(new RocketChairInputPayload(true, false, 0, 0, false, false));
+		chair.control(new RocketChairInputPayload(false, false, 0, 0, false, false));
+		helper.setBlock(base.below(), Blocks.STONE);
+		for (int tick = 0; tick < 12; tick++) { chair.tick(); }
+		var stopped = chair.position();
+		float fuel = chair.fuel();
+		for (int tick = 0; tick < 320; tick++) { chair.tick(); }
+		helper.assertTrue(chair.running() && chair.verticalCollision && chair.position().distanceToSqr(stopped) < 1E-6
+				&& chair.getDeltaMovement().lengthSqr() < 1E-6, "Blocked chair moved or stopped burning");
+		helper.assertTrue(chair.fuel() < fuel && Math.abs(chair.heat() - 50) < 0.5, "Blocked thrust changed combustion");
+		helper.succeed();
+	}
 }

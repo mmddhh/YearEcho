@@ -8,10 +8,12 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.sounds.JOrbisAudioStream;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.client.effect.CrossfadeLoopSound;
 import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
 import top.ctnstudio.yearecho.common.entity.firework.ChainBodyPhysics;
 import top.ctnstudio.yearecho.common.entity.firework.ChainSwing;
@@ -27,6 +29,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class FixtureChecks {
@@ -442,16 +446,83 @@ public final class FixtureChecks {
 	}
 	private static void checkSounds() throws IOException {
 		var definitions = read("sounds");
-		for (String name : List.of("ignite", "burn", "sparkler")) {
-			var sound = definitions.getAsJsonObject(name).getAsJsonArray("sounds").get(0).getAsString();
-			String path = name.equals("sparkler") ? "common/sizzle" : name;
-			if (!sound.equals(YearEcho.MOD_ID + ":" + path)) {
-				throw new AssertionError("Wrong sound reference: " + name);
-			}
-			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "sounds/" + path + ".ogg")) {
-				if (input == null || !new String(input.readNBytes(4), StandardCharsets.US_ASCII).equals("OggS")) {
-					throw new AssertionError("Missing or invalid Ogg: " + name);
+		var expected = Set.of("ignite", "burn", "sparkler", "firecracker_pop", "firecracker_large_blast",
+				"firecracker_snap", "firecracker_string_pop", "firework_launch", "firework_burst",
+				"rocket_chair_ignition", "rocket_chair_thrust", "rocket_chair_boost", "rocket_chair_overheat");
+		if (!expected.equals(definitions.keySet())) {
+			throw new AssertionError("Unexpected sound events: " + definitions.keySet());
+		}
+		String credits;
+		try (var input = FixtureChecks.class.getResourceAsStream("/META-INF/sound-sources.md")) {
+			if (input == null) { throw new AssertionError("Missing sound credits"); }
+			credits = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+		}
+		var loops = Map.of("burn", CrossfadeLoopSound.Layer.BURN, "sparkler", CrossfadeLoopSound.Layer.SPARKLER,
+				"rocket_chair_thrust", CrossfadeLoopSound.Layer.THRUST, "rocket_chair_overheat", CrossfadeLoopSound.Layer.OVERHEAT);
+		var paths = new HashSet<String>();
+		for (String name : expected) {
+			var sounds = definitions.getAsJsonObject(name).getAsJsonArray("sounds");
+			int variants = switch (name) {
+				case "firecracker_pop", "firecracker_string_pop" -> 3;
+				case "rocket_chair_ignition", "rocket_chair_boost", "rocket_chair_overheat" -> 1;
+				default -> 2;
+			};
+			if (sounds.size() != variants) { throw new AssertionError("Wrong variant count: " + name); }
+			for (var entry : sounds) {
+				String sound = entry.getAsString();
+				if (!sound.startsWith(YearEcho.MOD_ID + ":") || !paths.add(sound)) {
+					throw new AssertionError("Foreign or duplicate sound: " + sound);
 				}
+				String path = sound.substring(sound.indexOf(':') + 1) + ".ogg";
+				if (credits.lines().noneMatch(line -> line.startsWith("| `" + path + "` |") && line.endsWith("| CC0 1.0 |"))) {
+					throw new AssertionError("Missing CC0 credit: " + path);
+				}
+				try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "sounds/" + path)) {
+					if (input == null) { throw new AssertionError("Missing sound: " + path); }
+					try (var stream = new JOrbisAudioStream(input)) {
+						var format = stream.getFormat();
+						if (format.getChannels() != 1 || format.getSampleRate() != 44100) {
+							throw new AssertionError(path + " has unexpected format " + format);
+						}
+						int samples = stream.readAll().remaining() / format.getFrameSize();
+						var loop = loops.get(name);
+						if (samples == 0 || loop != null && samples != loop.durationTicks() * 2205) {
+							throw new AssertionError(path + " decoded to " + samples + " frames");
+						}
+					}
+				}
+			}
+		}
+		checkCrossfade();
+	}
+
+	private static void checkCrossfade() {
+		for (var layer : CrossfadeLoopSound.Layer.values()) {
+			for (float pitch : new float[]{0.74F, 0.97F, 1, 1.03F, 1.45F}) {
+				float previous = 0;
+				int overlap = 0;
+				for (float elapsed = 0; elapsed < layer.durationTicks() + pitch; elapsed += pitch) {
+					float progress = layer.progress(elapsed);
+					float a = CrossfadeLoopSound.outgoing(progress);
+					float b = CrossfadeLoopSound.incoming(progress);
+					if (!(progress >= previous && progress <= 1 && Math.abs(a * a + b * b - 1) < 1E-6)) {
+						throw new AssertionError("Invalid crossfade: " + layer + " at " + elapsed);
+					}
+					if (progress > 0 && progress < 1) { overlap++; }
+					previous = progress;
+				}
+				if (overlap < 2 || previous != 1 || layer.progress(0) != 0) {
+					throw new AssertionError("Missing overlap: " + layer + " at pitch " + pitch);
+				}
+			}
+		}
+		if (CrossfadeLoopSound.outgoing(0) != 1 || CrossfadeLoopSound.incoming(0) != 0
+				|| Math.abs(CrossfadeLoopSound.outgoing(1)) > 1E-6 || CrossfadeLoopSound.incoming(1) != 1) {
+			throw new AssertionError("Wrong crossfade endpoints");
+		}
+		for (int tick = 0; tick <= 6; tick++) {
+			if (Math.abs(CrossfadeLoopSound.release(tick) - Math.max(0, 5 - tick) / 5F) > 1E-6) {
+				throw new AssertionError("Incorrect stop fade at tick " + tick);
 			}
 		}
 	}

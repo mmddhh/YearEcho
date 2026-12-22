@@ -36,6 +36,7 @@ import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
 import top.ctnstudio.yearecho.registry.YearEchoCriteriaTriggers;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import org.joml.Quaternionf;
@@ -194,7 +195,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		if (riding) {
 			launch();
 			kickRate = stack.is(Items.GUNPOWDER) ? 8 : 13;
-			playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.6F, 1.4F);
+			playSound(YearEchoSounds.ROCKET_CHAIR_BOOST.get(), 0.6F, 1);
 		}
 		entityData.set(FUEL, (float) engine.fuel());
 		stack.consume(1, player);
@@ -205,7 +206,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		if (!level().isClientSide) {
 			charge = 5;
 			entityData.set(MODE, CHARGE);
-			playSound(SoundEvents.TNT_PRIMED, 0.6F, 1.8F);
+			playSound(YearEchoSounds.ROCKET_CHAIR_IGNITION.get(), 1, 1);
 		}
 		return true;
 	}
@@ -279,7 +280,6 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 			entityData.set(RUNNING, false);
 		} else if (charge > 0 && --charge == 0) {
 			entityData.set(RUNNING, true);
-			playSound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1, 1);
 		}
 		boolean automatic = !(getFirstPassenger() instanceof Player);
 		float environment = engine.heat() > 0 || running() ? cooling(level) : 1;

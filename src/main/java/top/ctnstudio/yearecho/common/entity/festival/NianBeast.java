@@ -40,6 +40,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -657,7 +658,7 @@ public final class NianBeast extends PathfinderMob implements GeoEntity {
 
 	public void impact(ServerLevel server, Vec3 point) {
 		server.sendParticles(ParticleTypes.EXPLOSION, point.x, point.y, point.z, 1, 0, 0, 0, 0);
-		server.playSound(null, BlockPos.containing(point), SoundEvents.FIREWORK_ROCKET_BLAST, getSoundSource(), 1, 1);
+		server.playSound(null, BlockPos.containing(point), YearEchoSounds.FIRECRACKER_POP.get(), getSoundSource(), 1, 1);
 		if (!wild() || retreatTicks > 0 || stunTicks > 0) {
 			return;
 		}

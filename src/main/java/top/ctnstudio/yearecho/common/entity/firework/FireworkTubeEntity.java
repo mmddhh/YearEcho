@@ -322,7 +322,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		setDeltaMovement(flightDirection().scale(shot == null ? LAUNCH_SPEED : shot.speed() / 10.0));
 		this.hasImpulse = true;
 		this.hurtMarked = true;
-		server.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_LAUNCH,
+		server.playSound(null, getX(), getY(), getZ(), YearEchoSounds.FIREWORK_LAUNCH.get(),
 				SoundSource.AMBIENT, 3.0F, 1.0F);
 	}
 

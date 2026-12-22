@@ -35,12 +35,17 @@ public final class IgnitionSparks {
 	}
 
 	public static void tick(Entity entity) {
-		if (!entity.level().isClientSide() || (entity.tickCount + entity.getId()) % 2 != 0) {
+		if (!entity.level().isClientSide()) {
 			return;
 		}
+		boolean particles = (entity.tickCount + entity.getId()) % 2 == 0;
 		if (entity instanceof BigRedFirecracker red) {
 			for (int i = 0; i < red.size(); i++) {
-				if (red.section(i).burning()) emit(entity.level(), BigRedModel.spark(red, i));
+				if (red.section(i).burning()) {
+					var spark = BigRedModel.spark(red, i);
+					FuseSound.sustain(red.section(i), spark, false);
+					if (particles) { emit(entity.level(), spark); }
+				}
 			}
 			return;
 		}
@@ -67,6 +72,6 @@ public final class IgnitionSparks {
 			return;
 		}
 		FuseSound.sustain(entity, tip, false);
-		emit(entity.level(), tip);
+		if (particles) { emit(entity.level(), tip); }
 	}
 }

@@ -7,10 +7,10 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,10 +23,12 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
+import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
 import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public final class RocketChairClient {
@@ -147,9 +149,9 @@ public final class RocketChairClient {
 			BloomEffects.start(level, center, new Shot(Shape.STAR, FireworkProgram.GOLD, FireworkProgram.RED, FireworkProgram.GOLD,
 					true, true, 2, 10, 20, 140, 40, shot.trigger(), shot.action(), shot.pattern()));
 		} else if (large) {
-			level.createFireworks(center.x, center.y, center.z, 0, 0, 0, ShowItems.inherited(packet.star()).explosions());
+			FireworkEffects.stars(level, center, Vec3.ZERO, ShowItems.inherited(packet.star()).explosions());
 		}
-		level.playLocalSound(center.x, center.y, center.z, large ? SoundEvents.FIREWORK_ROCKET_LARGE_BLAST : SoundEvents.FIREWORK_ROCKET_BLAST,
+		level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
 				SoundSource.AMBIENT, large ? 6 : 0.7F, large ? 0.75F : 1.3F, true);
 	}
 }

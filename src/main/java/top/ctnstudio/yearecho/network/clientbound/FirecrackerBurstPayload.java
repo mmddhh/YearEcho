@@ -90,7 +90,8 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 		PRIME,
 		TWO_STAGE_PRIME,
 		INSTANT,
-		LARGE;
+		LARGE,
+		FIREWORK;
 
 		public static Style fromId(int id) {
 			Style[] values = values();
@@ -102,7 +103,7 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 				case STRING_POP, STRING_FINALE -> Blast.STRING;
 				case SNAP -> Blast.SNAP;
 				case MATCH -> Blast.MATCH;
-				case STANDARD, INSTANT, WATER -> Blast.STANDARD;
+				case STANDARD, INSTANT, WATER, FIREWORK -> Blast.STANDARD;
 				case LARGE -> Blast.LARGE;
 				default -> Blast.DEFAULT;
 			};

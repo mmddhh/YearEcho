@@ -3,8 +3,10 @@ package top.ctnstudio.yearecho.client.effect.firework;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.FireworkParticles;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
@@ -18,6 +20,7 @@ import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 
@@ -115,8 +118,8 @@ public final class FireworkEffects {
 			radial(level, center, ParticleTypes.FIREWORK, 14, 0.28, 0.38, true);
 		}
 		radial(level, center, ParticleTypes.FLAME, 16, 0.2, 0.14, false);
-		if (explosions != null && !explosions.isEmpty() && level instanceof ClientLevel clientLevel) {
-			clientLevel.createFireworks(center.x, center.y, center.z, 0.0, 0.0, 0.0, explosions);
+		if (explosions != null && !explosions.isEmpty()) {
+			stars(level, center, Vec3.ZERO, explosions);
 		}
 	}
 
@@ -132,13 +135,13 @@ public final class FireworkEffects {
 		if (large) {
 			radial(level, center, ParticleTypes.EXPLOSION, 4, 0.6, 0.05, false);
 		}
-		if (level instanceof ClientLevel clientLevel) {
-			List<FireworkExplosion> combined = new ArrayList<>(large ? DEFAULT_BIG_EXPLOSIONS : DEFAULT_FESTIVAL_EXPLOSIONS);
-			if (explosions != null && !explosions.isEmpty()) {
-				combined.addAll(explosions);
-			}
-			clientLevel.createFireworks(center.x, center.y, center.z, 0.0, 0.0, 0.0, combined);
+		level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
+				SoundSource.AMBIENT, 20, large ? 0.9F : 1, true);
+		List<FireworkExplosion> combined = new ArrayList<>(large ? DEFAULT_BIG_EXPLOSIONS : DEFAULT_FESTIVAL_EXPLOSIONS);
+		if (explosions != null) {
+			combined.addAll(explosions);
 		}
+		stars(level, center, Vec3.ZERO, combined);
 		double distanceSquared = cameraDistanceSquared(center);
 		int distantSparks = distantSparkCount(distanceSquared, large);
 		if (distantSparks > 0) {
@@ -175,6 +178,20 @@ public final class FireworkEffects {
 			Vec3 position = center.add(direction.scale(random.nextDouble() * spread));
 			Vec3 velocity = direction.scale(speed * (0.5 + random.nextDouble()));
 			level.addParticle(particle, force, position.x, position.y, position.z, velocity.x, velocity.y, velocity.z);
+		}
+	}
+
+	public static void stars(Level level, Vec3 center, Vec3 motion, List<FireworkExplosion> explosions) {
+		if (explosions.isEmpty()) {
+			level.createFireworks(center.x, center.y, center.z, motion.x, motion.y, motion.z, explosions);
+			return;
+		}
+		Minecraft.getInstance().particleEngine.add(new VisualStarter((ClientLevel) level, center, motion, explosions));
+	}
+
+	public static class VisualStarter extends FireworkParticles.Starter {
+		private VisualStarter(ClientLevel level, Vec3 center, Vec3 motion, List<FireworkExplosion> explosions) {
+			super(level, center.x, center.y, center.z, motion.x, motion.y, motion.z, Minecraft.getInstance().particleEngine, explosions);
 		}
 	}
 }

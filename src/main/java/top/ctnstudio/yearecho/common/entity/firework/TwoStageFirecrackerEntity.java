@@ -300,9 +300,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		detachGlue();
 		Vec3 launchPos = position();
 		server.gameEvent(this, GameEvent.EXPLODE, launchPos);
-		server.playSound(null, launchPos.x, launchPos.y, launchPos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
-				SoundSource.BLOCKS, 3.2F, 0.78F + random.nextFloat() * 0.08F);
-		server.playSound(null, launchPos.x, launchPos.y, launchPos.z, SoundEvents.FIREWORK_ROCKET_LAUNCH,
+		server.playSound(null, launchPos.x, launchPos.y, launchPos.z, YearEchoSounds.FIREWORK_LAUNCH.get(),
 				SoundSource.AMBIENT, 2.2F, 1.15F);
 		sendTwoStageVisual(server, launchPos, false);
 
@@ -326,13 +324,11 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
 	private void detonateAerial(ServerLevel server) {
 		Vec3 pos = position();
-		server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
-				SoundSource.AMBIENT, 4.2F, 1.15F + random.nextFloat() * 0.1F);
 		server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
 				SoundSource.AMBIENT, 2.6F, 1.25F);
 		sendTwoStageVisual(server, pos, true);
 
-		FirecrackerExplosion.burst(server, pos, this, ownerUuid, FirecrackerExplosion.DAMAGE_HEAVY);
+		FirecrackerExplosion.burst(server, pos, this, ownerUuid, FirecrackerExplosion.DAMAGE_HEAVY, Style.FIREWORK);
 		discard();
 	}
 

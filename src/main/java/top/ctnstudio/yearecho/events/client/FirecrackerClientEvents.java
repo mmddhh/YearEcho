@@ -39,6 +39,7 @@ import top.ctnstudio.yearecho.client.decoration.FixtureRenderer;
 import top.ctnstudio.yearecho.client.decoration.LighterModel;
 import top.ctnstudio.yearecho.client.decoration.PaperRenderer;
 import top.ctnstudio.yearecho.client.decoration.SparklerModel;
+import top.ctnstudio.yearecho.client.effect.CrossfadeLoopSound;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
@@ -146,11 +147,13 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void tickPaper(ClientTickEvent.Post event) {
+		CrossfadeLoopSound.tick();
 		PaperDebris.tick();
 	}
 
 	@SubscribeEvent
 	public static void clearPlacementPreview(ClientPlayerNetworkEvent.LoggingOut event) {
+		CrossfadeLoopSound.clear();
 		FirstPersonParticleManager.clear();
 		GranularPass.clear();
 		PaperDebris.clear();

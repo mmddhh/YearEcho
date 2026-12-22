@@ -1,6 +1,8 @@
 package top.ctnstudio.yearecho.mixin.entity;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,6 +13,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 
 @Mixin(FireworkRocketEntity.class)
@@ -83,5 +87,13 @@ public abstract class ShowRocketMixin {
 				&& yearEcho$program.shot(0).trigger() != FireworkProgram.Trigger.IMPACT) {
 			callback.cancel();
 		}
+	}
+
+	@ModifyExpressionValue(method = "tick", at = @At(value = "FIELD",
+			target = "Lnet/minecraft/sounds/SoundEvents;FIREWORK_ROCKET_LAUNCH:Lnet/minecraft/sounds/SoundEvent;"))
+	private SoundEvent yearEcho$launchSound(SoundEvent original) {
+		var rocket = (FireworkRocketEntity) (Object) this;
+		return yearEcho$program != null || rocket.getItem().has(YearEchoDataComponents.FIREWORK_TUBE_LAUNCH.get())
+				? YearEchoSounds.FIREWORK_LAUNCH.get() : original;
 	}
 }
