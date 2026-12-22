@@ -15,6 +15,18 @@ public final class CreativeChecks {
 	public static void run() throws IOException {
 		checkBanners();
 		checkModels();
+		for (String variant : List.of("oak", "bamboo")) {
+			checkTexture("gui/rocket_chair_" + variant, 64);
+			checkTexture("entity/firework/rocket_chair_" + variant, 128);
+			checkTexture("item/firework/" + variant + "_rocket_chair", 32);
+		}
+	}
+	private static void checkTexture(String path, int size) throws IOException {
+		try (var stream = CreativeChecks.class.getResourceAsStream("/assets/" + YearEcho.MOD_ID + "/textures/" + path + ".png")) {
+			check(stream != null, "Missing texture " + path);
+			var image = ImageIO.read(stream);
+			check(image.getWidth() == size && image.getHeight() == size, "Wrong texture size " + path);
+		}
 	}
 	private static void checkBanners() throws IOException {
 		check(CreativeTabScreenState.nextRow(0) == 0 && CreativeTabScreenState.nextRow(9) == 1
