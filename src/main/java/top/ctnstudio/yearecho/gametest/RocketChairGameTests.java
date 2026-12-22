@@ -33,6 +33,7 @@ public final class RocketChairGameTests {
 		helper.setBlock(base.below(), Blocks.STONE);
 		var origin = Vec3.atBottomCenterOf(helper.absolutePos(base));
 		chair.setPos(origin);
+		chair.place(false, 100);
 		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
 		helper.assertTrue(pilot.startRiding(chair, true), "Could not mount chair");
 		chair.control(new RocketChairInputPayload(false, false, 0, 0, true, false));
@@ -63,7 +64,7 @@ public final class RocketChairGameTests {
 		for (int i = 0; i < 24; i++) { chair.tick(); }
 		helper.assertTrue(chair.mode() == RocketChairEntity.OVERHEAT_FALL && !chair.launch(), "Blowout did not lock");
 		for (int i = 0; i < 50 && chair.heat() >= 70; i++) { chair.tick(); }
-		helper.assertTrue(chair.heat() < 70 && chair.launch(), "Restart blocked after cooling");
+		helper.assertTrue(chair.heat() < 70 && chair.fuel() == 0 && !chair.launch(), "Empty chair restarted after blowout");
 		saved.putDouble("Fuel", 0.01);
 		restored.load(saved);
 		restored.tick();
@@ -73,7 +74,7 @@ public final class RocketChairGameTests {
 		restored.load(saved);
 		restored.setPos(origin);
 		restored.tick();
-		helper.assertTrue(!restored.running() && !restored.launch(), "Water failed to extinguish chair");
+		helper.assertTrue(restored.running() && restored.getDeltaMovement().y > 0, "Water surface blocked thrust");
 		helper.succeed();
 	}
 
@@ -104,6 +105,7 @@ public final class RocketChairGameTests {
 		var base = new BlockPos(1, 1, 1);
 		helper.setBlock(base.above(2), Blocks.STONE);
 		chair.setPos(Vec3.atBottomCenterOf(helper.absolutePos(base)));
+		chair.place(false, 100);
 		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
 		helper.assertTrue(pilot.startRiding(chair, true), "Could not mount chair");
 		chair.control(new RocketChairInputPayload(true, false, 0, 0, false, false));
@@ -115,7 +117,7 @@ public final class RocketChairGameTests {
 		for (int tick = 0; tick < 320; tick++) { chair.tick(); }
 		helper.assertTrue(chair.running() && chair.verticalCollision && chair.position().distanceToSqr(stopped) < 1E-6
 				&& chair.getDeltaMovement().lengthSqr() < 1E-6, "Blocked chair moved or stopped burning");
-		helper.assertTrue(chair.fuel() < fuel && Math.abs(chair.heat() - 50) < 0.5, "Blocked thrust changed combustion");
+		helper.assertTrue(chair.fuel() < fuel && Math.abs(chair.heat() - 10) < 0.5, "Blocked thrust changed combustion");
 		helper.succeed();
 	}
 
@@ -131,6 +133,7 @@ public final class RocketChairGameTests {
 	private static void checkRotation(GameTestHelper helper, int pitch, int steer) {
 		var chair = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
 		chair.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 120, 1))));
+		chair.place(false, 100);
 		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
 		helper.assertTrue(pilot.startRiding(chair, true) && chair.launch(), "Could not start rotation test");
 		var input = new RocketChairInputPayload(pitch > 0, pitch < 0, steer, 0, false, false);

@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -50,7 +51,6 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	private static final EntityDataAccessor<Boolean> RUNNING = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Float> FUEL = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Float> HEAT = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.FLOAT);
-	private static final EntityDataAccessor<Float> BOOST = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.FLOAT);
 	private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.BYTE);
 	private static final EntityDataAccessor<Vector3f> ATTITUDE = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.VECTOR3);
@@ -59,7 +59,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	private final RocketChairEngine<ItemStack> engine = new RocketChairEngine<>();
 	private ItemStack memory = ItemStack.EMPTY;
-	private boolean forward, vertical, brake;
+	private boolean forward, vertical, brake, ignitionHeld;
 	private int steer, inputTicks, charge;
 	private float aimYaw, headingYaw, prevHeading, flipPitch, steeringRate, yawRate, pitchRate, rollRate;
 	private float kick, prevKick, kickRate, prevBank, bank;
@@ -77,7 +77,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		builder.define(VARIANT, false).define(RUNNING, false).define(FUEL, 100F).define(HEAT, 0F).define(BOOST, 0F)
+		builder.define(VARIANT, false).define(RUNNING, false).define(FUEL, 0F).define(HEAT, 0F)
 				.define(COLOR, -1).define(MODE, IDLE).define(ATTITUDE, new Vector3f()).define(ROTATION, new Quaternionf());
 	}
 
@@ -85,7 +85,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	public boolean running() { return entityData.get(RUNNING); }
 	public float fuel() { return entityData.get(FUEL); }
 	public float heat() { return entityData.get(HEAT); }
-	public float boost() { return entityData.get(BOOST); }
+	public float boost() { return RocketChairEngine.boost(heat()); }
 	public int color() { return entityData.get(COLOR); }
 	public byte mode() { return entityData.get(MODE); }
 	public float bank(float partial) { return Mth.lerp(partial, prevBank, bank); }
@@ -208,12 +208,14 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	}
 
 	public static boolean isFuel(ItemStack stack) {
-		return stack.is(Items.GUNPOWDER) || stack.is(Items.FIREWORK_ROCKET);
+		return stack.is(Items.GUNPOWDER) || stack.is(Items.BLAZE_POWDER) || stack.is(Items.FIREWORK_ROCKET);
 	}
 
 	public void feed(ItemStack stack, Player player, boolean riding) {
 		if (stack.is(Items.GUNPOWDER)) {
-			if (riding) { engine.powder(); } else { engine.refill(10); }
+			engine.powder();
+		} else if (stack.is(Items.BLAZE_POWDER)) {
+			engine.blazePowder();
 		} else {
 			var program = FireworkProgram.decode(ShowItems.data(stack));
 			var fireworks = ShowItems.inherited(stack);
@@ -224,21 +226,27 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 				if (fireworks != null) { memory.set(DataComponents.FIREWORKS, fireworks); }
 				if (program != null) { ShowItems.apply(memory, program); }
 			}
-			if (riding) { engine.rocket(flight, colored ? memory : null); } else { engine.refill(10 * (1 + flight)); }
+			engine.rocket(flight, colored && (running() || charge > 0) ? memory : null);
 		}
 		if (riding) {
-			launch();
-			kickRate = stack.is(Items.GUNPOWDER) ? 8 : 13;
+			if (running() || charge > 0) {
+				kickRate = stack.is(Items.GUNPOWDER) ? 8 : 13;
+			}
 			playSound(YearEchoSounds.ROCKET_CHAIR_BOOST.get(), 0.6F, 1);
 		}
 		entityData.set(FUEL, (float) engine.fuel());
+		entityData.set(HEAT, engine.heat());
 		stack.consume(1, player);
 	}
 
 	public boolean launch() {
-		if (running() || mode() == CHARGE || engine.fuel() <= 0 || isInWater() || engine.locked()) { return false; }
+		if (running() || mode() == CHARGE || fuel() <= 0 || isUnderWater() || mode() >= OVERHEAT_SPIN) {
+			return false;
+		}
 		if (!level().isClientSide) {
 			charge = 5;
+			engine.burn();
+			entityData.set(FUEL, (float) engine.fuel());
 			entityData.set(MODE, CHARGE);
 			playSound(YearEchoSounds.ROCKET_CHAIR_IGNITION.get(), 1, 1);
 		}
@@ -246,13 +254,15 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	}
 
 	public void control(RocketChairInputPayload input) {
+		boolean ignite = !ignitionHeld && (input.forward() || input.vertical());
+		ignitionHeld = input.forward() || input.vertical();
 		forward = input.forward();
 		vertical = input.vertical();
 		brake = input.brake();
 		steer = Mth.clamp(input.steer(), -1, 1);
 		aimYaw = Mth.wrapDegrees(input.lookYaw());
 		inputTicks = 6;
-		if (!level().isClientSide && (forward || vertical)) {
+		if (!level().isClientSide && ignite) {
 			launch();
 		}
 	}
@@ -260,6 +270,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	@Override
 	protected void removePassenger(Entity passenger) {
 		super.removePassenger(passenger);
+		ignitionHeld = false;
 		inputTicks = 0;
 		forward = vertical = brake = false;
 		steer = 0;
@@ -338,7 +349,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 				if (!mob.isLeashed() && mob.startRiding(this)) { break; }
 			}
 		}
-		if (isInWater() || engine.fuel() <= 0 || engine.locked()) {
+		if (isUnderWater() || engine.fuel() <= 0 || engine.locked()) {
 			charge = 0;
 			entityData.set(RUNNING, false);
 		} else if (charge > 0 && --charge == 0) {
@@ -346,15 +357,17 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		}
 		boolean automatic = !(getFirstPassenger() instanceof Player);
 		float environment = engine.heat() > 0 || running() ? cooling(level) : 1;
-		if (engine.thermalTick(running(), automatic, bamboo(), level.dimension() == Level.NETHER, isInWater(), environment)) {
-			blowout();
+		if (charge == 0 && engine.thermalTick(running(), automatic, bamboo(), level.dimension() == Level.NETHER, isUnderWater(), environment)) {
+			blowout(level);
 		}
-		if (engine.locked()) { entityData.set(RUNNING, false); }
+		if (engine.locked()) {
+			entityData.set(RUNNING, false);
+		}
 		rotate(flightMode(running(), charge > 0));
 		boolean powered = running() || engine.spin() > 0 && engine.fuel() > 0;
 		fly(powered, engine.speed());
-		engine.advance(powered, item -> bloom(item, false));
-		if (engine.fuel() <= 0 || isInWater()) {
+		engine.advance(powered || charge > 0, item -> bloom(item, false));
+		if (engine.fuel() <= 0 || isUnderWater()) {
 			entityData.set(RUNNING, false);
 			charge = 0;
 		}
@@ -420,22 +433,21 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		}
 		rotate(mode());
 		bank = yawRate;
-		fly(running(), RocketChairEngine.speed(fuel(), boost()));
+		fly(running(), RocketChairEngine.speed(fuel(), heat()));
 	}
 
 	private byte flightMode(boolean powered, boolean charging) {
-		if (engine.spin() > 0) return OVERHEAT_SPIN;
-		if (engine.locked()) return OVERHEAT_FALL;
-		if (charging) return CHARGE;
-		if (!powered) return IDLE;
-		if (engine.rocketBoost() > 0) return ROCKET;
-		return engine.powderBoost() > 0 ? POWDER : CRUISE;
+		if (engine.spin() > 0) { return OVERHEAT_SPIN; }
+		if (engine.locked()) { return OVERHEAT_FALL; }
+		if (charging) { return CHARGE; }
+		if (!powered) { return IDLE; }
+		if (engine.colorSource() != null) { return ROCKET; }
+		return engine.heat() > RocketChairEngine.CRUISE_HEAT ? POWDER : CRUISE;
 	}
 
 	private void syncFlight(boolean powered, boolean charging) {
 		entityData.set(MODE, flightMode(powered, charging));
 		entityData.set(HEAT, engine.heat());
-		entityData.set(BOOST, (float) (engine.powderBoost() + engine.rocketBoost()));
 		entityData.set(ROTATION, new Quaternionf(rotation));
 		entityData.set(ATTITUDE, new Vector3f(rollRate + yawRate, kick, pitchRate));
 		var star = engine.colorSource();
@@ -511,7 +523,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	private void fly(boolean powered, double speed) {
 		var level = level();
 		Vec3 motion = getDeltaMovement();
-		if (isInWater()) {
+		if (isInWater() && (!powered || isUnderWater())) {
 			motion = motion.scale(0.8).add(0, 0.04, 0);
 		} else if (powered) {
 			motion = poweredMotion(motion, attitude(1), speed, bamboo(), vertical);
@@ -530,7 +542,7 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 			if (!isInWater() && level.getFluidState(blockPosition()).is(FluidTags.WATER)) {
 				updateInWaterStateAndDoFluidPushing();
 			}
-			if (verticalCollision || horizontalCollision || isInWater()) { break; }
+			if (verticalCollision || horizontalCollision || isUnderWater()) { break; }
 		}
 		Vec3 after = getDeltaMovement();
 		if (verticalCollision) { setDeltaMovement(after.x, 0, after.z); }
@@ -579,8 +591,12 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		PacketDistributor.sendToPlayersTrackingEntity(this, new RocketChairBloomPayload(center, large, star));
 	}
 
-	private void blowout() {
+	private void blowout(ServerLevel level) {
 		entityData.set(RUNNING, false);
+		entityData.set(FUEL, 0F);
+		level.playSound(null, getX(), getY() + SEAT, getZ(), SoundEvents.GENERIC_EXPLODE.value(),
+				SoundSource.BLOCKS, 1, 0.7F * (1 + (random.nextFloat() - random.nextFloat()) * 0.2F));
+		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + SEAT, getZ(), 1, 0, 0, 0, 0);
 		bloom(memory, true);
 		pitchRate = random.nextBoolean() ? 14 : -14;
 		yawRate = random.nextFloat() * 24 - 12;

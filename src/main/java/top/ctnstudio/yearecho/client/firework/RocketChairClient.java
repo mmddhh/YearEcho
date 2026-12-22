@@ -1,11 +1,9 @@
 package top.ctnstudio.yearecho.client.firework;
 
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -15,16 +13,15 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
-import org.lwjgl.glfw.GLFW;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
 import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
+import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
@@ -33,35 +30,24 @@ import top.ctnstudio.yearecho.registry.YearEchoSounds;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public final class RocketChairClient {
-	private static final KeyMapping EXIT = new KeyMapping("key.yearecho.rocket_chair_dismount", GLFW.GLFW_KEY_G, "key.categories.yearecho");
 	private static final ResourceLocation OAK = YearEcho.id("textures/gui/rocket_chair_oak.png");
 	private static final ResourceLocation BAMBOO = YearEcho.id("textures/gui/rocket_chair_bamboo.png");
 	private static RocketChairEntity mounted;
 	private static float fov, oldFov;
 
 	@SubscribeEvent
-	public static void keys(RegisterKeyMappingsEvent event) {
-		event.register(EXIT);
-	}
-
-	@SubscribeEvent
 	public static void tick(ClientTickEvent.Pre event) {
 		var mc = Minecraft.getInstance();
 		var player = mc.player;
-		boolean exit = false;
-		while (EXIT.consumeClick()) { exit = true; }
 		if (player == null || !(player.getVehicle() instanceof RocketChairEntity chair)) {
 			mounted = null;
 			fov = oldFov = 0;
 			return;
 		}
 		if (mc.isPaused()) { return; }
-		if (mounted != chair) {
-			mounted = chair;
-			var hint = Component.translatable("message.yearecho.rocket_chair.dismount", EXIT.getTranslatedKeyMessage());
-			mc.gui.setOverlayMessage(hint, false);
-		}
+		mounted = chair;
 		var keys = mc.options;
+		boolean exit = keys.keyShift.isDown();
 		int steer = (keys.keyRight.isDown() ? 1 : 0) - (keys.keyLeft.isDown() ? 1 : 0);
 		var input = new RocketChairInputPayload(keys.keyUp.isDown(),
 				keys.keyDown.isDown(), steer, player.getYRot(), keys.keyJump.isDown(), exit);
@@ -131,13 +117,25 @@ public final class RocketChairClient {
 
 	private static void gauge(GuiGraphics g, ResourceLocation texture, int x, int y, float percent, boolean heat, boolean flash) {
 		boolean warning = heat ? percent >= 80 : percent <= 10;
-		if (warning && flash) g.setColor(1, 0.26F, 0.26F, 1);
+		if (warning && flash) {
+			g.setColor(1, 0.26F, 0.26F, 1);
+		}
 		g.blit(texture, x, y, heat ? 18 : 0, 0, 18, 64, 64, 64);
 		int filled = Math.round(52 * percent / 100);
-		g.blit(texture, x + 4, y + 58 - filled, heat ? 46 : 36, 52 - filled, 10, filled, 64, 64);
-		if (heat) g.blit(texture, x + 2, y + 31, 20, 31, 14, 2, 64, 64);
-		if (warning && flash) g.setColor(1, 1, 1, 1);
-		if (warning) g.blit(texture, x + 5, y + 9, 56, heat ? 8 : 0, 8, 8, 64, 64);
+		if (filled > 0) {
+			int rows = Math.min(51, filled);
+			g.blit(texture, x + 4, y + 58 - filled, 10, filled, heat ? 46F : 36F, 51F - rows, 10, rows, 64, 64);
+		}
+		if (heat) {
+			int line = y + 58 - Math.round(52 * RocketChairEngine.CRUISE_HEAT / 100);
+			g.blit(texture, x + 3, line - 3, 35, 51, 12, 6, 64, 64);
+		}
+		if (warning && flash) {
+			g.setColor(1, 1, 1, 1);
+		}
+		if (warning) {
+			g.blit(texture, x + 5, y + 9, 56, heat ? 8 : 0, 8, 8, 64, 64);
+		}
 	}
 
 	public static void bloom(RocketChairBloomPayload packet) {
@@ -155,7 +153,9 @@ public final class RocketChairClient {
 		} else if (large) {
 			FireworkEffects.stars(level, center, Vec3.ZERO, ShowItems.inherited(packet.star()).explosions());
 		}
-		level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
-				SoundSource.AMBIENT, large ? 1.0F : 0.7F, large ? 0.75F : 1.3F, true);
+		if (!large) {
+			level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
+					SoundSource.AMBIENT, 0.7F, 1.3F, true);
+		}
 	}
 }

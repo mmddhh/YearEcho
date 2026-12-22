@@ -13,6 +13,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.client.effect.CrossfadeLoopSound.Layer;
 import top.ctnstudio.yearecho.client.render.entity.RocketChairRenderer;
+import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
@@ -41,14 +42,14 @@ public final class RocketChairExhaust {
 		var level = chair.level();
 		if (!level.isClientSide || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(chair.position()) > 16384) { return; }
 		int mode = chair.mode();
-		boolean steam = chair.isInWater() && chair.heat() > 0;
+		boolean steam = chair.isInWater() && (chair.heat() > 0 || chair.running() || mode == RocketChairEntity.CHARGE);
 		if (mode == RocketChairEntity.IDLE && !steam) { return; }
 		var orientation = RocketChairRenderer.rotation(chair, 1);
 		var seat = chair.position().add(0, RocketChairEntity.SEAT, 0);
 		boolean hot = chair.heat() > 50;
 		boolean alarm = chair.heat() >= 75;
 		boolean charging = mode == RocketChairEntity.CHARGE;
-		boolean fast = chair.boost() > 0 || mode == RocketChairEntity.OVERHEAT_SPIN;
+		boolean fast = chair.heat() > RocketChairEngine.CRUISE_HEAT || mode == RocketChairEntity.OVERHEAT_SPIN;
 		boolean skim = chair.skimming();
 		var random = level.random;
 		float turn = Mth.clamp(chair.bank(1) / 10F, -1, 1);
@@ -128,8 +129,8 @@ public final class RocketChairExhaust {
 				level.addParticle(ParticleTypes.CLOUD, point.x, point.y, point.z, radial.x * 0.22, radial.y * 0.22, radial.z * 0.22);
 			}
 		}
-		if (!chair.isInWater() && (chair.running() || mode == RocketChairEntity.OVERHEAT_SPIN && chair.fuel() > 0)) {
-			float power = Math.min(1, chair.fuel() / 10) * (1 + chair.boost()) / 6.5F;
+		if (chair.running() || mode == RocketChairEntity.OVERHEAT_SPIN && chair.fuel() > 0) {
+			float power = Math.min(1, chair.fuel() / 10) * (1 + chair.boost()) / 5F;
 			float heat = chair.heat() / 100;
 			Layer.THRUST.sustain(chair, seat, Math.min(1.0F, 0.85F + 0.15F * power + 0.12F * heat),
 					0.95F + 0.45F * power + 0.22F * heat);

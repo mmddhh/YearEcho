@@ -8,7 +8,6 @@
 		"container.FirecrackerHopperMixin",
 		"entity.EntityMovementCollisionMixin",
 		"entity.ShowRocketMixin",
-		"entity.RocketChairDismountMixin",
 		"entity.RocketChairVehicleMixin",
 		"entity.FireworkRocketInvoker",
 		"entity.PhysicsPropTrackingMixin",

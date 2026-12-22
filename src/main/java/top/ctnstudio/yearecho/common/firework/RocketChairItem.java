@@ -11,6 +11,7 @@ import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
@@ -22,7 +23,7 @@ public final class RocketChairItem extends Item implements GeoItem {
 	private final boolean bamboo;
 
 	public RocketChairItem(boolean bamboo) {
-		super(new Properties().stacksTo(1).component(YearEchoDataComponents.ROCKET_CHAIR_FUEL.get(), 100F));
+		super(new Properties().stacksTo(1).component(YearEchoDataComponents.ROCKET_CHAIR_FUEL.get(), 0F));
 		this.bamboo = bamboo;
 	}
 
@@ -35,7 +36,7 @@ public final class RocketChairItem extends Item implements GeoItem {
 	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
 
 	private static float fuel(ItemStack stack) {
-		return stack.getOrDefault(YearEchoDataComponents.ROCKET_CHAIR_FUEL.get(), 100F);
+		return stack.getOrDefault(YearEchoDataComponents.ROCKET_CHAIR_FUEL.get(), 0F);
 	}
 
 	@Override
@@ -71,6 +72,6 @@ public final class RocketChairItem extends Item implements GeoItem {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		lines.add(Component.translatable("tooltip.yearecho.rocket_chair.fuel", Mth.ceil(fuel(stack))));
+		lines.add(Component.translatable("tooltip.yearecho.rocket_chair.fuel", Mth.ceil(fuel(stack) * RocketChairEngine.CAPACITY_SECONDS / 100)));
 	}
 }
