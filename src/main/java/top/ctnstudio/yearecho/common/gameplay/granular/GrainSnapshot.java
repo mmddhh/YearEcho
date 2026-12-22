@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 按材料统计数量的稀疏表。空气条目用来表示装饰纸屑。
@@ -109,14 +108,6 @@ public record GrainSnapshot(List<Bin> bins) {
 			total += bin.amount;
 		}
 		return total <= (vessel ? CAPACITY : MAX_TOTAL) && paper <= (vessel ? PAPER_LIMIT : 4096);
-	}
-
-	public Map<BlockState, Integer> counts() {
-		var counts = new LinkedHashMap<BlockState, Integer>();
-		for (var bin : bins) {
-			counts.merge(bin.state, bin.amount, Integer::sum);
-		}
-		return counts;
 	}
 
 	public long fingerprint() {

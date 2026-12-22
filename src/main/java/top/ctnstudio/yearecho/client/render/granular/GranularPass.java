@@ -183,6 +183,9 @@ public final class GranularPass {
 		}
 		world.archive.tick();
 		world.archive.restoreTools(world.tools);
+		if (world.tools.hasDustpans()) {
+			PaperDebris.clearInDustpans(world.tools::inDustpan);
+		}
 		var options = GrainConfig.current();
 		long now = System.nanoTime();
 		float elapsed = client.isPaused() || lastFrame == 0 ? 0 : Math.min(.075f, (now - lastFrame) * 1e-9f);

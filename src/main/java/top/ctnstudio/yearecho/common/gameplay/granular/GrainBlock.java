@@ -66,13 +66,10 @@ public final class GrainBlock extends BaseEntityBlock {
 			return InteractionResult.PASS;
 		}
 		if (level instanceof ServerLevel server) {
-			ItemStack stack = new ItemStack(YearEchoItems.DUSTPAN.get());
-			GrainTool.identify(stack, cell.key());
-			cell.cargo().write(stack);
 			if (!cell.takePan(server)) {
 				return InteractionResult.FAIL;
 			}
-			player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(YearEchoItems.DUSTPAN.get()));
 		}
 		return InteractionResult.sidedSuccess(level.isClientSide());
 	}
@@ -81,10 +78,7 @@ public final class GrainBlock extends BaseEntityBlock {
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
 		if (!state.is(next.getBlock()) && level instanceof ServerLevel
 				&& level.getBlockEntity(pos) instanceof GrainCell cell && !cell.taken()) {
-			ItemStack stack = new ItemStack(YearEchoItems.DUSTPAN.get());
-			GrainTool.identify(stack, cell.key());
-			cell.cargo().write(stack);
-			popResource(level, pos, stack);
+			popResource(level, pos, new ItemStack(YearEchoItems.DUSTPAN.get()));
 		}
 		super.onRemove(state, level, pos, next, moving);
 	}

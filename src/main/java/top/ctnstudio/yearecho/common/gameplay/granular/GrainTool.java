@@ -47,10 +47,6 @@ public class GrainTool extends Item {
 		super(properties);
 	}
 
-	public static boolean vessel(ItemStack stack) {
-		return stack.is(YearEchoItems.DUSTPAN.get());
-	}
-
 	// 标识跟随容器本身。物品和数据包都不保存逐粒的运动数据。
 	public static int vesselId(ItemStack stack) {
 		return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt("VesselId");
@@ -138,26 +134,18 @@ public class GrainTool extends Item {
 
 	@Override
 	public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-		if (level instanceof ServerLevel && vessel(stack) && entity instanceof Player player
-				&& (selected || player.getOffhandItem() == stack) && vesselId(stack) == 0) {
-			identify(stack, level.random.nextInt(0x7ffffe) + 1);
+		if (level instanceof ServerLevel && stack.is(YearEchoItems.DUSTPAN.get())
+				&& (GrainSnapshot.hasLoad(stack) || vesselId(stack) != 0)) {
+			identify(stack, 0);
 		}
 	}
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
 		lines.add(Component.translatable("grain.yearecho.help." + BuiltInRegistries.ITEM.getKey(this).getPath()));
-		if (!vessel(stack)) {
+		if (!stack.is(YearEchoItems.DUSTPAN.get())) {
 			lines.add(settings(stack));
-			return;
 		}
-		var cargo = GrainSnapshot.read(stack);
-		int total = cargo.total();
-		lines.add(Component.translatable("grain.yearecho.space", total, GrainSnapshot.CAPACITY - total));
-		cargo.counts().forEach((state, amount) -> {
-			var name = state.isAir() ? Component.translatable("grain.yearecho.paper") : state.getBlock().getName();
-			lines.add(Component.translatable("grain.yearecho.share", name, amount, Math.round(100f * amount / total)));
-		});
 	}
 
 	@Override
@@ -168,7 +156,7 @@ public class GrainTool extends Item {
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack tool = player.getItemInHand(hand);
-		if (player.isSpectator() || !player.mayBuild()) {
+		if (tool.is(YearEchoItems.DUSTPAN.get()) || player.isSpectator() || !player.mayBuild()) {
 			return InteractionResultHolder.pass(tool);
 		}
 		if (hand == InteractionHand.OFF_HAND && player.getMainHandItem().is(YearEchoItems.BROOM.get())) {
@@ -199,13 +187,6 @@ public class GrainTool extends Item {
 		if (ctx.getHand() == InteractionHand.OFF_HAND && player.getMainHandItem().is(YearEchoItems.BROOM.get())) {
 			return InteractionResult.PASS;
 		}
-		if (vessel(tool) && level.getBlockState(pos).is(YearEchoBlocks.TRASH_BIN.get())) {
-			if (level instanceof ServerLevel server) {
-				GrainSnapshot.EMPTY.write(tool);
-				GrainMessage.send(server, player, GrainMessage.EMPTY, ctx.getClickLocation(), vesselId(tool), 0);
-			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
-		}
 		if (player.isShiftKeyDown() && tool.is(YearEchoItems.DUSTPAN.get())) {
 			BlockPos at = pos.above();
 			if (ctx.getClickedFace() != Direction.UP || !level.isEmptyBlock(at) || !level.mayInteract(player, at)
@@ -217,15 +198,7 @@ public class GrainTool extends Item {
 						.setValue(GrainBlock.FACING, player.getDirection()))) {
 					return InteractionResult.FAIL;
 				}
-				if (!(server.getBlockEntity(at) instanceof GrainCell cell)) {
-					server.removeBlock(at, false);
-					return InteractionResult.FAIL;
-				}
-				cell.identify(vesselId(tool));
-				cell.cargo(GrainSnapshot.read(tool));
-				if (player.getAbilities().instabuild) {
-					identify(tool, 0);
-				} else {
+				if (!player.getAbilities().instabuild) {
 					tool.shrink(1);
 				}
 			}

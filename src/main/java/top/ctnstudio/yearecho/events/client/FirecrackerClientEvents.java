@@ -171,9 +171,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerDecorations(RegisterItemDecorationsEvent event) {
-		var contents = new VesselIcon();
-		event.register(YearEchoItems.DUSTPAN.get(), contents);
-		event.register(YearEchoItems.IRON_BASIN.get(), contents);
+		event.register(YearEchoItems.IRON_BASIN.get(), new VesselIcon());
 		IItemDecorator fuseBar = (graphics, font, stack, itemX, itemY) -> {
 			FirecrackerFuseBar.draw(graphics, stack, itemX + 2, itemY + 13);
 			return false;

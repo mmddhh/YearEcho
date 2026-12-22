@@ -241,6 +241,10 @@ public final class PaperDebris {
 		}
 	}
 
+	public static void clearInDustpans(Predicate<Vec3> inside) {
+		SCRAPS.removeIf(scrap -> !scrap.hidden() && inside.test(scrap.position));
+	}
+
 	public static void transfer() {
 		for (var scrap : SCRAPS) {
 			scrap.transfer();

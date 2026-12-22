@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.IItemDecorator;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.LinkedHashMap;
 
@@ -47,7 +46,7 @@ public final class VesselIcon implements IItemDecorator {
 		if (icons.size() > 128) {
 			icons.pollFirstEntry();
 		}
-		int bottom = y + (stack.is(YearEchoItems.DUSTPAN.get()) ? 11 : 10);
+		int bottom = y + 10;
 		graphics.pose().pushPose();
 		graphics.pose().translate(0, 0, 210);
 		for (int i = 0; i < pixels.length; i++) {

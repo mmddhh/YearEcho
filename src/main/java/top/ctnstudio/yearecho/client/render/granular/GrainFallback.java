@@ -145,6 +145,9 @@ final class GrainFallback {
 				settle(particle, level);
 			}
 		}
+		if (world.tools.hasDustpans()) {
+			particles.removeIf(p -> !p.hidden() && world.tools.inDustpan(p.position));
+		}
 		for (var p : particles) {
 			if (p.hidden() || p.position.distanceToSqr(eye) > 48 * 48) {
 				continue;
@@ -191,7 +194,7 @@ final class GrainFallback {
 		}
 
 		boolean tick(ClientLevel level, ToolScene tools, List<GrainEnvironment.Box> blasts) {
-			if (expired() || position.y < level.getMinBuildHeight() - 3) {
+			if (expired() || position.y < level.getMinBuildHeight() - 3 || !hidden() && tools.inDustpan(position)) {
 				return true;
 			}
 			if (hidden() || tools.contains(position)) {

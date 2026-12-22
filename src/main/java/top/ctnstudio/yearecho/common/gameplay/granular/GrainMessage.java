@@ -35,7 +35,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
 public record GrainMessage(int size, boolean offhand) implements CustomPacketPayload {
 	public static final int THROW = -1;
-	public static final int SPRINKLE = 0, TOSS = 1, SWEEP = 2, EMPTY = 3, SNOW_IMPACT = 4;
+	public static final int SPRINKLE = 0, TOSS = 1, SWEEP = 2, SNOW_IMPACT = 4;
 	private static final Type<GrainMessage> TYPE = new Type<>(YearEcho.id("loose_tool"));
 	private static final StreamCodec<ByteBuf, GrainMessage> CODEC = StreamCodec.composite(
 			ByteBufCodecs.INT, GrainMessage::size,

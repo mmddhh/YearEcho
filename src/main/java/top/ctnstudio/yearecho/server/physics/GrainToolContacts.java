@@ -18,7 +18,6 @@ import org.joml.Vector3d;
 import top.ctnstudio.yearecho.common.entity.physics.BodyMass;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 import top.ctnstudio.yearecho.events.EntityMotionEvents;
@@ -90,7 +89,7 @@ public final class GrainToolContacts {
 			if (!player.getItemInHand(hand).is(YearEchoItems.DUSTPAN.get())) {
 				continue;
 			}
-			Pan current = state.pan(player, hand, old);
+			Pan current = state.pan(player, hand);
 			if (current == null) {
 				continue;
 			}
@@ -204,9 +203,7 @@ public final class GrainToolContacts {
 		}
 	}
 
-	private @Nullable Pan pan(Player player, InteractionHand hand, @Nullable Pan old) {
-		var stack = player.getItemInHand(hand);
-		int id = GrainTool.vesselId(stack);
+	private @Nullable Pan pan(Player player, InteractionHand hand) {
 		Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
 		if (hand == InteractionHand.OFF_HAND && player.isShiftKeyDown() && player.getMainHandItem().is(YearEchoItems.BROOM.get())) {
 			SweepPath path = stroke;
@@ -223,20 +220,16 @@ public final class GrainToolContacts {
 				return null;
 			}
 			Vec3 mouth = path.side();
-			return new Pan(id, true, 0, floor.add(0, 2.1 / 16, 0), new Quaternionf().rotationTo(0, 0, -1, (float) mouth.x, 0, (float) mouth.z));
+			return new Pan(true, floor.add(0, 2.1 / 16, 0), new Quaternionf().rotationTo(0, 0, -1, (float) mouth.x, 0, (float) mouth.z));
 		}
 		// 无法取得动画手部骨骼时，使用与 ToolScene 相同的相机相对姿态。
 		boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND);
-		boolean loaded = GrainSnapshot.hasLoad(stack);
-		boolean pouring = player.isUsingItem() && player.getUsedItemHand() == hand;
-		float tilt = Math.clamp((old == null ? 0 : old.tilt) + (pouring ? .14f : -.19f), 0, 2.42f);
 		Vec3 side = new Vec3(-forward.z, 0, forward.x);
-		Vec3 center = player.getEyePosition().add(forward.scale(loaded ? .88 : .67))
-				.add(side.scale(right ? .32 : -.32)).add(0, loaded || pouring ? -.52 : -.69, 0);
-		return new Pan(id, false, tilt, center, new Quaternionf().rotateY((float) Math.toRadians(180 - player.getYRot())).rotateX(-tilt));
+		Vec3 center = player.getEyePosition().add(forward.scale(.67)).add(side.scale(right ? .32 : -.32)).add(0, -.69, 0);
+		return new Pan(false, center, new Quaternionf().rotateY((float) Math.toRadians(180 - player.getYRot())));
 	}
 
-	private record Pan(int id, boolean low, float tilt, Vec3 center, Quaternionf rotation) {
+	private record Pan(boolean low, Vec3 center, Quaternionf rotation) {
 		Vec3 world(Vec3 local) {
 			return center.add(new Vec3(rotation.transform(local.toVector3f())));
 		}
@@ -244,7 +237,7 @@ public final class GrainToolContacts {
 		void sweep(Pan old, List<Surface> surfaces) {
 			double travel = old.center.distanceTo(center);
 			double angle = 2 * Math.acos(Math.min(1, Math.abs(old.rotation.dot(rotation))));
-			if (old.id != id || old.low != low || travel > .65 || angle > Math.PI / 3 || travel + angle < .001) {
+			if (old.low != low || travel > .65 || angle > Math.PI / 3 || travel + angle < .001) {
 				return;
 			}
 			int samples = (int) Math.ceil((travel + angle * .6) / .055);

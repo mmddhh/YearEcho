@@ -138,6 +138,11 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
     vec3 depth=halfSize+vec3(.5)-abs(p);
     if(min(depth.x,min(depth.y,depth.z))<=0.)return false;
     int material=int(data[base+15]);
+    if(material==12) {
+        // 只有颗粒中心进入内腔才清理，擦到外壁时保留。
+        if(all(lessThanEqual(abs(p),halfSize)))s.surface.z=0.;
+        return false;
+    }
     if(material==7) {
         s.surface.z=min(.999,s.surface.z);
         s.velocity.xyz*=.5;
@@ -254,10 +259,6 @@ void vesselChanges(inout State s, vec3 origin) {
             if(s.surface.w!=0.)continue;
             vec3 local=turn(inverseQ,origin+s.pose.xyz-vessel.xyz);
             if(any(greaterThan(abs(local),size.xyz)))continue;
-            if(action==3) {
-                s.surface.z=min(.999,s.surface.z);
-                continue;
-            }
             s.pose.xyz=local;
             s.rotation=product(inverseQ,s.rotation);
             s.surface.w=vessel.w;
@@ -305,6 +306,13 @@ bool worldStep(inout State s,Group g) {
     if(delta==0. || length(g.origin.xyz+s.pose.xyz/16.)>g.transfer.z)return false;
     int t=tileAt(p);
     if(t==0)return false;
+    if(substep==0 && data[t+7]>1.5) {
+        for(int i=0;i<int(data[t+4]);i++) {
+            int base=t+133+16*i;
+            if(data[base+15]==12.)collide(s,base,0.,origin);
+            if(s.surface.z<=0.)return false;
+        }
+    }
     s.previous.xyz=s.pose.xyz;
     s.oldRotation=s.rotation;
     if(substep==0) {
@@ -386,6 +394,7 @@ bool worldStep(inout State s,Group g) {
             }
         }
     }
+    if(s.surface.z<=0.)return false;
     s.velocity.w=supported ? 2. : min(1.,s.velocity.w);
     return true;
 }

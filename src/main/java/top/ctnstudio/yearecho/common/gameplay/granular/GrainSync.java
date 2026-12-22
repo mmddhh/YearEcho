@@ -1,7 +1,6 @@
 package top.ctnstudio.yearecho.common.gameplay.granular;
 
 import io.netty.handler.codec.DecoderException;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -27,7 +26,7 @@ import java.util.WeakHashMap;
  */
 public record GrainSync(int kind, ResourceLocation dimension, UUID namespace, long key, long version,
                         long tick, GrainSnapshot snapshot) implements CustomPacketPayload {
-	public static final int REQUEST = 0, UPDATE = 1, DATA = 2, ACK = 3, HAND = 4, PAN = 5, BASIN = 6, CLEAR = 7;
+	public static final int REQUEST = 0, UPDATE = 1, DATA = 2, ACK = 3, BASIN = 6, CLEAR = 7;
 	public static final UUID UNASSIGNED = new UUID(0, 0);
 	private static final Type<GrainSync> TYPE = new Type<>(YearEcho.id("grain_snapshot"));
 	private static final Map<ServerPlayer, Allowance> ALLOWANCES = new WeakHashMap<>();
@@ -110,7 +109,7 @@ public record GrainSync(int kind, ResourceLocation dimension, UUID namespace, lo
 		if (!dimension.equals(level.dimension().location()) || !ALLOWANCES.computeIfAbsent(player, p -> new Allowance()).accept(now)) {
 			return null;
 		}
-		if (kind >= HAND && kind <= BASIN) {
+		if (kind == BASIN) {
 			if (!player.isSpectator() && snapshot.valid(true)) {
 				storeVessel(player);
 			}
@@ -154,23 +153,7 @@ public record GrainSync(int kind, ResourceLocation dimension, UUID namespace, lo
 		if (version <= 0 || version > 0x800000) {
 			return;
 		}
-		if (kind == HAND) {
-			if (key != player.getId()) {
-				return;
-			}
-			for (var stack : player.getHandSlots()) {
-				if (GrainTool.vessel(stack) && GrainTool.vesselId(stack) == version && GrainSnapshot.read(stack).fingerprint() == tick) {
-					snapshot.write(stack);
-					return;
-				}
-			}
-		} else if (kind == PAN) {
-			BlockPos pos = BlockPos.of(key);
-			if (level.hasChunkAt(pos) && owns(player, pos.getCenter()) && level.getBlockEntity(pos) instanceof GrainCell cell
-					&& cell.key() == version && cell.cargo().fingerprint() == tick) {
-				cell.cargo(snapshot);
-			}
-		} else if (level.getEntity((int) key) instanceof FlyingBasinEntity basin && !basin.isBucket() && basin.isAlive()
+		if (level.getEntity((int) key) instanceof FlyingBasinEntity basin && !basin.isBucket() && basin.isAlive()
 				&& basin.vesselId() == version && owns(player, basin.position()) && basin.cargo().fingerprint() == tick) {
 			basin.cargo(snapshot);
 		}

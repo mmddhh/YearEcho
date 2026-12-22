@@ -32,7 +32,7 @@ import java.util.List;
  */
 final class GrainEnvironment {
 	static final int BODY = 1, SLIME = 2, STICKY = 3, ICE = 4, WATER = 5, LAVA = 6, BIN = 7;
-	static final int BRUSH = 8, FOOT = 9, BLAST = 10, VESSEL = 11;
+	static final int BRUSH = 8, FOOT = 9, BLAST = 10, VESSEL = 11, DUSTPAN = 12;
 	static final Quaternionf IDENTITY = new Quaternionf();
 	private static final int TILE_LIMIT = 3072;
 	private final Long2ObjectOpenHashMap<Tile> cache = new Long2ObjectOpenHashMap<>();
@@ -99,6 +99,7 @@ final class GrainEnvironment {
 			}
 			tile.used = now;
 			tile.moving.clear();
+			tile.hasDustpan = false;
 			active.add(tile);
 			if (tile.observed != now) {
 				tile.observed = now;
@@ -126,6 +127,7 @@ final class GrainEnvironment {
 				Tile tile = cache.get(cell.asLong());
 				if (tile != null && tile.used == now) {
 					tile.moving.add(box);
+					tile.hasDustpan |= box.kind == DUSTPAN;
 				}
 			}
 		}
@@ -191,7 +193,7 @@ final class GrainEnvironment {
 	boolean needsStep() {
 		for (Tile tile : active) {
 			for (Box box : tile.moving) {
-				if (box.kind == BRUSH || box.kind == BLAST || box.velocity.lengthSqr() > .0001
+				if (box.kind == BRUSH || box.kind == BLAST || box.kind == DUSTPAN || box.velocity.lengthSqr() > .0001
 						|| box.kind == VESSEL && (box.velocity.lengthSqr() > 1e-10 || box.angular.lengthSqr() > 1e-10)) {
 					return true;
 				}
@@ -239,7 +241,7 @@ final class GrainEnvironment {
 			values[length++] = tile.moving.size() + tile.surfaces.size();
 			values[length++] = tile.rain;
 			values[length++] = tile.heat;
-			values[length++] = !tile.moving.isEmpty() || tile.refreshed == tile.used ? 1 : 0;
+			values[length++] = tile.hasDustpan ? 2 : !tile.moving.isEmpty() || tile.refreshed == tile.used ? 1 : 0;
 			System.arraycopy(tile.lights, 0, values, length, tile.lights.length);
 			length += tile.lights.length;
 			for (var box : tile.moving) {
@@ -300,6 +302,7 @@ final class GrainEnvironment {
 		final float[] lights = new float[125];
 		final List<Box> surfaces = new ArrayList<>();
 		final List<Box> moving = new ArrayList<>();
+		boolean hasDustpan;
 		long refreshed = Long.MIN_VALUE, used, observed = Long.MIN_VALUE;
 		List<Entity> nearby = List.of();
 		float rain, heat;

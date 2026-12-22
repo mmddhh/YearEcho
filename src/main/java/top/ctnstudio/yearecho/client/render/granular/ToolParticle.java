@@ -60,10 +60,6 @@ public class ToolParticle {
 				if (stored != 0 || !v.contains(position)) {
 					continue;
 				}
-				if (change.kind() == ToolScene.EMPTY) {
-					retire();
-					continue;
-				}
 				position = v.local(position);
 				stored = v.id();
 			}
@@ -84,7 +80,7 @@ public class ToolParticle {
 		}
 		boolean supported = false;
 		for (var box : scene.boxes) {
-			if (box.kind() == BLAST || vesselsOnly && box.kind() != VESSEL) {
+			if (box.kind() == BLAST || box.kind() == GrainEnvironment.DUSTPAN || vesselsOnly && box.kind() != VESSEL) {
 				continue;
 			}
 			Vec3 delta = position.subtract(box.center());
