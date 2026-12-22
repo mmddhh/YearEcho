@@ -1,4 +1,7 @@
 {
+  "extends": [
+    "neoforge-1.21.1"
+  ],
   "rules": [
     {
       "id": "yearecho-nullable",
