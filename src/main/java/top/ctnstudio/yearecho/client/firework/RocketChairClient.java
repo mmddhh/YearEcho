@@ -46,13 +46,13 @@ public final class RocketChairClient {
 		var mc = Minecraft.getInstance();
 		var player = mc.player;
 		boolean exit = false;
-		while (EXIT.consumeClick()) exit = true;
+		while (EXIT.consumeClick()) { exit = true; }
 		if (player == null || !(player.getVehicle() instanceof RocketChairEntity chair)) {
 			mounted = null;
 			fov = roll = 0;
 			return;
 		}
-		if (mc.isPaused()) return;
+		if (mc.isPaused()) { return; }
 		if (mounted != chair) {
 			mounted = chair;
 			var hint = Component.translatable("message.yearecho.rocket_chair.dismount", EXIT.getTranslatedKeyMessage());
@@ -60,8 +60,8 @@ public final class RocketChairClient {
 		}
 		var keys = mc.options;
 		int steer = (keys.keyRight.isDown() ? 1 : 0) - (keys.keyLeft.isDown() ? 1 : 0);
-		PacketDistributor.sendToServer(new RocketChairInputPayload(keys.keyUp.isDown() || keys.keyJump.isDown(),
-				keys.keyDown.isDown(), steer, player.getYRot(), player.getXRot(), exit));
+		PacketDistributor.sendToServer(new RocketChairInputPayload(keys.keyUp.isDown(),
+				keys.keyDown.isDown(), steer, player.getYRot(), keys.keyJump.isDown(), exit));
 		oldFov = fov;
 		oldRoll = roll;
 		fov = Mth.lerp(0.22F, fov, Math.min(14, chair.boost() * 9 + Math.max(0, chair.heat() - 50) * 0.07F));

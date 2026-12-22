@@ -7,11 +7,38 @@ import java.util.List;
 
 final class RocketChairChecks {
 	static void run() {
+		close(RocketChairEngine.BASE_SPEED, 1.5);
+		var slow = new RocketChairEngine<Integer>();
+		var full = new RocketChairEngine<Integer>();
+		slow.restore(5, 0, 0, false);
+		close(slow.speed(), full.speed() / 2);
+		for (int i = 0; i < 120; i++) {
+			if (i == 60) {
+				slow.rocket(2, null);
+				full.rocket(2, null);
+			}
+			slow.thermalTick(true, false, false, false, false, 1);
+			full.thermalTick(true, false, false, false, false, 1);
+			close(slow.heat(), full.heat());
+			slow.advance(true, ignored -> {});
+			full.advance(true, ignored -> {});
+		}
+		full.restore(100, 50, 0, false);
+		full.powder();
+		for (int i = 0; i < 20; i++) {
+			float before = full.heat();
+			full.thermalTick(true, false, false, false, false, 1);
+			if (full.heat() <= before) { throw new AssertionError("Powder heat expired early"); }
+			full.advance(true, ignored -> {});
+		}
+		float peak = full.heat();
+		full.thermalTick(true, false, false, false, false, 1);
+		if (full.heat() >= peak) { throw new AssertionError("Powder heat did not expire"); }
 		var engine = new RocketChairEngine<Integer>();
 		var blooms = new ArrayList<Integer>();
 		for (int tick = 0; tick < 3600; tick++) {
 			close(engine.fuel(), 100 - tick / 36.0);
-			close(engine.speed(), 0.375 * Math.min(1, (3600 - tick) / 360.0));
+			close(engine.speed(), 1.5 * Math.min(1, (3600 - tick) / 360.0));
 			engine.thermalTick(true, false, false, false, false, 1);
 			engine.advance(true, blooms::add);
 		}
@@ -36,7 +63,7 @@ final class RocketChairChecks {
 		if (!blooms.equals(List.of(1, 2, 3))) throw new AssertionError("Incorrect star expiry order");
 		for (int i = 0; i < 55; i++) engine.rocket(3, null);
 		close(engine.rocketBoost(), 5);
-		close(engine.speed(), 2.25);
+		close(engine.speed(), 9);
 		for (int tick = 0; tick < 45 && !engine.locked(); tick++) {
 			engine.thermalTick(true, false, false, false, false, 1);
 			engine.advance(true, blooms::add);

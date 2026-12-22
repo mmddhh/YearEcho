@@ -23,6 +23,7 @@
 		"client.PaperExplosionMixin",
 		"client.BasinHeadLayerMixin",
 		"client.HeldArmMixin",
+		"client.RocketChairCameraMixin",
 		"client.RocketChairPlayerMixin",
 		"client.MolangParticleEngineMixin",
 		"client.EmitterPresetMixin",

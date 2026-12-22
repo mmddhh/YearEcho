@@ -9,6 +9,8 @@ import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 
 public final class RocketChairRenderer extends GeoEntityRenderer<RocketChairEntity> {
 	private static final ResourceLocation OAK = YearEcho.id("textures/entity/firework/rocket_chair_oak.png");
@@ -26,10 +28,17 @@ public final class RocketChairRenderer extends GeoEntityRenderer<RocketChairEnti
 	}
 
 	public static Quaternionf rotation(RocketChairEntity chair, float partial) {
-		float yaw = Mth.rotLerp(partial, chair.yRotO, chair.getYRot());
-		float vibration = chair.mode() == RocketChairEntity.CHARGE ? 1.8F : chair.heat() > 50 ? 0.5F : 0;
-		float bank = chair.bank(partial) + vibration * Mth.sin((chair.tickCount + partial) * 2.5F);
-		return new Quaternionf().rotationYXZ(-yaw * Mth.DEG_TO_RAD, chair.tilt(partial) * Mth.DEG_TO_RAD, bank * Mth.DEG_TO_RAD);
+		return RocketChairEntity.orientation(Mth.rotLerp(partial, chair.yRotO, chair.getYRot()), chair.tilt(partial), chair.bank(partial));
+	}
+
+	@Override
+	public void render(RocketChairEntity chair, float yaw, float partial, PoseStack poses, MultiBufferSource buffers, int light) {
+		var client = Minecraft.getInstance();
+		if (client.player != null && client.options.getCameraType().isFirstPerson() && client.getCameraEntity() == client.player
+				&& chair.getFirstPassenger() == client.player) {
+			return;
+		}
+		super.render(chair, yaw, partial, poses, buffers, light);
 	}
 
 	public static void pose(PoseStack poses, RocketChairEntity chair, float partial, double pivot) {

@@ -5,12 +5,15 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public final class RocketChairEngine<T> {
-	public static final double BASE_SPEED = 0.375;
+	public static final double BASE_SPEED = 1.5;
 	public static final int SPIN_TICKS = 24;
 	private static final double BURN = 100.0 / 3600;
 	private final List<Pulse<T>> rockets = new ArrayList<>();
 	private final int[] powder = new int[20];
 	private int cursor;
+	private final List<Integer> rocketHeat = new ArrayList<>();
+	private final int[] powderHeat = new int[20];
+	private int heatCursor, activePowderHeat;
 	private double fuel = 100;
 	private float heat;
 	private int spin;
@@ -45,10 +48,14 @@ public final class RocketChairEngine<T> {
 	public void powder() {
 		refill(1);
 		powder[cursor]++;
+		powderHeat[heatCursor]++;
+		activePowderHeat++;
 	}
 
 	public void rocket(int flight, T star) {
-		rockets.add(new Pulse<>(flight * 10 + 15, star));
+		int duration = flight * 10 + 15;
+		rockets.add(new Pulse<>(duration, star));
+		rocketHeat.add(duration);
 	}
 
 	public double powderBoost() {
@@ -77,13 +84,18 @@ public final class RocketChairEngine<T> {
 	public void advance(boolean powered, Consumer<T> bloom) {
 		if (powered) {
 			fuel -= BURN;
-			if (fuel < 1.0E-9) fuel = 0;
+			if (fuel < 1.0E-9) { fuel = 0; }
 		}
 		cursor = (cursor + 1) % powder.length;
 		powder[cursor] = 0;
+		heatCursor = (heatCursor + 1) % powderHeat.length;
+		activePowderHeat -= powderHeat[heatCursor];
+		powderHeat[heatCursor] = 0;
+		rocketHeat.replaceAll(ticks -> ticks - 1);
+		rocketHeat.removeIf(ticks -> ticks == 0);
 		rockets.removeIf(pulse -> {
-			if (--pulse.ticks > 0) return false;
-			if (pulse.star != null) bloom.accept(pulse.star);
+			if (--pulse.ticks > 0) { return false; }
+			if (pulse.star != null) { bloom.accept(pulse.star); }
 			return true;
 		});
 	}
@@ -98,12 +110,12 @@ public final class RocketChairEngine<T> {
 			return --spin == 0;
 		} else {
 			float cooling = environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
-			if (powered && !locked) {
-				double boost = automatic ? 1.8 : powderBoost() + rocketBoost();
-				double rate = 0.018 + boost * 0.009;
-				double delta = 50 + boost * 45 - heat;
+			if (powered && fuel > 0 && !locked) {
+				double load = (automatic ? 82 : 0) + activePowderHeat * 3.5 + rocketHeat.size() * 12;
+				double rate = 0.018 + Math.min(load, 120) * 0.0002;
+				double delta = 50 + load - heat;
 				heat += (float) (delta * rate * (delta > 0 ? (bamboo ? 1 : 0.90) * (nether ? 1.35 : 1) : cooling)
-						- heat * 0.006 * (environment - 1) * (bamboo ? 1.15 : 1));
+						- Math.max(0, heat - 50) * 0.006 * (environment - 1) * (bamboo ? 1.15 : 1));
 				if (heat >= 100) {
 					heat = 100;
 					spin = SPIN_TICKS;
@@ -113,7 +125,7 @@ public final class RocketChairEngine<T> {
 				heat = Math.max(0, heat - 0.85F * cooling);
 			}
 		}
-		if (heat < 70) locked = false;
+		if (heat < 70) { locked = false; }
 		return false;
 	}
 }
