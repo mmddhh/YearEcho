@@ -115,14 +115,18 @@ public final class RocketChairClient {
 			g.setColor(1, 0.26F, 0.26F, 1);
 		}
 		g.blit(texture, x, y, heat ? 18 : 0, 0, 18, 64, 64, 64);
-		int filled = Math.round(52 * percent / 100);
+		int barX = x + 4;
+		int bottom = y + 58;
+		int width = 10;
+		int height = 52;
+		if (heat) {
+			int line = bottom - Math.round(height * RocketChairEngine.CRUISE_HEAT / 100F);
+			g.blit(texture, barX, line - 2, width, 5, 35F, 51F, 12, 6, 64, 64);
+		}
+		int filled = Math.round(height * percent / 100);
 		if (filled > 0) {
 			int rows = Math.min(51, filled);
-			g.blit(texture, x + 4, y + 58 - filled, 10, filled, heat ? 46F : 36F, 51F - rows, 10, rows, 64, 64);
-		}
-		if (heat) {
-			int line = y + 58 - Math.round(52 * RocketChairEngine.CRUISE_HEAT / 100);
-			g.blit(texture, x + 3, line - 3, 35, 51, 12, 6, 64, 64);
+			g.blit(texture, barX, bottom - filled, width, filled, heat ? 46F : 36F, 51F - rows, width, rows, 64, 64);
 		}
 		if (warning && flash) {
 			g.setColor(1, 1, 1, 1);
