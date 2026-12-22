@@ -52,7 +52,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 	static final float MAX_ANGULAR_SPEED_DEG = 45.0F;
 	private static final double PROP_RESTITUTION = 0.10;
 	private static final double PROP_CONTACT_FRICTION = 0.30;
-	private static final double MAX_CONTACT_SEPARATION = 0.20;
+	static final double MAX_CONTACT_SEPARATION = 0.20;
 	private static final double SUPPORT_REACH = 0.06;
 	private static final double SUPPORT_STEP = 0.16;
 	private static final double BLOCK_MTV_SKIN = 1.0E-4;
@@ -168,7 +168,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		return angX != 0.0F || angY != 0.0F || angZ != 0.0F;
 	}
 
-	private static Vec3 limitLength(Vec3 vector, double maximum) {
+	static Vec3 limitLength(Vec3 vector, double maximum) {
 		double lengthSqr = vector.lengthSqr();
 		return lengthSqr > maximum * maximum ? vector.scale(maximum / Math.sqrt(lengthSqr)) : vector;
 	}
@@ -1398,7 +1398,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		AABB prevBounds = prevObb.bounds();
 		AABB search = prevBounds.inflate(0.15, 0.25, 0.15);
 		List<Entity> candidates = level().getEntities(this, search,
-				entity -> !(entity instanceof PhysicsPropEntity) && !hasTopSupport(entity)
+				entity -> !(entity instanceof PhysicsPropEntity || entity instanceof SegmentedBody) && !hasTopSupport(entity)
 						&& entity.isAlive() && !entity.isSpectator() && !entity.isPassenger()
 						&& !isPassengerOfSameVehicle(entity));
 		for (Entity rider : candidates) {
@@ -1422,7 +1422,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 			return;
 		}
 		List<Entity> nearby = level().getEntities(this, getBoundingBox().inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
-				entity -> entity.isAlive() && !entity.isSpectator() && !isPassengerOfSameVehicle(entity));
+				entity -> !(entity instanceof SegmentedBody) && entity.isAlive() && !entity.isSpectator() && !isPassengerOfSameVehicle(entity));
 		for (Entity other : nearby) {
 			PhysicsPropEntity prop = other instanceof PhysicsPropEntity otherProp ? otherProp : null;
 			boolean movable = prop != null && prop.glueBlock == null && prop.respondsToPhysics();
@@ -1513,7 +1513,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 				&& upper.canMoveToSurface(contact.lift);
 	}
 
-	private void separateContact(Vec3 separation, OrientedBox box) {
+	final void separateContact(Vec3 separation, OrientedBox box) {
 		for (OrientedBox part : box.parts()) {
 			separation = Entity.collideBoundingBox(this, separation, part.bounds(), level(), List.of());
 		}

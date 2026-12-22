@@ -102,10 +102,10 @@ public class FirecrackerExplosion {
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
 		if (style == Style.STRING_POP || style == Style.STRING_FINALE) {
 			scareNearby(level, pos, owner);
-			for (var red : BigRedFirecracker.near(level, new AABB(pos, pos).inflate(CHAIN_RADIUS))) {
-				if (red != source) red.recoil(pos, CHAIN_RADIUS);
-			}
 			var field = new BlastField(level, pos, SNAP_POWER, 1.0F);
+			for (var red : BigRedFirecracker.near(level, new AABB(pos, pos).inflate(CHAIN_RADIUS))) {
+				if (red != source) red.applyBlastImpulse(field, CHAIN_RADIUS, 0.5F, 1);
+			}
 			for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(CHAIN_RADIUS),
 					entity -> canKnockback(entity, pos, CHAIN_RADIUS))) {
 				double falloff = 1.0 - living.distanceToSqr(pos) / (CHAIN_RADIUS * CHAIN_RADIUS);

@@ -23,10 +23,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedPhysics.Section;
+import top.ctnstudio.yearecho.common.entity.physics.SegmentedBody;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.item.firecracker.BigRedFirecrackerItem;
+import top.ctnstudio.yearecho.events.EntityMotionEvents;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
@@ -35,6 +39,8 @@ import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
+import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.entity.PropInteractionUtil;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
@@ -47,13 +53,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class BigRedFirecracker extends Entity {
+public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	public static final float HEIGHT = 0.1875F;
+	private static final Vec3 SECTION_HALF = new Vec3(0.18, HEIGHT / 2, 0.115);
+	private static final double SECTION_MASS = 0.125;
 	public static final int CAPACITY = 200;
 	public static final int INITIAL_DELAY = 20;
 	public static final int POP_INTERVAL = 2;
 	public static final double SECTION_STEP = 0.25;
-	private static final double MARGIN = 0.18;
+	private static final double MARGIN = SECTION_HALF.length();
 	private static final EntityDataAccessor<Optional<UUID>> HOLDER = SynchedEntityData.defineId(
 			BigRedFirecracker.class, EntityDataSerializers.OPTIONAL_UUID);
 	private static final EntityDataAccessor<Boolean> OFF_HAND = SynchedEntityData.defineId(
@@ -208,14 +216,14 @@ public final class BigRedFirecracker extends Entity {
 		}
 		entityData.set(HOLDER, Optional.empty());
 		entityData.set(OFF_HAND, false);
-		sleeping = false;
+		wakePhysics();
 	}
 
 	@Override
 	public void setPos(double x, double y, double z) {
 		super.setPos(x, y, z);
 		if (sections != null && size() == 1 && !receivedPositions) {
-			if (!section(0).pos.equals(position())) section(0).pos = section(0).prevPos = position();
+			if (!section(0).pos.equals(position())) section(0).pos = section(0).prevPos = section(0).start = position();
 			setBoundingBox(new AABB(position(), position()).inflate(MARGIN));
 		}
 	}
@@ -224,6 +232,7 @@ public final class BigRedFirecracker extends Entity {
 		Vec3 first = section(0).pos;
 		double minX = first.x, minY = first.y, minZ = first.z, maxX = first.x, maxY = first.y, maxZ = first.z;
 		double x = 0, y = 0, z = 0;
+		double vx = 0, vy = 0, vz = 0;
 		for (var node : sections) {
 			Vec3 p = node.pos;
 			minX = Math.min(minX, p.x);
@@ -235,7 +244,11 @@ public final class BigRedFirecracker extends Entity {
 			x += p.x;
 			y += p.y;
 			z += p.z;
+			vx += p.x - node.prevPos.x;
+			vy += p.y - node.prevPos.y;
+			vz += p.z - node.prevPos.z;
 		}
+		if (!level().isClientSide) super.setDeltaMovement(new Vec3(vx, vy, vz).scale(1.0 / size()));
 		setPosRaw(x / size(), y / size(), z / size());
 		setBoundingBox(new AABB(minX, minY, minZ, maxX, maxY, maxZ).inflate(MARGIN));
 	}
@@ -281,7 +294,12 @@ public final class BigRedFirecracker extends Entity {
 		if (isRemoved()) return;
 		boolean rest = hand == null && !isBurning() && motion < 1E-6;
 		if (dirty || rest != sleeping || !rest && tickCount % 2 == 0) sync();
-		sleeping = rest;
+		if (rest && !sleeping) {
+			sleeping = true;
+			EntityMotionEvents.trackSleeping(this);
+		} else if (!rest) {
+			wakePhysics();
+		}
 	}
 
 	private void kick(ServerLevel server) {
@@ -296,18 +314,127 @@ public final class BigRedFirecracker extends Entity {
 				double gap = Math.sqrt(living.getBoundingBox().distanceToSqr(node.pos));
 				if (gap >= 0.3) continue;
 				node.impulse(kick.scale(1 - gap / 0.3));
-				sleeping = false;
+				wakePhysics();
 			}
 		}
 	}
 
-	public void recoil(Vec3 center, double radius) {
+	@Override
+	public boolean isPhysicsSleeping() {
+		return sleeping;
+	}
+
+	@Override
+	public void wakePhysics() {
+		if (!sleeping) return;
+		sleeping = false;
+		EntityMotionEvents.untrackSleeping(this);
+	}
+
+	@Override
+	public OrientedBox sectionBox(int index, float partial) {
+		Vec3 axis = tangent(index, partial);
+		double length = axis.horizontalDistance();
+		Vec3 across = length == 0 ? new Vec3(1, 0, 0) : new Vec3(axis.z / length, 0, -axis.x / length);
+		return new OrientedBox(point(index, partial), SECTION_HALF, across, axis.cross(across), axis);
+	}
+
+	@Override
+	public boolean sectionMayIntersect(int index, AABB swept) {
+		var node = section(index);
+		return swept.intersects(Math.min(node.pos.x, node.start.x) - MARGIN,
+				Math.min(node.pos.y, node.start.y) - MARGIN, Math.min(node.pos.z, node.start.z) - MARGIN,
+				Math.max(node.pos.x, node.start.x) + MARGIN, Math.max(node.pos.y, node.start.y) + MARGIN,
+				Math.max(node.pos.z, node.start.z) + MARGIN);
+	}
+
+	@Override
+	public Vec3 sectionTravel(int index) {
+		var node = section(index);
+		return node.pos.subtract(node.start);
+	}
+
+	@Override
+	public Vec3 sectionVelocity(int index) {
+		var node = section(index);
+		return node.pos.subtract(node.prevPos);
+	}
+
+	@Override
+	public double inverseMass(int index) {
+		return section(index).pinned() ? 0 : 1 / SECTION_MASS;
+	}
+
+	@Override
+	public void applyContact(int index, Vec3 correction, Vec3 impulse) {
+		Section node = section(index);
+		if (node.pinned()) return;
+		wakePhysics();
+		node.project(level(), correction);
+		node.impulse(impulse.scale(inverseMass(index)));
+	}
+
+	@Override
+	public void finishContacts() {
+		refreshBounds();
+		if (tickCount % 2 == 0) sync();
+	}
+
+	@Override
+	public Quaternionf getPhysicsRotation(float partial) {
+		Vec3 direction = tangent(size() / 2, partial);
+		return new Quaternionf().rotationY((float) Math.atan2(direction.x, direction.z))
+				.rotateX((float) -Math.atan2(direction.y, direction.horizontalDistance()));
+	}
+
+	@Override
+	public void setDeltaMovement(Vec3 velocity) {
+		super.setDeltaMovement(velocity);
+		if (sections == null || level().isClientSide) return;
 		for (var node : sections) {
-			Vec3 delta = node.pos.subtract(center);
-			if (delta.lengthSqr() >= radius * radius) continue;
-			node.impulse(delta.normalize().scale(0.18).add(0, 0.09, 0).scale(1 - delta.length() / radius));
-			sleeping = false;
+			if (!node.pinned()) node.prevPos = node.pos.subtract(velocity);
 		}
+		if (velocity.lengthSqr() > 0) wakePhysics();
+	}
+
+	@Override
+	public void setAngularVelocity(float pitch, float yaw, float roll) {
+		Vec3 angular = new Vec3(pitch, yaw, roll).scale(Math.PI / 180);
+		for (var node : sections) {
+			if (node.pinned()) continue;
+			Vec3 tangential = angular.cross(node.pos.subtract(position()));
+			node.prevPos = node.pos.subtract(getDeltaMovement()).subtract(tangential);
+		}
+		wakePhysics();
+	}
+
+	@Override
+	public void setAirborne(boolean airborne) {
+		setOnGround(!airborne);
+		if (airborne) wakePhysics();
+	}
+
+	@Override
+	public boolean applyBlastImpulse(BlastField field, float upwardScale, float spinScale) {
+		return applyBlastImpulse(field, field.range(), upwardScale, spinScale);
+	}
+
+	public boolean applyBlastImpulse(BlastField field, double range, float upwardScale, float spinScale) {
+		if (level().isClientSide || isRemoved()) return false;
+		boolean hit = false;
+		for (int i = 0; i < size(); i++) {
+			Section node = section(i);
+			double distance = node.pos.distanceTo(field.origin());
+			if (node.pinned() || distance >= range) continue;
+			Vec3 velocity = field.impulse(sectionBox(i, 1).bounds(), upwardScale);
+			Vec3 spin = field.spin(velocity, spinScale).scale(Math.PI / 180);
+			Vec3 arm = node.pos.subtract(position());
+			if (arm.lengthSqr() > SECTION_STEP * SECTION_STEP) arm = arm.normalize().scale(SECTION_STEP);
+			node.impulse(velocity.add(spin.cross(arm)).scale(1 - distance / range));
+			hit = true;
+		}
+		if (hit) setAirborne(true);
+		return hit;
 	}
 
 	public boolean ignite(ServerLevel server, @Nullable UUID owner) {
@@ -341,7 +468,7 @@ public final class BigRedFirecracker extends Entity {
 		node.burnOwner = owner;
 		node.environmentExposed = false;
 		dirty = true;
-		sleeping = false;
+		wakePhysics();
 		PyroProgress.entityLit(this, owner);
 		YearEchoSounds.ignite(server, node.pos);
 		return true;
@@ -415,7 +542,7 @@ public final class BigRedFirecracker extends Entity {
 				run.sections.clear();
 				run.sections.addAll(original.subList(start, i));
 				run.firstIndex = offset + start;
-				run.sleeping = false;
+				run.wakePhysics();
 				run.dirty = true;
 				run.refreshBounds();
 				if (!first && i == original.size() && entityData.get(HOLDER).isPresent()) {
@@ -451,19 +578,13 @@ public final class BigRedFirecracker extends Entity {
 		Hit hit = null;
 		double best = Double.POSITIVE_INFINITY;
 		for (int i = 0; i < size(); i++) {
-			Vec3 center = point(i, 1);
-			Vec3 axis = tangent(i, 1);
-			Vec3 across = new Vec3(axis.z, 0, -axis.x).normalize();
-			if (across == Vec3.ZERO) across = new Vec3(1, 0, 0);
-			Vec3 up = axis.cross(across);
-			Vec3 a = start.subtract(center), b = end.subtract(center);
-			AABB box = new AABB(-0.18, -0.1, -0.115, 0.18, 0.1, 0.115);
-			Vec3 localStart = new Vec3(a.dot(across), a.dot(up), a.dot(axis));
-			Vec3 localEnd = new Vec3(b.dot(across), b.dot(up), b.dot(axis));
-			var local = box.contains(localStart) ? localStart : box.clip(localStart, localEnd).orElse(null);
-			if (local == null || local.distanceToSqr(localStart) >= best) continue;
-			best = local.distanceToSqr(localStart);
-			hit = new Hit(i, center.add(across.scale(local.x)).add(up.scale(local.y)).add(axis.scale(local.z)));
+			var contact = EntityContactBoxes.clip(sectionBox(i, 1), start, end).orElse(null);
+			if (contact == null) continue;
+			double distance = contact.position().distanceToSqr(start);
+			if (distance < best) {
+				best = distance;
+				hit = new Hit(i, contact.position());
+			}
 		}
 		return hit;
 	}
@@ -508,7 +629,7 @@ public final class BigRedFirecracker extends Entity {
 				node.environmentExposed = false;
 			}
 			dirty = true;
-			sleeping = false;
+			wakePhysics();
 		});
 		if (wax.consumesAction()) return wax;
 		if (isBurning() || entityData.get(HOLDER).isPresent() || !PropInteractionUtil.hasEmptyInteractionHand(player, hand)

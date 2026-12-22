@@ -12,6 +12,7 @@ import top.ctnstudio.yearecho.client.decoration.FixtureChecks;
 import top.ctnstudio.yearecho.client.decoration.InkChecks;
 import top.ctnstudio.yearecho.client.granular.GrainConfigChecks;
 import top.ctnstudio.yearecho.common.entity.firework.ChainBodyPhysics;
+import top.ctnstudio.yearecho.common.entity.physics.BodyMass;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
 import java.io.IOException;
@@ -113,6 +114,13 @@ public final class SimulationChecks {
 		check(first.bounds().equals(unit) && second.bounds().equals(unit.move(3, 0, 0)), "Stale bounds after movement");
 		check(first.minimumTranslationVector(second) == null, "Separated boxes cannot have penetration");
 		check(first.minimumTranslationVector(first) != null, "Identical boxes must overlap");
+		var mass = new BodyMass(first);
+		var normal = new Vec3(1, 0, 0);
+		check(mass.inverseEffectiveMass(first, normal.scale(0.5), normal) == mass.inverseMass,
+				"A central contact must not generate torque");
+		// 单位立方体 I = m/6，偏心半格的接触增加 (1/2)^2 / I。
+		check(Math.abs(mass.inverseEffectiveMass(first, new Vec3(0.5, 0.5, 0), normal)
+				- 2.5 * mass.inverseMass) < 1E-12, "Incorrect off-center contact inertia");
 	}
 	private static void checkSharedContactPoint() {
 		OrientedBox face = OrientedBox.fromAabb(new AABB(0, 0, 0, 1, 1, 1));

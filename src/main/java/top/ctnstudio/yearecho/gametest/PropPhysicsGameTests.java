@@ -22,13 +22,18 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaternionf;
+import top.ctnstudio.yearecho.api.physics.BlastField;
+import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PropRopeSolver;
+import top.ctnstudio.yearecho.common.entity.physics.SegmentContacts;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypeTags;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.util.collision.ContactManifold;
@@ -39,6 +44,7 @@ import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @GameTestHolder()
@@ -193,6 +199,77 @@ public final class PropPhysicsGameTests {
 				level.removeBlock(roof, false);
 			}
 			helper.succeed();
+		});
+	}
+
+	@GameTest(template = EMPTY_TEMPLATE, batch = "big_red")
+	public static void bigRedContactImpulse(GameTestHelper helper) {
+		var level = helper.getLevel();
+		var origin = helper.absolutePos(new BlockPos(0, 12, 0)).getCenter();
+		var red = new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), level);
+		red.setPos(origin);
+		helper.assertTrue(red.getType().is(YearEchoEntityTypeTags.PHYSICS_BODIES), "Missing segmented physics tag");
+		var field = new BlastField(level, origin.add(0, -0.5, 0), 1, 1);
+		var expected = field.impulse(red.sectionBox(0, 1).bounds(), 1).scale(1 - 0.5 / field.range());
+		helper.assertTrue(red.applyBlastImpulse(field, 1, 1) && red.sectionVelocity(0).distanceTo(expected) < 1E-7,
+				"Big Red did not receive the shared blast field");
+		helper.assertTrue(!red.applyBlastImpulse(origin.add(10, 0, 0), 1, 1, 1), "Blast reached a distant section");
+		for (var prop : List.of(new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), level),
+				new FireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(), level),
+				new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level))) {
+			red.setPos(origin);
+			red.setDeltaMovement(new Vec3(.15, 0, 0));
+			var shape = EntityContactBoxes.at(prop);
+			var face = shape.parts().stream().min(Comparator.comparingDouble(part -> part.bounds().minX)).orElseThrow();
+			prop.setPos(origin.subtract(face.center()).add(face.halfExtents().x + .16, 0, 0));
+			helper.assertTrue(level.addFreshEntity(prop), "Missing contact prop");
+			double mass = 1 / prop.massProperties().inverseMass;
+			SegmentContacts.resolve(level, red, red.getBoundingBox());
+			double speed = prop.getDeltaMovement().x;
+			helper.assertTrue(speed > 0 && red.sectionVelocity(0).x < .15, "Missing reaction on " + prop.getType());
+			helper.assertTrue(Math.abs(speed * mass + (red.sectionVelocity(0).x - .15) / red.inverseMass(0)) < 1E-6,
+					"Contact added linear momentum");
+			prop.discard();
+		}
+		var item = PhysicsItemEntity.create(level, new ItemStack(Items.STONE), 20);
+		red.setPos(origin);
+		red.setDeltaMovement(Vec3.ZERO);
+		var size = EntityContactBoxes.at(item).halfExtents();
+		item.setPos(origin.add(size.x + .16, -size.y, 0));
+		item.setDeltaMovement(new Vec3(-.2, 0, 0));
+		helper.assertTrue(level.addFreshEntity(item), "Missing physics item");
+		SegmentContacts.resolve(level, red, red.getBoundingBox());
+		helper.assertTrue(red.sectionVelocity(0).x < 0 && item.getDeltaMovement().x > -.2, "Item did not push Big Red");
+		item.discard();
+		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_TEMPLATE, batch = "big_red", timeoutTicks = TEST_TIMEOUT_TICKS)
+	public static void bigRedSleepingContact(GameTestHelper helper) {
+		var floor = new BlockPos(1, 12, 1);
+		inTickingArea(helper, floor, 2, 2, () -> {
+			var level = helper.getLevel();
+			helper.setBlock(floor, Blocks.STONE);
+			var origin = helper.absolutePos(floor).getCenter().add(0, .5 + BigRedFirecracker.HEIGHT / 2, 0);
+			var red = new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), level);
+			red.setPos(origin);
+			helper.assertTrue(level.addFreshEntity(red), "Missing segmented body");
+			helper.runAfterDelay(3, () -> {
+				helper.assertTrue(red.isPhysicsSleeping(), "Resting section did not sleep");
+				var item = PhysicsItemEntity.create(level, new ItemStack(Items.STONE), 20);
+				item.setNoGravity(true);
+				item.setPos(origin.add(.6, 0, 0));
+				item.setDeltaMovement(new Vec3(-1.2, 0, 0));
+				helper.assertTrue(level.addFreshEntity(item), "Missing crossing item");
+				helper.runAfterDelay(2, () -> {
+					helper.assertTrue(!red.isPhysicsSleeping() && red.point(0, 1).x < origin.x,
+							"Swept item failed to wake and move the section");
+					item.discard();
+					red.discard();
+					helper.setBlock(floor, Blocks.AIR);
+					helper.succeed();
+				});
+			});
 		});
 	}
 

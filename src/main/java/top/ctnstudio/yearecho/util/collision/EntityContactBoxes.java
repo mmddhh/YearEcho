@@ -12,6 +12,7 @@ import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
+import top.ctnstudio.yearecho.common.entity.physics.SegmentedBody;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
@@ -43,6 +44,12 @@ public final class EntityContactBoxes {
 	public static OrientedBox at(Entity entity, Vec3 position, float partialTick) {
 		if (entity instanceof FlyingBasinEntity basin) {
 			return basinBox(basin, position, partialTick, true);
+		}
+		if (entity instanceof SegmentedBody segmented) {
+			Vec3 offset = position.subtract(entity.position());
+			var parts = new ArrayList<OrientedBox>(segmented.size());
+			for (int i = 0; i < segmented.size(); i++) parts.add(segmented.sectionBox(i, partialTick));
+			return OrientedBox.fromAabb(entity.getBoundingBox()).withParts(parts).move(offset);
 		}
 		if (entity instanceof PhysicsBody prop) {
 			AABB local = bodyBounds(prop);
@@ -76,6 +83,7 @@ public final class EntityContactBoxes {
 	}
 
 	public static double pivotY(PhysicsBody prop) {
+		if (prop instanceof SegmentedBody) return 0;
 		if (prop instanceof FlyingBasinEntity basin) {
 			return basinHeight(basin) * basinScale(basin) * MODEL_UNIT * 0.5;
 		}

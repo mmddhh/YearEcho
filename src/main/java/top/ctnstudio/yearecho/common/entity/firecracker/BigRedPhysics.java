@@ -27,6 +27,7 @@ public final class BigRedPhysics {
 	public static final class Section {
 		Vec3 pos;
 		Vec3 prevPos;
+		Vec3 start;
 		@Nullable BlockPos pinBlock;
 		boolean waxed;
 		boolean environmentExposed;
@@ -37,7 +38,7 @@ public final class BigRedPhysics {
 		private boolean grounded;
 
 		public Section(Vec3 position) {
-			pos = prevPos = position;
+			pos = prevPos = start = position;
 		}
 
 		public Vec3 position(float partial) {
@@ -66,6 +67,15 @@ public final class BigRedPhysics {
 
 		AABB bounds() {
 			return new AABB(pos, pos).inflate(RADIUS);
+		}
+
+		void project(Level level, Vec3 correction) {
+			Vec3 before = pos;
+			level.getBlockCollisions(null, bounds().expandTowards(correction)).forEach(obstacles::add);
+			move(correction);
+			obstacles.clear();
+			// 位置修正不应被 Verlet 积分当成额外的速度。
+			prevPos = prevPos.add(pos.subtract(before));
 		}
 
 		private void move(Vec3 delta) {
@@ -113,6 +123,7 @@ public final class BigRedPhysics {
 
 	public static double advance(List<Section> nodes, Terrain terrain, @Nullable Vec3 hand) {
 		for (var node : nodes) {
+			node.start = node.pos;
 			if (node.pinned()) continue;
 			Vec3 velocity = node.pos.subtract(node.prevPos).scale(AIR_DRAG).add(0, -GRAVITY, 0);
 			if (velocity.lengthSqr() > 0.25) velocity = velocity.normalize().scale(0.5);

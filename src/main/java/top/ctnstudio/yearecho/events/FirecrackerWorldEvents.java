@@ -251,19 +251,18 @@ public class FirecrackerWorldEvents {
 		}
 		Vec3 center = explosion.center();
 		float power = Math.max(FirecrackerExplosion.SNAP_POWER, explosion.radius());
-		double range = Math.max(3.5, explosion.radius() * 1.4);
+		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
+		double range = field.range();
 		double rangeSqr = range * range;
 		ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
 
-		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
-		for (var red : BigRedFirecracker.near(server, new AABB(center, center).inflate(range))) {
-			red.recoil(center, range);
-		}
-		List<Entity> bodies = server.getEntities((Entity) null, new AABB(center, center).inflate(range),
-				entity -> entity instanceof PhysicsBody && entity.isAlive()
-						&& entity.position().distanceToSqr(center) <= rangeSqr);
-		event.getAffectedEntities().removeIf(entity -> entity instanceof PhysicsItemEntity
-				&& entity.position().distanceToSqr(center) <= rangeSqr);
+		AABB area = new AABB(center, center).inflate(range);
+		List<Entity> bodies = server.getEntities((Entity) null, area,
+				entity -> entity instanceof PhysicsBody && !(entity instanceof BigRedFirecracker)
+						&& entity.isAlive() && entity.position().distanceToSqr(center) <= rangeSqr);
+		bodies.addAll(BigRedFirecracker.near(server, area));
+		event.getAffectedEntities().removeIf(entity -> entity instanceof BigRedFirecracker
+				|| entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSqr);
 		for (Entity body : bodies) {
 			if (!(body instanceof FlyingBasinEntity basin)) {
 				continue;

@@ -47,6 +47,11 @@ public class BodyMass {
 		return 8.0 * half.x * half.y * half.z;
 	}
 
+	public double inverseEffectiveMass(OrientedBox shape, Vec3 arm, Vec3 axis) {
+		Vec3 lever = arm.cross(axis);
+		return inverseMass + lever.dot(angularResponse(shape, lever));
+	}
+
 	public Vec3 angularResponse(OrientedBox shape, Vec3 torque) {
 		return shape.axisX().scale(torque.dot(shape.axisX()) * inverseInertia.x)
 				.add(shape.axisY().scale(torque.dot(shape.axisY()) * inverseInertia.y))

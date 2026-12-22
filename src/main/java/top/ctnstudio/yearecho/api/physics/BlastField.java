@@ -16,6 +16,7 @@ public final class BlastField {
 	private final Level level;
 	private final Vec3 origin;
 	private final double scale;
+	private final double range;
 	private final double radialSpeed;
 	private final double liftSpeed;
 	private final double spin;
@@ -25,6 +26,7 @@ public final class BlastField {
 		this.level = level;
 		this.origin = origin;
 		this.scale = scale;
+		range = Math.max(3.5, power * 1.4);
 		if (power <= 1.2F) {
 			radialSpeed = 0.06 * power;
 			liftSpeed = power <= 0.6F ? 0.17 * (power / 0.6F) : Mth.lerp((power - 0.6) / 0.6, 0.17, 0.31);
@@ -37,6 +39,10 @@ public final class BlastField {
 			liftSpeed = Math.min(1.20, 0.55 + (power - 3.0) * 0.57);
 		}
 		spin = Math.min(2.2, power * 0.5) * scale;
+	}
+
+	public double range() {
+		return range;
 	}
 
 	public Vec3 origin() {

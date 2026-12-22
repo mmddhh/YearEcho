@@ -34,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
 import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
@@ -59,6 +60,7 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
+import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
@@ -113,6 +115,15 @@ public final class FestivalGameTests {
 		restored.load(saved);
 		helper.assertTrue(restored.size() == 3 && restored.section(1).remaining(level.getGameTime(), 0) == 1
 				&& restored.point(2, 1).equals(red.point(2, 1)), "Section persistence lost position or fuse");
+		var shape = EntityContactBoxes.at(restored);
+		helper.assertTrue(shape.parts().size() == 3 && shape.parts().get(2).center().equals(restored.point(2, 1)),
+				"Cut changed section collision geometry");
+		Vec3 farVelocity = restored.sectionVelocity(2);
+		Vec3 nearVelocity = restored.sectionVelocity(0);
+		var blast = new BlastField(level, restored.point(0, 1), 1, 1);
+		helper.assertTrue(restored.applyBlastImpulse(blast, BigRedFirecracker.SECTION_STEP, 1, 1)
+				&& restored.sectionVelocity(0).y > nearVelocity.y && restored.sectionVelocity(2).equals(farVelocity),
+				"Local blast must only move nearby sections");
 		Vec3 wet = red.point(0, 1);
 		helper.assertTrue(red.splash(level, new AABB(wet, wet).inflate(0.1), wet, 1)
 				&& !red.section(0).burning() && red.section(1).burning(), "Water extinguished another section");
@@ -127,6 +138,8 @@ public final class FestivalGameTests {
 				&& shortRoll.isEmpty() && player.getOffhandItem().isEmpty(), "Slime or last section not consumed");
 		var pinned = BigRedFirecracker.near(level, new AABB(wall, wall).inflate(0.1)).getFirst();
 		helper.assertTrue(pinned.holder() == null && pinned.section(0).pinned(), "Exhausted roll did not release");
+		helper.assertTrue(pinned.inverseMass(0) == 0 && !pinned.applyBlastImpulse(wall, 1, 1, 1),
+				"Blast dislodged a glued section");
 		level.removeBlock(support, false);
 		pinned.tick();
 		helper.assertTrue(!pinned.section(0).pinned() && pinned.point(0, 1).y < wall.y, "Removed support retained pin");
