@@ -30,6 +30,7 @@ import top.ctnstudio.yearecho.common.item.firecracker.LargeFirecrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.LighterItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SnapCrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.common.firework.RocketChairItem;
 
 public final class YearEchoItems {
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(YearEcho.MOD_ID);
@@ -116,6 +117,10 @@ public final class YearEchoItems {
 
 	public static final DeferredItem<BlockItem> FIREWORK_RACK = ITEMS.registerSimpleBlockItem(YearEchoBlocks.FIREWORK_RACK);
 	public static final DeferredItem<BlockItem> FIREWORK_WORKBENCH = ITEMS.registerSimpleBlockItem(YearEchoBlocks.FIREWORK_WORKBENCH);
+	public static final DeferredItem<RocketChairItem> OAK_ROCKET_CHAIR =
+			ITEMS.register("oak_rocket_chair", () -> new RocketChairItem(false));
+	public static final DeferredItem<RocketChairItem> BAMBOO_ROCKET_CHAIR =
+			ITEMS.register("bamboo_rocket_chair", () -> new RocketChairItem(true));
 	public static final DeferredItem<LongFireworkTubeItem> FIREWORK_TUBE_LONG =
 			ITEMS.register("firework_tube_long", () -> new LongFireworkTubeItem(new Item.Properties()));
 	public static final DeferredItem<BigRedFirecrackerItem> BIG_RED_FIRECRACKER =

@@ -71,6 +71,7 @@ public final class YearEchoCriteriaTriggers {
 		registerFestival("long_range_snap_hit");
 		registerFestival("safe_viewing_distance");
 		registerFestival("open_air_safe_launch");
+		registerFestival("wan_hu_firework");
 		registerFestival("splash_water_extinguish");
 		registerFestival("hand_blast_warning");
 		registerFestival("basin_self_hazard_warning");

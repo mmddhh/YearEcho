@@ -19,6 +19,9 @@ public final class YearEchoDataComponents {
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> FIREWORK_TUBE_LAUNCH =
 			COMPONENTS.registerComponentType("firework_tube_launch", builder -> builder.persistent(Codec.BOOL)
 					.networkSynchronized(ByteBufCodecs.BOOL));
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> ROCKET_CHAIR_FUEL =
+			COMPONENTS.registerComponentType("rocket_chair_fuel", builder -> builder.persistent(Codec.floatRange(0, 100))
+					.networkSynchronized(ByteBufCodecs.FLOAT));
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> FIREWORK_SHOW =
 			COMPONENTS.registerComponentType("firework_show", builder -> builder.persistent(Codec.STRING)
 					.networkSynchronized(ByteBufCodecs.stringUtf8(2048)));

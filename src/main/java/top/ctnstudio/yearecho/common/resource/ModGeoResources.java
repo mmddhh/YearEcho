@@ -34,7 +34,8 @@ public final class ModGeoResources {
 			case "caishen_print", "caishen_statue", "couplet_banner", "diamond_painting", "fu", "guzheng",
 					"guzheng_stand", "incense", "kitchen_god_altar", "paper_cut", "qin_qiong_print", "red_lantern",
 					"vertical_couplet", "yuchi_gong_print", "zhong_kui_print", "incense_burner", "festival_lantern" -> "decoration/" + id;
-			case "firework_rack", "firework_workbench", "iron_flower", "sky_monkey" -> "firework/" + id;
+			case "rocket_chair", "oak_rocket_chair", "bamboo_rocket_chair",
+					"firework_rack", "firework_workbench", "iron_flower", "sky_monkey" -> "firework/" + id;
 			case "fast_fuse", "fuse", "green_fuse", "red_fuse", "strong_fuse", "white_fuse", "yellow_fuse" -> "firework/fuse/" + id;
 			case "baoding_braised_chicken", "beijing_sauce_pork", "braised_lions_head",
 					"candied_sweet_potato", "candy", "crispy_pork", "dumpling", "ginger_cola",

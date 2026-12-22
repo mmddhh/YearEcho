@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:safe_viewing_distance",
+  "criteria": {
+    "wan_hu_firework": {
+      "trigger": "yearecho:wan_hu_firework"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.wan_hu_firework.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "yearecho:oak_rocket_chair"
+    },
+    "title": {
+      "translate": "advancements.yearecho.wan_hu_firework.title"
+    }
+  },
+  "requirements": [
+    [
+      "wan_hu_firework"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

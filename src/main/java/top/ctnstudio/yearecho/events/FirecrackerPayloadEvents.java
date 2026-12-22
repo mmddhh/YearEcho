@@ -12,6 +12,7 @@ import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.DEDICATED_SERVER)
 public final class FirecrackerPayloadEvents {
@@ -29,6 +30,9 @@ public final class FirecrackerPayloadEvents {
 		});
 		FirecrackerBurstPayload.register(event, (payload, context) -> {
 			throw new IllegalStateException("Clientbound firecracker effect received on a dedicated server");
+		});
+		RocketChairBloomPayload.register(event, (payload, context) -> {
+			throw new IllegalStateException("Clientbound chair effect received on a dedicated server");
 		});
 		FireworkBurstPayload.register(event, (payload, context) -> {
 			throw new IllegalStateException("Clientbound firework effect received on a dedicated server");

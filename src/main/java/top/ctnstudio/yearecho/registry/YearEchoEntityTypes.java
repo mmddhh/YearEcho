@@ -21,6 +21,7 @@ import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
+import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 
 public final class YearEchoEntityTypes {
 	public static final AABB BIG_FIRECRACKER_BOUNDS = body(6.0, 12.0, 6.0);
@@ -58,6 +59,8 @@ public final class YearEchoEntityTypes {
 			(float) BIG_RED_FIRECRACKER_BOUNDS.getYsize(), 8, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<ThrownSnapCracker>> FIRECRACKER_SNAP = registerMiscEntity(
 			"firecracker_snap", ThrownSnapCracker::new, 0.25F, 0.25F, 4, 10);
+	public static final DeferredHolder<EntityType<?>, EntityType<RocketChairEntity>> ROCKET_CHAIR = registerMiscEntity(
+			"rocket_chair", RocketChairEntity::new, 1.25F, 1.35F, 12, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<FireworkTubeEntity>> FIREWORK_TUBE_LONG = registerMiscEntity(
 			"firework_tube_long", FireworkTubeEntity::new, 0.25F, 1.125F, 8, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<FireworkTubeEntity>> FIREWORK_TUBE_NORMAL = registerMiscEntity(

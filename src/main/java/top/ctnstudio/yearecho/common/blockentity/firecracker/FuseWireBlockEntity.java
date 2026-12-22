@@ -38,6 +38,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 
 @SuppressWarnings("deprecation")
 public final class FuseWireBlockEntity extends BlockEntity {
@@ -551,6 +552,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				YearEchoSounds.ignite(server, thrown);
 			}
 			case FirecrackerChainEntity simple when !simple.isBurning() -> simple.igniteFromWire(server, ownerUuid);
+			case RocketChairEntity chair -> chair.launch();
 			case FireworkCarrierEntity carrier when !carrier.isIgnited() && !carrier.isSpentTube() -> {
 				carrier.igniteFromWire(ownerUuid);
 				YearEchoSounds.ignite(server, carrier);

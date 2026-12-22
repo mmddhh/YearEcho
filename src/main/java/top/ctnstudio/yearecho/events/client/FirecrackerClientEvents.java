@@ -86,12 +86,18 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
+import top.ctnstudio.yearecho.client.firework.RocketChairClient;
+import top.ctnstudio.yearecho.client.render.entity.RocketChairRenderer;
+import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
+import top.ctnstudio.yearecho.client.decoration.RocketChairExhaust;
+import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void reloadPyro(RegisterClientReloadListenersEvent event) {
 		event.registerReloadListener((ResourceManagerReloadListener) PyroVisuals::reload);
+		event.registerReloadListener((ResourceManagerReloadListener) RocketChairExhaust::reload);
 	}
 
 	@SubscribeEvent
@@ -110,6 +116,7 @@ public class FirecrackerClientEvents {
 		FirecrackerEffects.tickSparks(event.getEntity());
 		IgnitionSparks.tick(event.getEntity());
 		FireworkEffects.tickFlightEffects(event.getEntity());
+		if (event.getEntity() instanceof RocketChairEntity chair) RocketChairExhaust.tick(chair);
 	}
 
 	@SubscribeEvent
@@ -172,6 +179,7 @@ public class FirecrackerClientEvents {
 		HeldTubeLaunchPayload.register(event, (payload, context) -> HeldItemRenderApi.renderTubeLaunch(payload));
 		FirecrackerBurstPayload.register(event, (payload, context) ->
 				FirecrackerEffects.burst(context.player().level(), payload.position(), payload.style()));
+		RocketChairBloomPayload.register(event, (payload, context) -> RocketChairClient.bloom(payload));
 		FireworkBurstPayload.register(event, (payload, context) ->
 				FireworkEffects.burst(context.player().level(), payload.position(), payload.large(), payload.explosions()));
 		TwoStageBurstPayload.register(event, (payload, context) ->
@@ -238,6 +246,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+		event.registerAbove(VanillaGuiLayers.HOTBAR, YearEcho.id("rocket_chair_hud"), RocketChairClient::hud);
 		event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS,
 				YearEcho.id("basin_overlay"),
 				BasinOverlay::render);
@@ -261,6 +270,7 @@ public class FirecrackerClientEvents {
 		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_LARGE.get(), context -> new ThrownFirecrackerRenderer(context, true));
 		event.registerEntityRenderer(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), BigRedFirecrackerRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), ThrownItemRenderer::new);
+		event.registerEntityRenderer(YearEchoEntityTypes.ROCKET_CHAIR.get(), RocketChairRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(), FireworkTubeRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), context -> new FireworkTubeRenderer(context, "firework_tube_long"));
 		event.registerEntityRenderer(YearEchoEntityTypes.FIREWORK_ROCKET.get(), context -> new FireworkTubeRenderer(context, "firework_rocket"));
