@@ -1,7 +1,6 @@
 {
-  "extends": [
-    "neoforge-1.21.1"
-  ],
+  "scope": "project",
+  "role": "admin",
   "rules": [
     {
       "id": "yearecho-nullable",

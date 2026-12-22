@@ -1,0 +1,7 @@
+{
+  "scope": "project",
+  "role": "default",
+  "extends": [
+    "neoforge-1.21.1"
+  ]
+}
