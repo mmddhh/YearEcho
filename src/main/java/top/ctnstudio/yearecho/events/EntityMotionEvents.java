@@ -53,6 +53,8 @@ public final class EntityMotionEvents {
 	private static final Map<ServerLevel, Set<Entity>> SEGMENTS = new IdentityHashMap<>();
 
 	private static final Map<ServerLevel, BigRedContacts> RED_CONTACTS = new IdentityHashMap<>();
+
+	private static final Map<ServerPlayer, PlayerStep> PLAYER_STEPS = new IdentityHashMap<>();
 	private static final Map<ServerLevel, WakeState> WAKE_STATES = new IdentityHashMap<>();
 
 	public static void activate(ServerLevel server) {
@@ -123,6 +125,7 @@ public final class EntityMotionEvents {
 		WAKE_STATES.remove(server);
 		SEGMENTS.remove(server);
 		RED_CONTACTS.remove(server);
+		server.players().forEach(PLAYER_STEPS::remove);
 	}
 
 	public static <T extends Entity & PhysicsBody> void trackSleeping(T prop) {
@@ -172,11 +175,16 @@ public final class EntityMotionEvents {
 
 	@SubscribeEvent
 	public static void entityLeft(EntityLeaveLevelEvent event) {
+		if (event.getEntity() instanceof ServerPlayer player) {
+			PLAYER_STEPS.remove(player);
+		}
 		BasinProgressEvents.left(event);
 		EntityGlueTickEvents.left(event);
 		if (event.getEntity() instanceof SegmentedBody && event.getLevel() instanceof ServerLevel server) {
 			var segments = SEGMENTS.get(server);
-			if (segments != null && segments.remove(event.getEntity()) && segments.isEmpty()) SEGMENTS.remove(server);
+			if (segments != null && segments.remove(event.getEntity()) && segments.isEmpty()) {
+				SEGMENTS.remove(server);
+			}
 		}
 		WakeState state = WAKE_STATES.get(event.getLevel());
 		if (state == null) {
@@ -187,7 +195,9 @@ public final class EntityMotionEvents {
 		state.landings.remove(entity);
 		state.passengers.remove(entity);
 		state.removeSleeper(entity);
-		if (entity instanceof PhysicsPropEntity prop) state.freeWakes.remove(prop);
+		if (entity instanceof PhysicsPropEntity prop) {
+			state.freeWakes.remove(prop);
+		}
 	}
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
@@ -217,8 +227,14 @@ public final class EntityMotionEvents {
 			expireFrame(server);
 			finishWakeSamples(server);
 			BasinHeadLandingEvents.beforeLevelTick(event);
-			if (SEGMENTS.containsKey(server) && frame(server) == null) {
-				FRAMES.put(server, new Frame(server.getServer().getTickCount()));
+			if (SEGMENTS.containsKey(server)) {
+				int tick = server.getServer().getTickCount();
+				if (frame(server) == null) {
+					FRAMES.put(server, new Frame(tick));
+				}
+				for (ServerPlayer player : server.players()) {
+					PLAYER_STEPS.computeIfAbsent(player, ignored -> new PlayerStep()).sample(player, tick);
+				}
 			}
 		}
 	}
@@ -510,6 +526,34 @@ public final class EntityMotionEvents {
 				&& first.axisX().equals(second.axisX())
 				&& first.axisY().equals(second.axisY())
 				&& first.axisZ().equals(second.axisZ());
+	}
+
+	public static Vec3 playerStep(ServerPlayer player) {
+		PlayerStep step = PLAYER_STEPS.get(player);
+		if (step == null || step.tick != player.serverLevel().getServer().getTickCount() || step.teleport != teleportSequence(player)) {
+			return Vec3.ZERO;
+		}
+		return step.movement;
+	}
+
+	private static class PlayerStep {
+		private int tick;
+		private int teleport;
+		private Vec3 position;
+		private Vec3 movement;
+
+		private void sample(ServerPlayer player, int now) {
+			int sequence = teleportSequence(player);
+			Vec3 current = player.position();
+			movement = Vec3.ZERO;
+			if (position != null && tick == now - 1 && sequence == teleport
+					&& (current.x != position.x || current.z != position.z)) {
+				movement = new Vec3(current.x - position.x, 0, current.z - position.z);
+			}
+			position = current;
+			teleport = sequence;
+			tick = now;
+		}
 	}
 
 	private static int teleportSequence(ServerPlayer player) {

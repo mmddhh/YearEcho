@@ -52,6 +52,7 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	public static final float HEIGHT = 0.1875F;
@@ -323,14 +324,25 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	private void kick(ServerLevel server) {
 		for (var living : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.3),
 				body -> body.isAlive() && !body.isSpectator() && body != holder())) {
-			Vec3 movement = living.position().subtract(living.xOld, living.yOld, living.zOld).multiply(1, 0, 1);
-			if (movement.horizontalDistanceSqr() < 1E-5) movement = living.getDeltaMovement().multiply(1, 0, 1);
+			Vec3 movement;
+			if (living instanceof ServerPlayer player) {
+				movement = EntityMotionEvents.playerStep(player);
+			} else {
+				movement = living.position().subtract(living.xOld, living.yOld, living.zOld).multiply(1, 0, 1);
+				if (movement.horizontalDistanceSqr() < 1E-5) {
+					movement = living.getDeltaMovement().multiply(1, 0, 1);
+				}
+			}
 			double speed = Math.min(0.4, movement.length());
-			if (speed < 0.015) continue;
+			if (speed < 0.015) {
+				continue;
+			}
 			Vec3 kick = movement.normalize().scale(speed * 0.65).add(0, speed * 0.2, 0);
 			for (var node : sections) {
 				double gap = Math.sqrt(living.getBoundingBox().distanceToSqr(node.pos));
-				if (gap >= 0.3) continue;
+				if (gap >= 0.3) {
+					continue;
+				}
 				node.impulse(kick.scale(1 - gap / 0.3));
 				wakePhysics();
 			}
