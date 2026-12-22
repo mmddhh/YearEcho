@@ -7,19 +7,32 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 import java.util.List;
 
-public final class RocketChairItem extends Item {
+public final class RocketChairItem extends Item implements GeoItem {
+	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	private final boolean bamboo;
 
 	public RocketChairItem(boolean bamboo) {
 		super(new Properties().stacksTo(1).component(YearEchoDataComponents.ROCKET_CHAIR_FUEL.get(), 100F));
 		this.bamboo = bamboo;
 	}
+
+	@Override
+	public AnimatableInstanceCache getAnimatableInstanceCache() {
+		return cache;
+	}
+
+	@Override
+	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
 
 	private static float fuel(ItemStack stack) {
 		return stack.getOrDefault(YearEchoDataComponents.ROCKET_CHAIR_FUEL.get(), 100F);

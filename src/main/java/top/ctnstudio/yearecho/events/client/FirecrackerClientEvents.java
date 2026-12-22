@@ -24,6 +24,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import top.ctnstudio.yearecho.client.decoration.BigRedModel;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -64,6 +65,7 @@ import top.ctnstudio.yearecho.client.render.geo.CaishenRenderer;
 import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
 import top.ctnstudio.yearecho.client.render.item.FirecrackerFuseBar;
+import top.ctnstudio.yearecho.client.render.item.RocketChairItemRenderer;
 import top.ctnstudio.yearecho.client.render.placement.PropPlacementPreview;
 import top.ctnstudio.yearecho.client.render.trajectory.FirecrackerTrajectoryPreview;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
@@ -202,6 +204,12 @@ public class FirecrackerClientEvents {
 		event.register(YearEchoItems.FIRECRACKER_CHAIN.get(), fuseBar);
 		event.register(YearEchoItems.FIREWORK_TUBE_LONG.get(), fuseBar);
 		event.register(YearEchoItems.FIREWORK_SPARKLER.get(), fuseBar);
+	}
+
+	@SubscribeEvent
+	public static void registerChairRenderers(RegisterClientExtensionsEvent event) {
+		event.registerItem(new RocketChairItemRenderer(false), YearEchoItems.OAK_ROCKET_CHAIR.get());
+		event.registerItem(new RocketChairItemRenderer(true), YearEchoItems.BAMBOO_ROCKET_CHAIR.get());
 	}
 
 	@SubscribeEvent

@@ -16,11 +16,15 @@ public final class RocketChairRenderer extends GeoEntityRenderer<RocketChairEnti
 	private static final ResourceLocation OAK = YearEcho.id("textures/entity/firework/rocket_chair_oak.png");
 	private static final ResourceLocation BAMBOO = YearEcho.id("textures/entity/firework/rocket_chair_bamboo.png");
 
+	public static ResourceLocation texture(boolean bamboo) {
+		return bamboo ? BAMBOO : OAK;
+	}
+
 	public RocketChairRenderer(EntityRendererProvider.Context context) {
 		super(context, new SimpleGeoModel<RocketChairEntity>("rocket_chair") {
 			@Override
 			public ResourceLocation getTextureResource(RocketChairEntity chair) {
-				return chair.bamboo() ? BAMBOO : OAK;
+				return RocketChairRenderer.texture(chair.bamboo());
 			}
 		});
 		shadowRadius = 0.55F;

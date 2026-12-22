@@ -1,6 +1,44 @@
 {
-  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "yearecho:item/firework/bamboo_rocket_chair"
+    }
+  },
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "firstperson_lefthand": {
+      "parent": "yearecho:item/firework/rocket_chair",
+      "textures": {
+        "particle": "yearecho:item/firework/bamboo_rocket_chair"
+      }
+    },
+    "firstperson_righthand": {
+      "parent": "yearecho:item/firework/rocket_chair",
+      "textures": {
+        "particle": "yearecho:item/firework/bamboo_rocket_chair"
+      }
+    },
+    "gui": {
+      "parent": "yearecho:item/firework/rocket_chair",
+      "textures": {
+        "particle": "yearecho:item/firework/bamboo_rocket_chair"
+      }
+    },
+    "thirdperson_lefthand": {
+      "parent": "yearecho:item/firework/rocket_chair",
+      "textures": {
+        "particle": "yearecho:item/firework/bamboo_rocket_chair"
+      }
+    },
+    "thirdperson_righthand": {
+      "parent": "yearecho:item/firework/rocket_chair",
+      "textures": {
+        "particle": "yearecho:item/firework/bamboo_rocket_chair"
+      }
+    }
+  },
   "textures": {
-    "layer0": "yearecho:item/firework/bamboo_rocket_chair"
+    "particle": "yearecho:item/firework/bamboo_rocket_chair"
   }
 }
