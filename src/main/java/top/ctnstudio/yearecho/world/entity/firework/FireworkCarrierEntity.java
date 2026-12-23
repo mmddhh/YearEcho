@@ -59,6 +59,8 @@ import java.util.UUID;
 
 public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements IChainIgnitable, IPyroAnimatable {
 	private long lastShot = Long.MIN_VALUE;
+	private UUID launchOrderId;
+	private List<Vec3> launchPorts;
 
 	private static final EntityDataAccessor<Boolean> RACKED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -235,7 +237,11 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	}
 
 	public Vec3 launchPosition(float partialTick) {
-		Vec3 local = FireworkLocators.launch(tubeModel(), getUUID(), entityData.get(FIRED));
+		if (!getUUID().equals(launchOrderId)) {
+			launchPorts = FireworkLocators.launchOrder(tubeModel(), getUUID());
+			launchOrderId = getUUID();
+		}
+		Vec3 local = FireworkLocators.launch(launchPorts, entityData.get(FIRED));
 		return EntityContactBoxes.localToWorldPosition(this, local, partialTick);
 	}
 

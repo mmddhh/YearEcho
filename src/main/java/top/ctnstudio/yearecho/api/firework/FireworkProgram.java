@@ -1,9 +1,12 @@
 package top.ctnstudio.yearecho.api.firework;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
 
+/** 烟花发射程序。引信和发射间隔以游戏刻为单位，发射序列只读。 */
 public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 	public static final int MAX_LENGTH = 2048;
 	public static final int MAX_SHOTS = 8;
@@ -11,6 +14,7 @@ public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 	public static final int GOLD = 0xffc338;
 	public static final int RED = 0xe52a24;
 
+	/** 校验引信、间隔和发数并复制发射序列。 */
 	public FireworkProgram(int fuse, int interval, List<Shot> shots) {
 		this.fuse = check(fuse, 1, 200);
 		this.interval = check(interval, 1, 40);
@@ -18,7 +22,8 @@ public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 		this.shots = List.copyOf(shots);
 	}
 
-	public static FireworkProgram decode(String encoded) {
+	/** 解析完整的 v1 程序。输入为空、超长或字段无效时返回空值。 */
+	public static @Nullable FireworkProgram decode(@Nullable String encoded) {
 		if (encoded == null || encoded.length() > MAX_LENGTH || !encoded.startsWith("v1;")) {
 			return null;
 		}
@@ -48,10 +53,12 @@ public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 		return value;
 	}
 
+	/** 按从零开始的非负发射序号循环选取单发配置。 */
 	public Shot shot(int index) {
 		return shots.get(index % shots.size());
 	}
 
+	/** 将程序编码为物品数据与网络传输共用的 v1 文本。 */
 	public String encode() {
 		StringJoiner result = new StringJoiner(";");
 		result.add("v1").add(Integer.toString(fuse)).add(Integer.toString(interval));
@@ -61,19 +68,24 @@ public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 		return result.toString();
 	}
 
+	/** 决定单发效果的触发时机。 */
 	public enum Trigger {TIMER, APEX, IMPACT}
 
+	/** 决定触发后执行的绽放动作。 */
 	public enum Action {BLOOM, SPLIT, ECHO}
 
+	/** 指定烟花粒子的空间分布。 */
 	public enum Shape {
 		SMALL_BALL, LARGE_BALL, STAR, CREEPER, BURST, PEONY, CHRYSANTHEMUM, WILLOW, GOLD_WILLOW,
 		CROWN, PALM, BOUQUET, RING, STAR_RAIN, WATERFALL, DOUBLE_PEONY, PISTIL, COLOR_PEONY,
 		GLITTER_WILLOW, CRACKLE, THOUSAND, FLOWER, CROSS, SATURN, HEART, SMILE, CUSTOM
 	}
 
+	/** 单发参数。颜色使用 RGB，渐变色为 -1 时禁用渐变，持续时间以游戏刻为单位。 */
 	public record Shot(Shape shape, int primary, int secondary, int fade, boolean trail, boolean flicker,
 	                   int flight, int speed, int size, int density, int duration, Trigger trigger, Action action,
 	                   long pattern) {
+		/** 检查颜色、飞行等级及效果参数的允许范围。 */
 		public Shot {
 			check(primary, 0, 0xffffff);
 			check(secondary, 0, 0xffffff);
@@ -85,11 +97,13 @@ public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 			check(duration, 8, 80);
 		}
 
+		/** 创建节庆预设的单发参数。 */
 		public static Shot festival() {
 			return new Shot(Shape.LARGE_BALL, RED, GOLD, GOLD, true, false, 2, 10, 10, 96, 40,
 					Trigger.TIMER, Action.BLOOM, 0x3c427e5a5a7e423cL);
 		}
 
+		/** 解析一条单发记录，字段无效时抛出 IllegalArgumentException。 */
 		public static Shot decode(String text) {
 			String[] fields = text.split(",", -1);
 			if (fields.length != 14) {
@@ -101,6 +115,7 @@ public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 					Trigger.valueOf(fields[11]), Action.valueOf(fields[12]), Long.parseUnsignedLong(fields[13], 16));
 		}
 
+		/** 判断当前造型和参数能否使用原版绽放效果。 */
 		public boolean usesVanillaBloom() {
 			return switch (shape) {
 				case SMALL_BALL, LARGE_BALL, STAR, CREEPER, BURST ->
@@ -109,6 +124,7 @@ public record FireworkProgram(int fuse, int interval, List<Shot> shots) {
 			};
 		}
 
+		/** 将单发配置编码为逗号分隔的记录。 */
 		public String encode() {
 			return shape.name() + "," + primary + "," + secondary + "," + fade + "," + (trail ? 1 : 0) + ","
 					+ (flicker ? 1 : 0) + "," + flight + "," + speed + "," + size + "," + density + "," + duration

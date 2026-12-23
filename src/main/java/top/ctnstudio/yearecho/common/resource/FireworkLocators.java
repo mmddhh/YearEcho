@@ -11,7 +11,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
@@ -21,6 +23,7 @@ import java.util.UUID;
  */
 public class FireworkLocators {
 	private static final JsonObject MODELS = readModels();
+	private static final Map<String, List<Vec3>> LAUNCH_PORTS = readLaunchPorts();
 	public static final List<Vec3> BURSTS = positions("firecracker_chain", "burst");
 	public static final Vec3 CHAIN_SPARK = spark("firecracker_chain");
 
@@ -60,17 +63,38 @@ public class FireworkLocators {
 		return "cracker_" + (index < 9 ? "0" : "") + (index + 1);
 	}
 
+	private static Map<String, List<Vec3>> readLaunchPorts() {
+		var ports = new HashMap<String, List<Vec3>>();
+		for (String model : MODELS.keySet()) {
+			if (MODELS.getAsJsonObject(model).has("launch")) {
+				ports.put(model, positions(model, "launch"));
+			}
+		}
+		return Map.copyOf(ports);
+	}
+
 	public static double mouthHeight(String model) {
-		return MODELS.getAsJsonObject(model).getAsJsonArray("launch").get(0).getAsJsonArray().get(1).getAsDouble();
+		return LAUNCH_PORTS.get(model).getFirst().y;
+	}
+
+	/** 同一实体的多发礼花共用排列，读档后按原 UUID 重建。 */
+	public static List<Vec3> launchOrder(String model, UUID id) {
+		List<Vec3> ports = LAUNCH_PORTS.get(model);
+		if (ports.size() == 1) return ports;
+
+		var order = new ArrayList<>(ports);
+		Collections.shuffle(order, new Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits()));
+		return List.copyOf(order);
 	}
 
 	public static Vec3 launch(String model, UUID id, int fired) {
-		var ports = new ArrayList<>(positions(model, "launch"));
-		// 固定发射口的排列顺序，确保连发中途读档后仍能选中同一个发射口。
-		Collections.shuffle(ports, new Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits()));
+		return launch(launchOrder(model, id), fired);
+	}
+
+	public static Vec3 launch(List<Vec3> ports, int fired) {
 		if (ports.size() == 1) {
 			double angle = fired * 2.3999632297;
-			return ports.get(0).add(Math.cos(angle) / 32, 0, Math.sin(angle) / 32);
+			return ports.getFirst().add(Math.cos(angle) / 32, 0, Math.sin(angle) / 32);
 		}
 		return ports.get(fired % ports.size());
 	}

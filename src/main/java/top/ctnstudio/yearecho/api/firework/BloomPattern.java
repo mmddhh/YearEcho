@@ -4,12 +4,14 @@ import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
 
+/** 工作台预览与世界特效共享的烟花图案采样。age 为从 0 到 1 的生命周期进度。 */
 public class BloomPattern {
 	private static final double TAU = Math.PI * 2.0;
 
 	private static final int[] FACE_WIDTH = {0, 1, 1, 3, 3, 1, 1, 2, 2, 1, 1, 0};
 	private static final int[] FACE_HEIGHT = {1, 1, 3, 3, 1, 1, 0, 0, -3, -3, -2, -2};
 
+	/** 返回当前图案可采样的点数。 */
 	public static int pointCount(Shot shot) {
 		if (!shot.usesVanillaBloom()) {
 			return shot.density();
@@ -24,6 +26,7 @@ public class BloomPattern {
 		};
 	}
 
+	/** 按粒子索引和进度计算相对绽放中心的位移。 */
 	public static Vec3 point(Shot shot, int index, double age) {
 		double fraction = (index + 0.5) / shot.density();
 		double angle = fraction * TAU;
@@ -95,6 +98,7 @@ public class BloomPattern {
 		return ray.scale(spread * shot.size() * 0.6).add(0, -gravity * age * age * shot.size() * 0.6, 0);
 	}
 
+	/** 按粒子索引和渐变进度返回 RGB 颜色。 */
 	public static int color(Shot shot, int index, double age) {
 		int base = index % 2 == 0 ? shot.primary() : shot.secondary();
 		if (shot.shape() == Shape.GOLD_WILLOW || shot.shape() == Shape.CROWN) {
@@ -113,6 +117,7 @@ public class BloomPattern {
 		return color;
 	}
 
+	/** 判断该点是否应在当前回声或闪烁阶段显示。 */
 	public static boolean visible(Shot shot, int index, double age) {
 		if (shot.action() == FireworkProgram.Action.ECHO && index % 2 == 1 && age < 0.35) {
 			return false;

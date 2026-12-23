@@ -48,9 +48,14 @@ public class FixtureChecks {
 				case "large" -> 9;
 				default -> 6;
 			};
+			var order = FireworkLocators.launchOrder(model, id);
+			var restored = FireworkLocators.launchOrder(model, id);
 			var used = new HashSet<Vec3>();
 			for (int shot = 0; shot < ports; shot++) {
-				var point = FireworkLocators.launch(model, id, shot);
+				var point = FireworkLocators.launch(order, shot);
+				if (!point.equals(FireworkLocators.launch(restored, shot))) {
+					throw new AssertionError("Launch order changed on reload for " + model);
+				}
 				if (!used.add(point) || point.equals(FireworkLocators.spark(model))) {
 					throw new AssertionError("Invalid launch point for " + model);
 				}
