@@ -29,8 +29,8 @@ import org.joml.Vector3f;
 import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.api.physics.PhysicsMaterial;
-import top.ctnstudio.yearecho.events.EntityGlueTickEvents;
-import top.ctnstudio.yearecho.events.EntityMotionEvents;
+import top.ctnstudio.yearecho.server.physics.PropTicks;
+import top.ctnstudio.yearecho.server.physics.EntityMotion;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
 import top.ctnstudio.yearecho.common.collision.OrientedBox;
@@ -385,7 +385,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		entityGlue = new EntityGlueAnchor(anchor, hitPoint);
 		if (sticksOnContact()) {
 			fixedRotation = EntityGlueAnchor.rotationOf(anchor).conjugate().mul(rotation).normalize();
-			EntityGlueTickEvents.deferFixed(server, this);
+			PropTicks.deferFixed(server, this);
 		}
 		ropeChildLocalPoint = localRopePoint(this, hitPoint);
 		glueBlock = null;
@@ -414,7 +414,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		entityData.set(GLUE_ANCHOR, Optional.ofNullable(ropeAnchorId()));
 		entityData.set(GLUED, true);
 		if (level() instanceof ServerLevel server) {
-			EntityGlueTickEvents.track(server, this);
+			PropTicks.track(server, this);
 		}
 	}
 
@@ -456,7 +456,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		}
 		wakePhysics();
 		if (level() instanceof ServerLevel server) {
-			EntityGlueTickEvents.untrack(server, this);
+			PropTicks.untrack(server, this);
 		}
 		glueBlock = null;
 		glueHitPoint = null;
@@ -497,7 +497,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		if (isRigidlyAttached()) {
 			return false;
 		}
-		return isGlued() || (level() instanceof ServerLevel && EntityGlueTickEvents.isRopeParent(this));
+		return isGlued() || (level() instanceof ServerLevel && PropTicks.isRopeParent(this));
 	}
 
 	public @Nullable UUID ropeAnchorId() {
@@ -555,18 +555,18 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		}
 		physicsSleeping = false;
 		sleepSupportBounds = null;
-		EntityMotionEvents.untrackSleeping(this);
+		EntityMotion.untrackSleeping(this);
 		if (topSupport instanceof PhysicsPropEntity prop && prop.sleepingRiders != null) {
 			prop.sleepingRiders.remove(this);
 		}
-		EntityGlueTickEvents.wakeSleepingGroup(this);
+		PropTicks.wakeSleepingGroup(this);
 		if (sleepingRiders != null && !sleepingRiders.isEmpty()) {
 			for (PhysicsPropEntity rider : List.copyOf(sleepingRiders)) {
 				rider.wakePhysics();
 			}
 		}
 		if (skippedFreeTick == level().getGameTime() && !isRemoved()) {
-			EntityMotionEvents.queueFreeWake(this);
+			EntityMotion.queueFreeWake(this);
 		}
 	}
 
@@ -647,7 +647,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 			}
 			prop.sleepingRiders.add(this);
 		}
-		EntityMotionEvents.trackSleeping(this);
+		EntityMotion.trackSleeping(this);
 	}
 
 	public boolean validatePhysicsSleep() {
@@ -978,7 +978,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 	public void tick() {
 		super.tick();
 		tickPhysics();
-		if (!(level() instanceof ServerLevel server) || !EntityGlueTickEvents.afterMotion(server, this, this::afterPhysicsTick)) {
+		if (!(level() instanceof ServerLevel server) || !PropTicks.afterMotion(server, this, this::afterPhysicsTick)) {
 			afterPhysicsTick();
 		}
 	}
@@ -1026,7 +1026,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 			if (isRigidlyAttached()) {
 				followFixedAnchor();
 				if (entityGlue != null) {
-					EntityGlueTickEvents.deferFixed(server, this);
+					PropTicks.deferFixed(server, this);
 				}
 				return;
 			}
@@ -1035,7 +1035,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 					if (isGlued()) {
 						setTopSupport(null);
 					}
-					EntityGlueTickEvents.defer(server, this);
+					PropTicks.defer(server, this);
 				} else {
 					wakePhysics();
 				}

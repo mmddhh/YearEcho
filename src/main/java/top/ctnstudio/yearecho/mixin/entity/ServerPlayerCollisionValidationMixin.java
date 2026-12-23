@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
+import top.ctnstudio.yearecho.server.physics.BasinContacts;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
 import top.ctnstudio.yearecho.common.collision.OrientedBox;
@@ -35,7 +35,7 @@ public abstract class ServerPlayerCollisionValidationMixin {
 			Entity mover,
 			AABB box,
 			Operation<Boolean> original) {
-		if (!BasinHeadLandingEvents.hasProps(level)) {
+		if (!BasinContacts.hasProps(level)) {
 			return original.call(level, mover, box);
 		}
 		if (!level.noBlockCollision(mover, box)
@@ -43,7 +43,7 @@ public abstract class ServerPlayerCollisionValidationMixin {
 			return false;
 		}
 		OrientedBox playerBox = OrientedBox.fromAabb(box);
-		for (var target : BasinHeadLandingEvents.nearby(level, box)) {
+		for (var target : BasinContacts.nearby(level, box)) {
 			if (EntityMovementContacts.canCollide(mover, target)
 					&& playerBox.intersects(EntityContactBoxes.at(target))) {
 				return false;
@@ -61,7 +61,7 @@ public abstract class ServerPlayerCollisionValidationMixin {
 			Entity mover,
 			AABB box,
 			Operation<Iterable<VoxelShape>> original) {
-		if (!BasinHeadLandingEvents.hasProps(mover.level())) {
+		if (!BasinContacts.hasProps(mover.level())) {
 			return original.call(level, mover, box);
 		}
 		return Iterables.concat(EntityMovementContacts.ordinaryShapes(mover.level(), mover, box),
@@ -74,7 +74,7 @@ public abstract class ServerPlayerCollisionValidationMixin {
 			AABB oldBox,
 			double x, double y, double z,
 			CallbackInfoReturnable<Boolean> result) {
-		if (!result.getReturnValueZ() && BasinHeadLandingEvents.hasProps(player.level())) {
+		if (!result.getReturnValueZ() && BasinContacts.hasProps(player.level())) {
 			AABB newBox = player.getBoundingBox().move(x - player.getX(), y - player.getY(), z - player.getZ());
 			if (EntityMovementContacts.hasNewPropCollision(player, newBox, oldBox)) {
 				result.setReturnValue(true);

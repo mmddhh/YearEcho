@@ -5,7 +5,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.api.physics.PhysicsMaterial;
-import top.ctnstudio.yearecho.events.EntityMotionEvents;
+import top.ctnstudio.yearecho.server.physics.EntityMotion;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
@@ -21,7 +21,7 @@ public class SegmentContacts {
 
 	public static void resolve(ServerLevel level, ISegmentedBody body, AABB bounds) {
 		AABB area = bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN);
-		var candidates = new LinkedHashSet<>(EntityMotionEvents.movingThrough(level, area));
+		var candidates = new LinkedHashSet<>(EntityMotion.movingThrough(level, area));
 		candidates.removeIf(entity -> !collidable(entity));
 		if (!body.isPhysicsSleeping()) {
 			candidates.addAll(level.getEntities((Entity) null, area, SegmentContacts::collidable));
@@ -29,7 +29,7 @@ public class SegmentContacts {
 		boolean changed = false;
 		for (var entity : candidates) {
 			OrientedBox shape = EntityContactBoxes.at(entity);
-			var start = EntityMotionEvents.startBox(level, entity, shape);
+			var start = EntityMotion.startBox(level, entity, shape);
 			Vec3 motion = start == null ? Vec3.ZERO : shape.center().subtract(start.center());
 			AABB swept = shape.bounds().expandTowards(motion.reverse());
 			if (!swept.intersects(area)) continue;

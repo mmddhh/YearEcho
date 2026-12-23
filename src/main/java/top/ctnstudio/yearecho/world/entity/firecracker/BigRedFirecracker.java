@@ -30,7 +30,7 @@ import top.ctnstudio.yearecho.world.entity.firecracker.BigRedPhysics.Section;
 import top.ctnstudio.yearecho.world.entity.physics.ISegmentedBody;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.world.item.firecracker.BigRedFirecrackerItem;
-import top.ctnstudio.yearecho.events.EntityMotionEvents;
+import top.ctnstudio.yearecho.server.physics.EntityMotion;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
@@ -331,7 +331,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		}
 		if (rest && !sleeping) {
 			sleeping = true;
-			EntityMotionEvents.trackSleeping(this);
+			EntityMotion.trackSleeping(this);
 		} else {
 			if (!rest) {
 				wakePhysics();
@@ -344,7 +344,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 				body -> body.isAlive() && !body.isSpectator() && body != holder())) {
 			Vec3 movement;
 			if (living instanceof ServerPlayer player) {
-				movement = EntityMotionEvents.playerStep(player);
+				movement = EntityMotion.playerStep(player);
 			} else {
 				movement = living.position().subtract(living.xOld, living.yOld, living.zOld).multiply(1, 0, 1);
 				if (movement.horizontalDistanceSqr() < 1E-5) {
@@ -376,7 +376,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 	public void wakePhysics() {
 		if (!sleeping) return;
 		sleeping = false;
-		EntityMotionEvents.untrackSleeping(this);
+		EntityMotion.untrackSleeping(this);
 	}
 
 	@Override
@@ -745,7 +745,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 
 	public static List<BigRedFirecracker> near(Level level, AABB area) {
 		if (level instanceof ServerLevel server) {
-			return EntityMotionEvents.bigRedsNear(server, area);
+			return EntityMotion.bigRedsNear(server, area);
 		}
 		// 客户端按实体中心所在区段索引，查询范围须覆盖长串伸到相邻区块的两端。
 		return level.getEntitiesOfClass(BigRedFirecracker.class, area.inflate(CAPACITY * SECTION_STEP / 2 + 1),

@@ -20,7 +20,6 @@ import top.ctnstudio.yearecho.world.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
-import top.ctnstudio.yearecho.events.EntityMotionEvents;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.util.collision.ContactManifold;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
@@ -61,7 +60,7 @@ public class GrainToolContacts {
 		}
 		var state = ACTIVE.computeIfAbsent(player, GrainToolContacts::new);
 		if (!player.isAlive() || player.isSpectator() || !player.mayBuild() || state.dimension != level.dimension()
-				|| EntityMotionEvents.isDiscontinuous(level, player)) {
+				|| EntityMotion.isDiscontinuous(level, player)) {
 			ACTIVE.remove(player);
 			return;
 		}

@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
-import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
+import top.ctnstudio.yearecho.server.physics.BasinContacts;
 
 @Mixin(EntityLookup.class)
 public abstract class PhysicsPropTrackingMixin {
@@ -20,13 +20,13 @@ public abstract class PhysicsPropTrackingMixin {
 		if (lookup.getEntity(entity.getUUID()) != entity || lookup.getEntity(entity.getId()) != entity) {
 			return;
 		}
-		BasinHeadLandingEvents.trackProp(prop);
+		BasinContacts.trackProp(prop);
 	}
 
 	@Inject(method = "remove", at = @At("HEAD"))
 	private void yearEcho$untrackProp(EntityAccess entity, CallbackInfo callback) {
 		if (entity instanceof PhysicsPropEntity prop) {
-			BasinHeadLandingEvents.untrackProp(prop);
+			BasinContacts.untrackProp(prop);
 		}
 	}
 }

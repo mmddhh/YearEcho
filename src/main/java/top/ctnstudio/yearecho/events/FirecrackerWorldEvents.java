@@ -55,8 +55,6 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.api.physics.BlastField;
-import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.world.blockentity.firecracker.FuseWireBlockEntity;
 import top.ctnstudio.yearecho.common.decoration.HomeDecoration;
@@ -69,7 +67,6 @@ import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.world.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.world.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.world.entity.firework.TwoStageFirecrackerEntity;
-import top.ctnstudio.yearecho.world.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.world.block.firework.ShowBlock;
@@ -88,14 +85,15 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
+import top.ctnstudio.yearecho.server.physics.BasinContacts;
+import top.ctnstudio.yearecho.server.physics.BasinProgress;
+import top.ctnstudio.yearecho.server.physics.BlastPhysics;
+import top.ctnstudio.yearecho.server.physics.EntityMotion;
+import top.ctnstudio.yearecho.server.physics.PropTicks;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerContainerIndex;
-import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
-import top.ctnstudio.yearecho.common.collision.OrientedBox;
-import top.ctnstudio.yearecho.util.entity.BasinHeadLandingUtil;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
@@ -259,65 +257,14 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent
 	public static void onExplosionDetonate(ExplosionEvent.Detonate event) {
-		BasinProgressEvents.beforeBlast(event);
-		applyBlast(event);
-		BasinProgressEvents.afterBlast(event);
-	}
+		if (!(event.getLevel() instanceof ServerLevel server)) return;
 
-	private static void applyBlast(ExplosionEvent.Detonate event) {
-		if (!(event.getLevel() instanceof ServerLevel server)) {
-			return;
-		}
 		Explosion explosion = event.getExplosion();
-		if (explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
-			FlyingBasinEntity.updateTntBasins(server, tnt);
-		}
-		Vec3 center = explosion.center();
-		float power = Math.max(FirecrackerExplosion.SNAP_POWER, explosion.radius());
-		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
-		double range = field.range();
-		double rangeSqr = range * range;
-		ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
-
-		AABB area = new AABB(center, center).inflate(range);
-		List<Entity> bodies = server.getEntities((Entity) null, area,
-				entity -> entity instanceof IPhysicsBody && !(entity instanceof BigRedFirecracker)
-						&& entity.isAlive() && entity.position().distanceToSqr(center) <= rangeSqr);
-		bodies.addAll(BigRedFirecracker.near(server, area));
-		event.getAffectedEntities().removeIf(entity -> entity instanceof BigRedFirecracker
-				|| entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSqr);
-		for (Entity body : bodies) {
-			if (!(body instanceof FlyingBasinEntity basin)) {
-				continue;
-			}
-			OrientedBox basinBox = EntityContactBoxes.at(basin);
-			if (center.subtract(BasinHeadLandingUtil.topCenter(basinBox)).dot(BasinHeadLandingUtil.upAxis(basinBox)) <= 0.1) {
-				OrientedBox riderZone = BasinHeadLandingUtil.riderZone(basinBox, 0.25, 0.8);
-				event.getAffectedEntities().removeIf(entity -> entity != basin
-						&& BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
-			}
-		}
-		if (explosion.getDirectSourceEntity() instanceof FireworkCarrierEntity carrier) {
-			FlyingBasinEntity carried = carrier.carriedBasin();
-			if (carried != null) {
-				carried.releaseFromFireworkBlast(field, launcher);
-			}
-		}
-		for (Entity body : bodies) {
-			if (body instanceof FlyingBasinEntity basin) {
-				basin.launchFromBlast(field, launcher);
-				continue;
-			}
-			if (body == explosion.getDirectSourceEntity() || !(body instanceof IPhysicsBody prop)) {
-				continue;
-			}
-			boolean pushed = prop.applyBlastImpulse(field, 1.0F, 1.2F);
-			if (pushed && body instanceof FireworkCarrierEntity firework && explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
-				firework.markTntImpulse(tnt);
-			}
-		}
+		BasinProgress.beforeBlast(server, explosion);
+		ServerPlayer launcher = BlastPhysics.apply(server, explosion, event.getAffectedEntities());
 		PyroProgress.chain(server, explosion, launcher == null ? null : launcher.getUUID(),
-				owner -> triggerExplosionChainReaction(server, event, explosion, center, owner));
+				owner -> triggerExplosionChainReaction(server, event, explosion, explosion.center(), owner));
+		BasinProgress.afterBlast(server, explosion);
 	}
 
 	private static void triggerExplosionChainReaction(ServerLevel server, ExplosionEvent.Detonate event,
@@ -503,7 +450,10 @@ public class FirecrackerWorldEvents {
 				|| event.getSource().is(DamageTypes.FIREWORKS))) {
 			PyroProgress.blastDamage(level, player);
 		}
-		BasinProgressEvents.fallDamage(event);
+		if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0
+				&& event.getSource().is(DamageTypeTags.IS_FALL)) {
+			BasinProgress.fallDamage(player);
+		}
 	}
 
 	@SubscribeEvent
@@ -523,9 +473,9 @@ public class FirecrackerWorldEvents {
 	}
 
 	public static void itemTicked(EntityTickEvent.Post event) {
-		EntityMotionEvents.afterEntityTick(event.getEntity());
+		EntityMotion.afterEntityTick(event.getEntity());
 		if (event.getEntity() instanceof PrimedTnt tnt && tnt.level() instanceof ServerLevel server
-				&& BasinHeadLandingEvents.hasProps(server)) {
+				&& BasinContacts.hasProps(server)) {
 			FlyingBasinEntity.updateTntBasins(server, tnt);
 		}
 		if (event.getEntity() instanceof ItemEntity item && item.level() instanceof ServerLevel level) {
@@ -536,13 +486,15 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent
 	public static void levelUnloaded(LevelEvent.Unload event) {
-		EntityGlueTickEvents.onLevelUnload(event);
-		if (event.getLevel() instanceof Level level) {
-			BasinHeadLandingEvents.levelUnloaded(level);
-		}
-		if (event.getLevel() instanceof ServerLevel level) {
-			FirecrackerScheduler.levelUnloaded(level);
-			EntityMotionEvents.levelUnloaded(level);
+		if (event.getLevel() instanceof ServerLevel server) {
+			PropTicks.levelUnloaded(server);
+			BasinContacts.levelUnloaded(server);
+			FirecrackerScheduler.levelUnloaded(server);
+			EntityMotion.levelUnloaded(server);
+		} else {
+			if (event.getLevel() instanceof Level level) {
+				BasinContacts.levelUnloaded(level);
+			}
 		}
 	}
 
@@ -553,7 +505,7 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void serverTick(ServerTickEvent.Post event) {
-		EntityMotionEvents.afterServerTick(event);
+		EntityMotion.afterServerTick(event.getServer());
 		FirecrackerScheduler.serverTick(event.getServer());
 	}
 
