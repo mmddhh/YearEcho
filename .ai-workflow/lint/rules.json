@@ -2,6 +2,7 @@
   "scope": "project",
   "role": "default",
   "extends": [
-    "neoforge-1.21.1"
+    "neoforge-1.21.1",
+    "mc-layout"
   ]
 }

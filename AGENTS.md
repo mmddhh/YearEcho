@@ -10,6 +10,8 @@
 
 ## 按需阅读
 
+- 仅处理本仓库 1.21.1 时，从[工作流索引](.ai-workflow/docs/README.md)查询工程和包体检查。过程材料统一按日期分类，历史交接不继承授权。
+
 - 开发、维护或排查本分支模组与资源时，读取[本分支 Minecraft 开发技能](.agents/skills/minecraft-mod-development/SKILL.md)。
 - 准备团队工具、接入腾讯文档、更新策划表或核对团队验收流程时，读取[团队工具与协作速查](docs/team-tools.md)。
 

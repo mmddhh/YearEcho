@@ -1,0 +1,7 @@
+{
+  "release": [
+    "mods/{stem}\\.jar",
+    "mods/ParticleStorm-neoforge-1\\.21\\.1-[^/]+\\.jar",
+    "mods/geckolib-neoforge-1\\.21\\.1-4\\.9\\.6\\.jar"
+  ]
+}
