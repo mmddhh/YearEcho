@@ -11,8 +11,8 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.IOUtilities;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.world.blockentity.firecracker.FuseWireBlockEntity;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
@@ -28,7 +28,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.UUID;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
 
 class ChainProgressChecks {
 	static void verify(GameTestHelper helper, ServerPlayer player) {

@@ -4,7 +4,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.entity.festival.Caishen;
+import top.ctnstudio.yearecho.world.entity.festival.Caishen;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)

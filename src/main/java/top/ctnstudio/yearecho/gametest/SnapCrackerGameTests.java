@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 @GameTestHolder()

@@ -25,6 +25,7 @@ import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 
 /**
  * 客户端只发送尺寸调整和单次左键点击操作。
@@ -63,7 +64,7 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 		return new Action(ball.getId(), SNOW_IMPACT, hit.getLocation(), normal, Block.getId(Blocks.SNOW_BLOCK.defaultBlockState()), 24);
 	}
 
-	static void emit(ServerLevel level, Player player, InteractionHand hand, int count, boolean toss) {
+	public static void emit(ServerLevel level, Player player, InteractionHand hand, int count, boolean toss) {
 		if (hand != InteractionHand.MAIN_HAND) {
 			return;
 		}
@@ -87,7 +88,7 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 		send(level, player, toss ? TOSS : SPRINKLE, tip, state, count);
 	}
 
-	static void send(ServerLevel level, Player player, int kind, Vec3 position, int value, int extra) {
+	public static void send(ServerLevel level, Player player, int kind, Vec3 position, int value, int extra) {
 		Vec3 direction = kind == SWEEP ? Vec3.directionFromRotation(0, player.getYRot()) : player.getLookAngle();
 		PacketDistributor.sendToPlayersNear(level, null, position.x, position.y, position.z, 64,
 				new Action(player.getId(), kind, position, direction, value, extra));

@@ -18,8 +18,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
-import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
+import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
+import top.ctnstudio.yearecho.world.blockentity.firecracker.FuseWireBlockEntity;
 
 import java.util.Map;
 import java.util.WeakHashMap;

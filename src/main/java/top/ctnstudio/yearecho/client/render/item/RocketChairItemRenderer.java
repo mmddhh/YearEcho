@@ -5,7 +5,7 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 import top.ctnstudio.yearecho.client.render.entity.RocketChairRenderer;
 import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
-import top.ctnstudio.yearecho.common.firework.RocketChairItem;
+import top.ctnstudio.yearecho.world.item.firework.RocketChairItem;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class RocketChairItemRenderer implements IClientItemExtensions {

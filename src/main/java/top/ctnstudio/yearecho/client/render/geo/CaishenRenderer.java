@@ -5,7 +5,7 @@ import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.entity.festival.Caishen;
+import top.ctnstudio.yearecho.world.entity.festival.Caishen;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 

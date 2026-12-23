@@ -10,9 +10,9 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.decoration.IncenseItem;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.world.item.decoration.IncenseItem;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class SparklerModel {

@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import top.ctnstudio.yearecho.client.firework.RocketChairClient;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 
 @Mixin(GameRenderer.class)
 public abstract class RocketChairPickMixin {

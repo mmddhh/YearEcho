@@ -18,12 +18,12 @@ import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
 import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
 import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEngine;
 
 public class RocketChairClient {
 	private static final ResourceLocation OAK = YearEcho.id("textures/gui/rocket_chair_oak.png");

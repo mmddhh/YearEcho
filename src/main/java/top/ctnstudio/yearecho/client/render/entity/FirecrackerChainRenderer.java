@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import top.ctnstudio.yearecho.client.decoration.SparklerModel;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class FirecrackerChainRenderer extends EntityRenderer<FirecrackerChainEntity> {

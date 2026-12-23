@@ -27,7 +27,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
+import top.ctnstudio.yearecho.world.entity.festival.NianBeast;
 import top.ctnstudio.yearecho.common.gameplay.festival.NianEncounter;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;

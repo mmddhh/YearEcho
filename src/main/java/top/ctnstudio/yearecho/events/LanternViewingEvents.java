@@ -5,8 +5,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
-import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
+import top.ctnstudio.yearecho.world.block.decoration.ClusterLantern;
+import top.ctnstudio.yearecho.world.block.decoration.FestivalFixture;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 
 public class LanternViewingEvents {

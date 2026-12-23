@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.client.render.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.yearecho.world.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
 public class LargeFireworkTubeRenderer extends GeoEntityRenderer<LargeFireworkTubeEntity> {

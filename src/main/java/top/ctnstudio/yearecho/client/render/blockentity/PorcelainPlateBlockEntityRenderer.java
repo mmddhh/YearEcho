@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
-import top.ctnstudio.yearecho.common.blockentity.festival.PorcelainPlateBlockEntity;
+import top.ctnstudio.yearecho.world.blockentity.festival.PorcelainPlateBlockEntity;
 
 public class PorcelainPlateBlockEntityRenderer implements BlockEntityRenderer<PorcelainPlateBlockEntity> {
 	private final ItemRenderer itemRenderer;

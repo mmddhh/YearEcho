@@ -17,23 +17,23 @@ import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.common.decoration.IncenseItem;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
+import top.ctnstudio.yearecho.world.item.decoration.IncenseItem;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.world.item.firework.LongFireworkTubeItem;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
-import top.ctnstudio.yearecho.common.item.firecracker.SnapCrackerItem;
-import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.FirecrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.SnapCrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
 @SuppressWarnings("deprecation")
 public class FuseIgnitionUtil {

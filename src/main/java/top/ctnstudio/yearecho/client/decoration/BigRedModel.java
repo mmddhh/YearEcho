@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class BigRedModel {

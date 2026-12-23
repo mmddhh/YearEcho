@@ -12,6 +12,8 @@ import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
+import top.ctnstudio.yearecho.world.block.decoration.DoorPrintBlock;
+import top.ctnstudio.yearecho.world.block.decoration.PaperBlock;
 
 public class PaperSurface {
 	public final BlockState state;

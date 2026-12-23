@@ -17,9 +17,9 @@ import net.neoforged.neoforge.client.model.generators.loaders.SeparateTransforms
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
-import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
-import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
+import top.ctnstudio.yearecho.world.block.festival.FeastBlock;
+import top.ctnstudio.yearecho.world.block.festival.GuzhengStandBlock;
+import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoItems;

@@ -6,7 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 

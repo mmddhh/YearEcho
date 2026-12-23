@@ -6,7 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 
 public record RocketChairInputPayload(boolean forward, boolean brake, int steer, float lookYaw, boolean vertical,
                                       boolean dismountPressed) implements CustomPacketPayload {

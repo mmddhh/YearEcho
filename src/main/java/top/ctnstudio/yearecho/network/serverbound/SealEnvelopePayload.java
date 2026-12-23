@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.inventory.RedEnvelopeMenu;
+import top.ctnstudio.yearecho.world.menu.RedEnvelopeMenu;
 
 public class SealEnvelopePayload implements CustomPacketPayload {
 	private static final Type<SealEnvelopePayload> TYPE = new Type<>(YearEcho.id("seal_envelope"));

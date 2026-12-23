@@ -4,6 +4,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
 /**
  * 两个凸盒部件在世界空间的接触区域。法线指向第一个盒子。

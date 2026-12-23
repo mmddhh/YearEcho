@@ -11,7 +11,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 
 /**

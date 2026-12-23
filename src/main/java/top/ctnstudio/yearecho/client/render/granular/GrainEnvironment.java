@@ -16,12 +16,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
 import java.util.ArrayList;
 import java.util.Arrays;

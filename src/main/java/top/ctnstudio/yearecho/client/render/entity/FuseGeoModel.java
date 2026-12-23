@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.client.render.entity;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animation.AnimationState;
 import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
 
 class FuseGeoModel<T extends FireworkCarrierEntity & GeoEntity> extends SimpleGeoModel<T> {
 	FuseGeoModel(String name) {

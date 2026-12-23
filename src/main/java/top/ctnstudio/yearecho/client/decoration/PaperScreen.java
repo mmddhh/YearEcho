@@ -16,7 +16,7 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import top.ctnstudio.yearecho.client.gui.FestivalWidgets.Tile;
 import top.ctnstudio.yearecho.client.gui.FestivalWidgets;
 import top.ctnstudio.yearecho.common.decoration.Ink;
-import top.ctnstudio.yearecho.common.decoration.PaperBlock;
+import top.ctnstudio.yearecho.world.block.decoration.PaperBlock;
 import top.ctnstudio.yearecho.common.decoration.PaperPayload;
 import top.ctnstudio.yearecho.common.decoration.PaperRun;
 import top.ctnstudio.yearecho.common.decoration.PaperSurface;

@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.client.firecracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.client.event.InputEvent;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
 
 public class BigRedFirecrackerControls {
 	public static void use(InputEvent.InteractionKeyMappingTriggered event) {

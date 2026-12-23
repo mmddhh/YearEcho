@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.ctnstudio.yearecho.api.client.HeldItemRenderApi;
 import top.ctnstudio.yearecho.client.render.granular.GrainPose;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.client.firework.RocketChairClient;
 import org.spongepowered.asm.mixin.Unique;
 

@@ -20,11 +20,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import top.ctnstudio.yearecho.common.decoration.DoorPrintBlock;
+import top.ctnstudio.yearecho.world.block.decoration.DoorPrintBlock;
 import top.ctnstudio.yearecho.common.decoration.Ink;
-import top.ctnstudio.yearecho.common.decoration.PaperBlock;
-import top.ctnstudio.yearecho.common.decoration.PaperEntity;
-import top.ctnstudio.yearecho.common.decoration.PaperItem;
+import top.ctnstudio.yearecho.world.block.decoration.PaperBlock;
+import top.ctnstudio.yearecho.world.blockentity.decoration.PaperEntity;
+import top.ctnstudio.yearecho.world.item.decoration.PaperItem;
 import top.ctnstudio.yearecho.common.decoration.PaperRun;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 

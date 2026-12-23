@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.ctnstudio.yearecho.client.firework.RocketChairClient;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 
 @Mixin(Camera.class)
 public abstract class RocketChairCameraMixin {

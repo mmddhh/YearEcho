@@ -8,7 +8,7 @@ import org.joml.Quaternionf;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 

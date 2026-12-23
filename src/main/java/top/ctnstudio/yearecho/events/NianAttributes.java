@@ -1,7 +1,7 @@
 package top.ctnstudio.yearecho.events;
 
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
+import top.ctnstudio.yearecho.world.entity.festival.NianBeast;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 public class NianAttributes {

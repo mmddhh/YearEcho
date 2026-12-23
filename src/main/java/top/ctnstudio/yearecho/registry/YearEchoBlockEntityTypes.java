@@ -5,11 +5,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.blockentity.festival.PorcelainPlateBlockEntity;
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
-import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
-import top.ctnstudio.yearecho.common.decoration.PaperEntity;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainCell;
+import top.ctnstudio.yearecho.world.blockentity.festival.PorcelainPlateBlockEntity;
+import top.ctnstudio.yearecho.world.blockentity.firecracker.FuseWireBlockEntity;
+import top.ctnstudio.yearecho.world.block.decoration.FestivalFixture;
+import top.ctnstudio.yearecho.world.blockentity.decoration.PaperEntity;
+import top.ctnstudio.yearecho.world.blockentity.granular.GrainCell;
 
 @SuppressWarnings("DataFlowIssue")
 public class YearEchoBlockEntityTypes {

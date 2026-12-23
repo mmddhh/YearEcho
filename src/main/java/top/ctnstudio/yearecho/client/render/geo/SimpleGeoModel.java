@@ -6,7 +6,7 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.loading.math.MathParser;
 import top.ctnstudio.yearecho.client.decoration.PyroVisuals;
-import top.ctnstudio.yearecho.common.entity.firework.IPyroAnimatable;
+import top.ctnstudio.yearecho.world.entity.firework.IPyroAnimatable;
 
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animatable.GeoAnimatable;

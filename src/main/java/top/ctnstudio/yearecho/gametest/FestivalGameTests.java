@@ -1,7 +1,7 @@
 package top.ctnstudio.yearecho.gametest;
 
 import net.minecraft.nbt.CompoundTag;
-import top.ctnstudio.yearecho.common.item.firecracker.BigRedFirecrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.BigRedFirecrackerItem;
 
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
@@ -35,25 +35,25 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.physics.BlastField;
-import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
-import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
-import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
-import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
-import top.ctnstudio.yearecho.common.decoration.IncenseItem;
-import top.ctnstudio.yearecho.common.entity.festival.Caishen;
-import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
-import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
+import top.ctnstudio.yearecho.world.block.festival.FeastBlock;
+import top.ctnstudio.yearecho.world.block.festival.GuzhengStandBlock;
+import top.ctnstudio.yearecho.world.blockentity.firecracker.FuseWireBlockEntity;
+import top.ctnstudio.yearecho.world.block.decoration.ClusterLantern;
+import top.ctnstudio.yearecho.world.block.decoration.FestivalFixture;
+import top.ctnstudio.yearecho.world.item.decoration.IncenseItem;
+import top.ctnstudio.yearecho.world.entity.festival.Caishen;
+import top.ctnstudio.yearecho.world.entity.festival.FestivalChild;
+import top.ctnstudio.yearecho.world.entity.festival.NianBeast;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
-import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
-import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
-import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.world.item.festival.RedEnvelopeItem;
+import top.ctnstudio.yearecho.world.item.firecracker.FirecrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
@@ -66,7 +66,7 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
 import java.util.List;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)

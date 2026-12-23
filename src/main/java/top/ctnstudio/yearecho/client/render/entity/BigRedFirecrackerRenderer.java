@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import top.ctnstudio.yearecho.client.decoration.BigRedModel;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class BigRedFirecrackerRenderer extends EntityRenderer<BigRedFirecracker> {

@@ -12,8 +12,8 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import top.ctnstudio.yearecho.client.decoration.PyroVisuals;
-import top.ctnstudio.yearecho.common.entity.firework.IPyroAnimatable;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.IPyroAnimatable;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 
 class PyroGlowLayer<T extends Entity & IPyroAnimatable> extends GeoRenderLayer<T> {
 	PyroGlowLayer(GeoRenderer<T> renderer) {

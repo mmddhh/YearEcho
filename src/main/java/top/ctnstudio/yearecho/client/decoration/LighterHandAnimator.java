@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
-import top.ctnstudio.yearecho.common.item.firecracker.LighterItem;
+import top.ctnstudio.yearecho.world.item.firecracker.LighterItem;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 
 import java.util.EnumMap;

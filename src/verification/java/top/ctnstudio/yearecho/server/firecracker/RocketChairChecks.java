@@ -1,6 +1,6 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEngine;
 
 import java.util.ArrayList;
 import java.util.List;

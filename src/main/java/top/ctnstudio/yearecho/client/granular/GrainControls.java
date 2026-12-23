@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepArea;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 import top.ctnstudio.yearecho.registry.YearEchoItems;

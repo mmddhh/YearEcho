@@ -8,10 +8,10 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
+import top.ctnstudio.yearecho.world.entity.festival.FestivalChild;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalTrade;
-import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
+import top.ctnstudio.yearecho.world.item.festival.RedEnvelopeItem;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 public class FestivalVisitEvents {

@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
-import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
+import top.ctnstudio.yearecho.world.entity.festival.NianBeast;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class NianBeastRenderer extends GeoEntityRenderer<NianBeast> {

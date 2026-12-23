@@ -18,7 +18,7 @@ import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
 import top.ctnstudio.yearecho.client.granular.GrainOptions;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 import top.ctnstudio.yearecho.common.gameplay.granular.RegionLedger;
 
 import java.nio.IntBuffer;

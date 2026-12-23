@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 
 /**
  * 按材料统计数量的稀疏表。空气条目用来表示装饰纸屑。

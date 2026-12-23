@@ -18,6 +18,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
+import top.ctnstudio.yearecho.world.block.decoration.DoorPrintBlock;
+import top.ctnstudio.yearecho.world.block.decoration.PaperBlock;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF;
 
@@ -29,14 +31,14 @@ public class HomeDecoration {
 		return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.FACING) == face;
 	}
 
-	static void chestBlessing(Level level, BlockPos pos, Direction face) {
+	public static void chestBlessing(Level level, BlockPos pos, Direction face) {
 		if (level instanceof ServerLevel server && chestFront(level.getBlockState(pos.relative(face.getOpposite())), face)) {
 			Vec3 center = pos.getCenter().add(-0.4 * face.getStepX(), -0.2, -0.4 * face.getStepZ());
 			server.sendParticles(ParticleTypes.HAPPY_VILLAGER, center.x, center.y, center.z, 12, 0.18, 0.16, 0.18, 0.02);
 		}
 	}
 
-	static void placed(ServerPlayer player, Level level, BlockPos pos, BlockState state, int length) {
+	public static void placed(ServerPlayer player, Level level, BlockPos pos, BlockState state, int length) {
 		Direction face = PaperBlock.face(state);
 		if (!face.getAxis().isHorizontal()) {
 			return;
@@ -187,11 +189,11 @@ public class HomeDecoration {
 	}
 
 	// 即使两张门神画像互换位置，每对有效门神也只由一扇门的下半部执行更新。
-	static boolean wardAnchor(BlockState state) {
+	public static boolean wardAnchor(BlockState state) {
 		return state.is(YearEchoBlocks.QIN_QIONG_PRINT.get()) || state.is(YearEchoBlocks.ZHONG_KUI_PRINT.get());
 	}
 
-	static void tickWard(Level level, BlockPos pos, BlockState state) {
+	public static void tickWard(Level level, BlockPos pos, BlockState state) {
 		if ((level.getGameTime() + pos.hashCode()) % WARD_INTERVAL != 0) {
 			return;
 		}

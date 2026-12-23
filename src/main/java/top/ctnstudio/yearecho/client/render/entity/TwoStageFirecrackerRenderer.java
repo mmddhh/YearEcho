@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.client.render.entity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
+import top.ctnstudio.yearecho.world.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
 public class TwoStageFirecrackerRenderer extends GeoEntityRenderer<TwoStageFirecrackerEntity> {

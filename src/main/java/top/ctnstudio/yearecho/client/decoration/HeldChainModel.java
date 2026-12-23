@@ -16,9 +16,9 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.api.client.HeldItemRenderApi;
-import top.ctnstudio.yearecho.common.entity.firework.ChainBodyPhysics;
-import top.ctnstudio.yearecho.common.entity.firework.ChainSwing;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.entity.firework.ChainBodyPhysics;
+import top.ctnstudio.yearecho.world.entity.firework.ChainSwing;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 

@@ -14,8 +14,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
-import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
+import top.ctnstudio.yearecho.world.block.decoration.ClusterLantern;
+import top.ctnstudio.yearecho.world.block.decoration.FestivalFixture;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 import java.util.List;

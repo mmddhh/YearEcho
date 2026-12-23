@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.inventory.RedEnvelopeMenu;
+import top.ctnstudio.yearecho.world.menu.RedEnvelopeMenu;
 import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 
 public class RedEnvelopeScreen extends AbstractContainerScreen<RedEnvelopeMenu> {

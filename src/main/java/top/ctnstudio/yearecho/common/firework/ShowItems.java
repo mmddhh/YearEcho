@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
@@ -155,7 +155,7 @@ public class ShowItems {
 		return true;
 	}
 
-	static @Nullable FireworkRocketEntity spawnRocket(ServerLevel level, @Nullable Entity owner, Vec3 origin,
+	public static @Nullable FireworkRocketEntity spawnRocket(ServerLevel level, @Nullable Entity owner, Vec3 origin,
 	                                                  Vec3 axis, @Nullable Fireworks inherited,
 	                                                  @Nullable FireworkProgram program, int index) {
 		var payload = new ItemStack(Items.FIREWORK_ROCKET);

@@ -10,19 +10,19 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-class GuzhengScore {
-	static final int MAX_NOTES = 512;
-	static final int MAX_TICKS = 20 * 180;
-	static final int KEYS = 21;
-	private static final String TAG = "yearecho_guzheng";
-	private static final int[] SCALE = {0, 2, 4, 5, 7, 9, 11};
+public class GuzhengScore {
+	public static final int MAX_NOTES = 512;
+	public static final int MAX_TICKS = 20 * 180;
+	public static final int KEYS = 21;
+	public static final String TAG = "yearecho_guzheng";
+	public static final int[] SCALE = {0, 2, 4, 5, 7, 9, 11};
 
 	// 最低 8 位存琴键编号，其余位存相对服务端起始刻的偏移量。
-	static int encode(int tick, int key) {
+	public static int encode(int tick, int key) {
 		return (tick << 8) | key;
 	}
 
-	static int[] read(ItemStack sheet) {
+	public static int[] read(ItemStack sheet) {
 		if (!sheet.is(YearEchoItems.SHEET_MUSIC.get())) {
 			return new int[0];
 		}
@@ -50,13 +50,13 @@ class GuzhengScore {
 		return notes;
 	}
 
-	static ItemStack write(int[] notes) {
+	public static ItemStack write(int[] notes) {
 		ItemStack sheet = new ItemStack(YearEchoItems.SHEET_MUSIC.get());
 		CustomData.update(DataComponents.CUSTOM_DATA, sheet, tag -> tag.putIntArray(TAG, notes));
 		return sheet;
 	}
 
-	static void play(ServerLevel level, BlockPos pos, int key) {
+	public static void play(ServerLevel level, BlockPos pos, int key) {
 		var sound = switch (key / 7) {
 			case 0 -> SoundEvents.NOTE_BLOCK_GUITAR;
 			case 1 -> SoundEvents.NOTE_BLOCK_HARP;

@@ -12,6 +12,10 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.world.block.decoration.DoorPrintBlock;
+import top.ctnstudio.yearecho.world.block.decoration.PaperBlock;
+import top.ctnstudio.yearecho.world.blockentity.decoration.PaperEntity;
+import top.ctnstudio.yearecho.world.item.decoration.PaperItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -73,7 +77,7 @@ public class PaperRun {
 		return new PaperRun(start, state, tiles);
 	}
 
-	static int count(Level level, BlockState state, BlockPos pos, Direction step) {
+	public static int count(Level level, BlockState state, BlockPos pos, Direction step) {
 		if (!state.hasProperty(PaperBlock.PART)) {
 			return 0;
 		}
@@ -131,7 +135,7 @@ public class PaperRun {
 		}
 	}
 
-	static boolean collect(Level level, BlockPos pos, BlockState state, PaperEntity paper, Player player) {
+	public static boolean collect(Level level, BlockPos pos, BlockState state, PaperEntity paper, Player player) {
 		if (level.isClientSide() || state.is(YearEchoBlocks.FU.get()) || state.getBlock() instanceof DoorPrintBlock) {
 			return false;
 		}

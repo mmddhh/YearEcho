@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.lwjgl.glfw.GLFW;
-import top.ctnstudio.yearecho.common.gameplay.festival.GuzhengMenu;
+import top.ctnstudio.yearecho.world.menu.GuzhengMenu;
 
 import java.util.HashSet;
 import java.util.Set;

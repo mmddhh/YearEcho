@@ -13,8 +13,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.client.effect.CrossfadeLoopSound.Layer;
 import top.ctnstudio.yearecho.client.render.entity.RocketChairRenderer;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
-import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEngine;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
 public class RocketChairExhaust {

@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.client.festival;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.network.chat.Component;
-import top.ctnstudio.yearecho.common.item.festival.FestivalGuideItem;
+import top.ctnstudio.yearecho.world.item.festival.FestivalGuideItem;
 import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 
 import java.util.ArrayList;

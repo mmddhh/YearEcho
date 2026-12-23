@@ -16,7 +16,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import top.ctnstudio.yearecho.client.render.entity.GranularRenderer;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 import top.ctnstudio.yearecho.common.gameplay.granular.RegionLedger;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 

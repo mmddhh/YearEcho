@@ -1,8 +1,8 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
 import net.minecraft.world.phys.shapes.Shapes;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedPhysics;
-import top.ctnstudio.yearecho.common.entity.firecracker.BigRedPhysics.Section;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedPhysics;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedPhysics.Section;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
@@ -11,9 +11,9 @@ import top.ctnstudio.yearecho.client.creative.CreativeChecks;
 import top.ctnstudio.yearecho.client.decoration.FixtureChecks;
 import top.ctnstudio.yearecho.client.decoration.InkChecks;
 import top.ctnstudio.yearecho.client.granular.GrainConfigChecks;
-import top.ctnstudio.yearecho.common.entity.firework.ChainBodyPhysics;
-import top.ctnstudio.yearecho.common.entity.physics.BodyMass;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
+import top.ctnstudio.yearecho.world.entity.firework.ChainBodyPhysics;
+import top.ctnstudio.yearecho.world.entity.physics.BodyMass;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
 import java.io.IOException;
 import java.util.ArrayList;
