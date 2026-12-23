@@ -306,8 +306,7 @@ public class FirecrackerClientEvents {
 		event.registerEntityRenderer(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), context -> new FireworkTubeRenderer(context, "firework_tube_long"));
 		event.registerEntityRenderer(YearEchoEntityTypes.FIREWORK_ROCKET.get(), context -> new FireworkTubeRenderer(context, "firework_rocket"));
 		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), TwoStageFirecrackerRenderer::new);
-		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_CHAIN.get(),
-				context -> new FirecrackerChainRenderer(context));
+		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_CHAIN.get(), FirecrackerChainRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), LargeFireworkTubeRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.NIAN_BEAST.get(), NianBeastRenderer::new);
