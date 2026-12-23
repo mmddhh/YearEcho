@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 
 import java.util.EnumMap;
 
-final class LighterHandAnimator {
+class LighterHandAnimator {
 	private static final EnumMap<InteractionHand, LighterHandAnimator> HANDS = new EnumMap<>(InteractionHand.class);
 	private final int slot;
 	private final HumanoidArm arm;

@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
-import top.ctnstudio.yearecho.mixin.entity.FireworkRocketInvoker;
+import top.ctnstudio.yearecho.mixin.entity.FireworkRocketAccessor;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public final class LongFireworkTubeItem extends Item {
+public class LongFireworkTubeItem extends Item {
 	public LongFireworkTubeItem(Properties properties) {
 		super(properties.stacksTo(1));
 	}
@@ -38,7 +38,7 @@ public final class LongFireworkTubeItem extends Item {
 				return false;
 			}
 			// 先更新背包再结算伤害，防止玩家被这一发炸死后掉落发射前的物品栈。
-			bursts.add(() -> ((FireworkRocketInvoker) rocket).yearEcho$explode());
+			bursts.add(() -> ((FireworkRocketAccessor) rocket).yearEcho$explode());
 			return true;
 		}
 		var axis = player.getLookAngle();

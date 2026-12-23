@@ -18,7 +18,7 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 import java.util.List;
 
-public final class RocketChairItem extends Item implements GeoItem {
+public class RocketChairItem extends Item implements GeoItem {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	private final boolean bamboo;
 

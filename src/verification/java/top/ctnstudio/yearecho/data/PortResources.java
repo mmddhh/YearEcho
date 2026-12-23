@@ -16,7 +16,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
 
-public final class PortResources {
+public class PortResources {
 	private static final String MOD_ID = YearEcho.MOD_ID;
 	private static final Gson JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -94,13 +94,19 @@ public final class PortResources {
 				icon.add("item", icon.remove("id"));
 				icon.remove("count");
 			}
-		} else if (path.contains("/recipe/") && data.has("result")) {
-			JsonObject result = data.getAsJsonObject("result");
-			result.add("item", result.remove("id"));
-		} else if (path.contains("/loot_table/")) {
-			convertBlockDrops(data);
-		} else if (path.contains("/tags/entity_type/")) {
-			convertEntityTypeTag(data);
+		} else {
+			if (path.contains("/recipe/") && data.has("result")) {
+				JsonObject result = data.getAsJsonObject("result");
+				result.add("item", result.remove("id"));
+			} else {
+			if (path.contains("/loot_table/")) {
+					convertBlockDrops(data);
+				} else {
+				if (path.contains("/tags/entity_type/")) {
+						convertEntityTypeTag(data);
+					}
+			}
+		}
 		}
 		String legacyPath = path.replace("/advancement/", "/advancements/").replace("/recipe/", "/recipes/")
 				.replace("/loot_table/", "/loot_tables/").replace("/tags/item/", "/tags/items/")
@@ -128,19 +134,21 @@ public final class PortResources {
 	private static void convertPredicates(JsonElement value) {
 		if (value.isJsonArray()) {
 			value.getAsJsonArray().forEach(PortResources::convertPredicates);
-		} else if (value.isJsonObject()) {
-			JsonObject object = value.getAsJsonObject();
-			if (object.has("items") && object.get("items").isJsonPrimitive()) {
-				String item = object.remove("items").getAsString();
-				if (item.startsWith("#")) {
-					object.addProperty("tag", item.substring(1));
-				} else {
-					JsonArray items = new JsonArray();
-					items.add(item);
-					object.add("items", items);
+		} else {
+			if (value.isJsonObject()) {
+				JsonObject object = value.getAsJsonObject();
+				if (object.has("items") && object.get("items").isJsonPrimitive()) {
+					String item = object.remove("items").getAsString();
+					if (item.startsWith("#")) {
+						object.addProperty("tag", item.substring(1));
+					} else {
+						JsonArray items = new JsonArray();
+						items.add(item);
+						object.add("items", items);
+					}
 				}
+				object.entrySet().forEach(entry -> convertPredicates(entry.getValue()));
 			}
-			object.entrySet().forEach(entry -> convertPredicates(entry.getValue()));
 		}
 	}
 	private static void convertBlockDrops(JsonObject loot) {
@@ -207,41 +215,47 @@ public final class PortResources {
 				atlas.add("sources", items);
 				write(output.resolve("assets/minecraft/atlases/items.json"), atlas);
 			}
-		} else if (path.contains("/recipe/")) {
-			if (!data.has("result") && data.get("type").getAsString().startsWith(MOD_ID + ":")) {
-				data.remove("category");
-			}
-			if (data.has("ingredients")) {
-				data.add("ingredients", ingredient(data.get("ingredients")));
-			}
-
-			if (data.has("key")) {
-				for (var entry : data.getAsJsonObject("key").entrySet()) {
-					entry.setValue(ingredient(entry.getValue()));
+		} else {
+			if (path.contains("/recipe/")) {
+				if (!data.has("result") && data.get("type").getAsString().startsWith(MOD_ID + ":")) {
+					data.remove("category");
 				}
+				if (data.has("ingredients")) {
+					data.add("ingredients", ingredient(data.get("ingredients")));
+				}
+
+				if (data.has("key")) {
+					for (var entry : data.getAsJsonObject("key").entrySet()) {
+						entry.setValue(ingredient(entry.getValue()));
+					}
+				}
+			} else {
+			if (path.contains("/advancement/") && data.has("display")) {
+					JsonObject display = data.getAsJsonObject("display");
+					if (display.has("background")) {
+						String texture = display.get("background").getAsString();
+						display.addProperty("background", texture.replace(":textures/", ":").replaceFirst("\\.png$", ""));
+					}
+				} else {
+				if (path.contains("/models/item/") && !path.endsWith("/firework_sparkler_lit.json")) {
+						String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
+						JsonObject model = displayModel(item);
+						if (item.equals("firework_sparkler")) {
+							data.remove("overrides");
+							JsonObject condition = new JsonObject();
+							condition.addProperty("type", "minecraft:condition");
+							condition.addProperty("property", "minecraft:has_component");
+							condition.addProperty("component", MOD_ID + ":fuse");
+							condition.add("on_true", displayModel("firework_sparkler_lit"));
+							condition.add("on_false", model);
+							model = condition;
+						}
+						JsonObject definition = new JsonObject();
+						definition.add("model", model);
+						write(output.resolve(path.replace("/models/item/", "/items/")), definition);
+					}
 			}
-		} else if (path.contains("/advancement/") && data.has("display")) {
-			JsonObject display = data.getAsJsonObject("display");
-			if (display.has("background")) {
-				String texture = display.get("background").getAsString();
-				display.addProperty("background", texture.replace(":textures/", ":").replaceFirst("\\.png$", ""));
-			}
-		} else if (path.contains("/models/item/") && !path.endsWith("/firework_sparkler_lit.json")) {
-			String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
-			JsonObject model = displayModel(item);
-			if (item.equals("firework_sparkler")) {
-				data.remove("overrides");
-				JsonObject condition = new JsonObject();
-				condition.addProperty("type", "minecraft:condition");
-				condition.addProperty("property", "minecraft:has_component");
-				condition.addProperty("component", MOD_ID + ":fuse");
-				condition.add("on_true", displayModel("firework_sparkler_lit"));
-				condition.add("on_false", model);
-				model = condition;
-			}
-			JsonObject definition = new JsonObject();
-			definition.add("model", model);
-			write(output.resolve(path.replace("/models/item/", "/items/")), definition);
+		}
 		}
 		write(output.resolve(path), data);
 	}

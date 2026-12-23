@@ -5,7 +5,7 @@ import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.client.event.InputEvent;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 
-public final class BigRedFirecrackerControls {
+public class BigRedFirecrackerControls {
 	public static void use(InputEvent.InteractionKeyMappingTriggered event) {
 		if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND) {
 			return;

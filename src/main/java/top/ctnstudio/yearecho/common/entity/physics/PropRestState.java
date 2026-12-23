@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
 @SuppressWarnings("deprecation")
-final class PropRestState {
+class PropRestState {
 	static final double TOLERANCE = 0.01;
 	private static final int QUIET_TICKS = 20;
 	private final Quaternionf orientation;

@@ -30,7 +30,7 @@ import java.nio.file.Files;
 import java.util.UUID;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 
-final class ChainProgressChecks {
+class ChainProgressChecks {
 	static void verify(GameTestHelper helper, ServerPlayer player) {
 		ServerLevel level = helper.getLevel();
 		var storage = level.getDataStorage();

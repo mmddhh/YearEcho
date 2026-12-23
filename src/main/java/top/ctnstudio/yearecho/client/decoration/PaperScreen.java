@@ -26,7 +26,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public final class PaperScreen extends Screen {
+public class PaperScreen extends Screen {
 	private static final String KEY = "screen.yearecho.paper.";
 	private static final int TOP = 54;
 	private static final int FOOT = 34;
@@ -267,8 +267,10 @@ public final class PaperScreen extends Screen {
 			}
 			if (error != null) {
 				notice = "invalid_font";
-			} else if (file != null) {
-				onFilesDrop(List.of(file));
+			} else {
+				if (file != null) {
+					onFilesDrop(List.of(file));
+				}
 			}
 		}, client);
 	}
@@ -391,20 +393,28 @@ public final class PaperScreen extends Screen {
 				if (typing) {
 					fonts.discover();
 				}
-			} else if (typing && mouseX >= inputLeft() && mouseX < inputRight()) {
-				placeCaret(mouseX);
-			} else if (typing && mouseX >= 58 && mouseX < inputLeft() - 84) {
-				choosing = true;
-				fontScroll = Math.min(canvas.layer().font, fonts.count() - fontRows());
-			} else if (typing && mouseY >= 32 && mouseY < 50) {
-				var layer = canvas.layer();
-				canvas.begin();
-				if (mouseX >= inputLeft() - 80 && mouseX < inputLeft() - 44) {
-					layer.vertical = !layer.vertical;
-				} else if (mouseX >= inputLeft() - 40 && mouseX < inputLeft() - 4) {
-					layer.autoWrap = !layer.autoWrap;
+			} else {
+				if (typing && mouseX >= inputLeft() && mouseX < inputRight()) {
+					placeCaret(mouseX);
+				} else {
+				if (typing && mouseX >= 58 && mouseX < inputLeft() - 84) {
+						choosing = true;
+						fontScroll = Math.min(canvas.layer().font, fonts.count() - fontRows());
+					} else {
+					if (typing && mouseY >= 32 && mouseY < 50) {
+							var layer = canvas.layer();
+							canvas.begin();
+							if (mouseX >= inputLeft() - 80 && mouseX < inputLeft() - 44) {
+								layer.vertical = !layer.vertical;
+							} else {
+								if (mouseX >= inputLeft() - 40 && mouseX < inputLeft() - 4) {
+									layer.autoWrap = !layer.autoWrap;
+								}
+							}
+							canvas.finish();
+						}
 				}
-				canvas.finish();
+			}
 			}
 			return true;
 		}
@@ -451,21 +461,23 @@ public final class PaperScreen extends Screen {
 		if (button == 2) {
 			left += deltaX;
 			top += deltaY;
-		} else if (typing) {
-			var layer = canvas.layer();
-			if (rotating) {
-				TextFrame frame = frame();
-				if (Math.hypot(mouseX - frame.centerX, mouseY - frame.centerY) < 3) {
-					return true;
-				}
-				layer.rotation = (frame.angle(mouseX, mouseY) + rotationOffset) % 360;
-			} else {
-				layer.centerX += deltaX * Ink.SIZE / scale;
-				layer.centerY += deltaY * Ink.SIZE / scale;
-			}
-			canvas.changed();
 		} else {
-			paint(mouseX, mouseY);
+			if (typing) {
+				var layer = canvas.layer();
+				if (rotating) {
+					TextFrame frame = frame();
+					if (Math.hypot(mouseX - frame.centerX, mouseY - frame.centerY) < 3) {
+						return true;
+					}
+					layer.rotation = (frame.angle(mouseX, mouseY) + rotationOffset) % 360;
+				} else {
+					layer.centerX += deltaX * Ink.SIZE / scale;
+					layer.centerY += deltaY * Ink.SIZE / scale;
+				}
+				canvas.changed();
+			} else {
+				paint(mouseX, mouseY);
+			}
 		}
 		lastX = mouseX;
 		lastY = mouseY;
@@ -495,17 +507,19 @@ public final class PaperScreen extends Screen {
 		}
 		if (choosing) {
 			fontScroll = Math.max(0, Math.min(fonts.count() - fontRows(), fontScroll - (int) Math.signum(scrollY)));
-		} else if (typing) {
-			canvas.begin();
-			var layer = canvas.layer();
-			int delta = (int) Math.signum(scrollY) * Math.max(1, layer.size / 10);
-			layer.size = Math.min(256, Math.max(2, layer.size + delta));
-			canvas.finish();
 		} else {
-			double next = Math.max(4, Math.min(1536, scale * Math.pow(1.2, scrollY)));
-			left = mouseX - (mouseX - left) * next / scale;
-			top = mouseY - (mouseY - top) * next / scale;
-			scale = next;
+			if (typing) {
+				canvas.begin();
+				var layer = canvas.layer();
+				int delta = (int) Math.signum(scrollY) * Math.max(1, layer.size / 10);
+				layer.size = Math.min(256, Math.max(2, layer.size + delta));
+				canvas.finish();
+			} else {
+				double next = Math.max(4, Math.min(1536, scale * Math.pow(1.2, scrollY)));
+				left = mouseX - (mouseX - left) * next / scale;
+				top = mouseY - (mouseY - top) * next / scale;
+				scale = next;
+			}
 		}
 		return true;
 	}

@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.registry.YearEchoRecipeSerializers;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
-public final class UnwaxingRecipe extends CustomRecipe {
+public class UnwaxingRecipe extends CustomRecipe {
 	public UnwaxingRecipe(CraftingBookCategory category) {
 		super(category);
 	}
@@ -28,8 +28,10 @@ public final class UnwaxingRecipe extends CustomRecipe {
 			ItemStack stack = input.getItem(slot);
 			if (stack.is(YearEchoItemTags.UNWAXABLE_ITEMS) && FirecrackerWaterproof.hasCoating(stack)) {
 				target = stack;
-			} else if (FirecrackerWaterproof.isUnwaxTool(stack)) {
-				hasTool = true;
+			} else {
+				if (FirecrackerWaterproof.isUnwaxTool(stack)) {
+					hasTool = true;
+				}
 			}
 		}
 		return hasTool ? target : ItemStack.EMPTY;
@@ -56,9 +58,11 @@ public final class UnwaxingRecipe extends CustomRecipe {
 				ItemStack tool = stack.copyWithCount(1);
 				if (!tool.isDamageableItem()) {
 					remaining.set(slot, tool);
-				} else if (tool.getDamageValue() + 1 < tool.getMaxDamage()) {
-					tool.setDamageValue(tool.getDamageValue() + 1);
-					remaining.set(slot, tool);
+				} else {
+					if (tool.getDamageValue() + 1 < tool.getMaxDamage()) {
+						tool.setDamageValue(tool.getDamageValue() + 1);
+						remaining.set(slot, tool);
+					}
 				}
 			}
 		}

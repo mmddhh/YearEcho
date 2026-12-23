@@ -38,7 +38,7 @@ import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 
-public final class FestivalInteractionChecks {
+public class FestivalInteractionChecks {
 	private static final InteractionHand MAIN = InteractionHand.MAIN_HAND;
 	private static final InteractionHand OFF = InteractionHand.OFF_HAND;
 

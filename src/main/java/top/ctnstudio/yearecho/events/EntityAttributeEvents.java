@@ -8,7 +8,7 @@ import top.ctnstudio.yearecho.common.entity.festival.Caishen;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class EntityAttributeEvents {
+public class EntityAttributeEvents {
 	@SubscribeEvent
 	public static void attributes(EntityAttributeCreationEvent event) {
 		FestivalChildAttributes.register(event);

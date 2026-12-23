@@ -7,7 +7,7 @@ import top.ctnstudio.yearecho.util.client.creative.CreativeTabBannerUtil;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class CreativeTabScreenState {
+public class CreativeTabScreenState {
 	static final int BANNER_ROWS = 2;
 	final List<Banner> banners = new ArrayList<>();
 	private int rows;

@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public final class EntityGlueTickEvents {
+public class EntityGlueTickEvents {
 	private static final Map<ServerLevel, Participants> LEVELS = new IdentityHashMap<>();
 
 	public static void deferFixed(ServerLevel level, PhysicsPropEntity prop) {
@@ -240,7 +240,7 @@ public final class EntityGlueTickEvents {
 		}
 	}
 
-	private static final class Participants {
+	private static class Participants {
 		final Set<PhysicsPropEntity> pending = new LinkedHashSet<>();
 		final Set<PhysicsPropEntity> fixed = new LinkedHashSet<>();
 		final Map<PhysicsPropEntity, Runnable> afterMotion = new IdentityHashMap<>();

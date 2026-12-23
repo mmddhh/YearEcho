@@ -9,7 +9,7 @@ import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
 import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 
-public final class LanternViewingEvents {
+public class LanternViewingEvents {
 	public static void watchLantern(PlayerTickEvent.Post event) {
 		if (!(event.getEntity() instanceof ServerPlayer player) || player.isSpectator()
 				|| !player.isAlive() || player.tickCount % 10 != 0) {

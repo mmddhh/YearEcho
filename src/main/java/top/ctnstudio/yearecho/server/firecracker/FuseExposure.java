@@ -33,7 +33,7 @@ import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
 @SuppressWarnings("deprecation")
-public final class FuseExposure {
+public class FuseExposure {
 	private static final double CONTACT_EPSILON = 1.0E-6;
 	private static final float WATER_CHANCE = 0.70F;
 	private static final float POWDER_SNOW_CHANCE = 0.30F;
@@ -168,24 +168,26 @@ public final class FuseExposure {
 						player.containerMenu.broadcastChanges();
 					}
 				}
-			} else if (target.distanceToSqr(impact) < 16.0) {
-				switch (target) {
-					case ItemEntity item when vulnerableFuse(item.getItem()) != null -> {
-						ItemStack updated = item.getItem().copy();
-						if (splashStack(level, updated, item.position())) {
-							extinguished |= FirecrackerItem.canLight(updated);
-							item.setItem(updated);
+			} else {
+				if (target.distanceToSqr(impact) < 16.0) {
+					switch (target) {
+						case ItemEntity item when vulnerableFuse(item.getItem()) != null -> {
+							ItemStack updated = item.getItem().copy();
+							if (splashStack(level, updated, item.position())) {
+								extinguished |= FirecrackerItem.canLight(updated);
+								item.setItem(updated);
+							}
 						}
-					}
-					case ThrownFirecracker thrown when vulnerableFuse(thrown.getItem()) != null -> {
-						ItemStack updated = thrown.getItem().copy();
-						if (splashStack(level, updated, thrown.position())) {
-							extinguished |= FirecrackerItem.canLight(updated);
-							thrown.setItem(updated);
+						case ThrownFirecracker thrown when vulnerableFuse(thrown.getItem()) != null -> {
+							ItemStack updated = thrown.getItem().copy();
+							if (splashStack(level, updated, thrown.position())) {
+								extinguished |= FirecrackerItem.canLight(updated);
+								thrown.setItem(updated);
+							}
 						}
-					}
-					case FireworkCarrierEntity firework -> firework.splashFuse(level, WATER_CHANCE);
-					default -> {
+						case FireworkCarrierEntity firework -> firework.splashFuse(level, WATER_CHANCE);
+						default -> {
+						}
 					}
 				}
 			}

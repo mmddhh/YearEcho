@@ -16,10 +16,7 @@ import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 /**
  * 手持物品共用渲染流程的公开入口。
  */
-public final class HeldItemRenderApi {
-	private HeldItemRenderApi() {
-	}
-
+public class HeldItemRenderApi {
 	public static void animateArm(ModelPart arm, ItemStack stack, boolean left, float time, float pitch) {
 		HeldEffects.pose(arm, stack, left, time, pitch);
 	}

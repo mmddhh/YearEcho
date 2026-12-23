@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class FragileBlocks {
+public class FragileBlocks {
 	private static boolean fragile(BlockState state) {
 		return state.is(Blocks.DECORATED_POT) || state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES);
 	}

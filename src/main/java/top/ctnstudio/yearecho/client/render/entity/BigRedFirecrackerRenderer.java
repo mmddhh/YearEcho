@@ -9,7 +9,7 @@ import top.ctnstudio.yearecho.client.decoration.BigRedModel;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
-public final class BigRedFirecrackerRenderer extends EntityRenderer<BigRedFirecracker> {
+public class BigRedFirecrackerRenderer extends EntityRenderer<BigRedFirecracker> {
 	public BigRedFirecrackerRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}

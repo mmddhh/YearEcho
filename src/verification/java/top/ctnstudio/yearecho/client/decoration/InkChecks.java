@@ -25,7 +25,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-public final class InkChecks {
+public class InkChecks {
 	public static void main(String[] args) throws IOException {
 		run();
 		if (args.length == 2) {
@@ -102,6 +102,10 @@ public final class InkChecks {
 		check(canvas.save(fonts).equals(painted), "Undo");
 		canvas.history(true);
 		check(!canvas.save(fonts).equals(painted), "Redo");
+		checkTextLayout(fonts);
+	}
+
+	private static void checkTextLayout(PaperFonts fonts) throws IOException {
 		var text = new PixelCanvas(List.of("", ""), false, false);
 		text.begin();
 		text.layer().text = "A\nB";

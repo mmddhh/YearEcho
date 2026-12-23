@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import top.ctnstudio.yearecho.registry.YearEchoBlockEntityTypes;
 
-public final class PorcelainPlateBlockEntity extends BlockEntity {
+public class PorcelainPlateBlockEntity extends BlockEntity {
 	private ItemStack displayedItem = ItemStack.EMPTY;
 	private float itemYaw;
 

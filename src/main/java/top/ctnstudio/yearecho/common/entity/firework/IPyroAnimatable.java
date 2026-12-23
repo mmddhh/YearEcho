@@ -8,7 +8,7 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
 
-public interface PyroAnimatable extends GeoEntity {
+public interface IPyroAnimatable extends GeoEntity {
 	RawAnimation BURN = RawAnimation.begin().thenLoop("animation.yearecho.pyro.burn");
 	RawAnimation RECOIL = RawAnimation.begin().thenPlay("animation.yearecho.pyro.recoil");
 

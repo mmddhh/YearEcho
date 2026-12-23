@@ -5,7 +5,7 @@ import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 import java.util.ArrayList;
 import java.util.List;
 
-final class RocketChairChecks {
+class RocketChairChecks {
 	static void run() {
 		close(RocketChairEngine.BASE_SPEED, 1.5);
 		var slow = new RocketChairEngine<Integer>();

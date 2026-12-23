@@ -6,7 +6,7 @@ import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 
 import java.util.UUID;
 
-public interface ChainIgnitable {
+public interface IChainIgnitable {
 	void armChainFuse(ServerLevel server, @Nullable UUID owner, long deadline);
 
 	default void igniteForChainDetonation(ServerLevel server, @Nullable UUID owner) {

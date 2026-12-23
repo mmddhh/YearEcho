@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 import top.ctnstudio.yearecho.common.gameplay.festival.PerformanceParticles;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class FestivalPerformanceItem extends Item {
+public class FestivalPerformanceItem extends Item {
 	public FestivalPerformanceItem(Properties properties) {
 		super(properties);
 	}
@@ -42,16 +42,22 @@ public final class FestivalPerformanceItem extends Item {
 		if (level.isClientSide()) {
 			if (iron) {
 				PerformanceParticles.ironFlower(level, user, tick);
-			} else if (dragon) {
-				PerformanceParticles.dragon(level, user, tick);
 			} else {
-				PerformanceParticles.lion(level, user, tick);
+				if (dragon) {
+					PerformanceParticles.dragon(level, user, tick);
+				} else {
+					PerformanceParticles.lion(level, user, tick);
+				}
 			}
-		} else if (iron && tick % 20 == 0) {
-			level.playSound(null, user.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6F, 1.25F);
-		} else if (!iron && tick % (dragon ? 10 : 6) == 0) {
-			float pitch = tick % (dragon ? 20 : 18) == 0 ? 0.65F : 1.1F;
-			level.playSound(null, user.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 1, pitch);
+		} else {
+			if (iron && tick % 20 == 0) {
+				level.playSound(null, user.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.6F, 1.25F);
+			} else {
+			if (!iron && tick % (dragon ? 10 : 6) == 0) {
+					float pitch = tick % (dragon ? 20 : 18) == 0 ? 0.65F : 1.1F;
+					level.playSound(null, user.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 1, pitch);
+				}
+		}
 		}
 	}
 

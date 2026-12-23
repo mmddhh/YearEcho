@@ -12,7 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.StringJoiner;
 
-final class PixelCanvas {
+class PixelCanvas {
 	private static final int HISTORY = 32;
 	final int width;
 	final int height;
@@ -172,7 +172,7 @@ final class PixelCanvas {
 		return data.toString();
 	}
 
-	static final class State {
+	static class State {
 		private final byte[] ink;
 		String text = "";
 		int font;

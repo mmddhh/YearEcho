@@ -15,7 +15,7 @@ import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 
 import java.util.Comparator;
 
-public final class SkyMonkeyItem extends Item {
+public class SkyMonkeyItem extends Item {
 	public SkyMonkeyItem(Properties properties) {
 		super(properties);
 	}

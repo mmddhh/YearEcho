@@ -25,7 +25,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.util.List;
 import java.util.Set;
 
-public final class ModDataGenerators {
+public class ModDataGenerators {
 	public static void gather(GatherDataEvent event) {
 		var generator = event.getGenerator();
 		var output = generator.getPackOutput();

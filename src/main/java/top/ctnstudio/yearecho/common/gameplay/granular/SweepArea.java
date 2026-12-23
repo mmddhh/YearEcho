@@ -10,7 +10,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 /**
  * 预览、纸屑运动和服务端物料交互共用的清扫范围。
  */
-public final class SweepArea {
+public class SweepArea {
 	public static final double MAX_HEIGHT = .56;
 	public final Vec3 center;
 	public final Vec3 forward;

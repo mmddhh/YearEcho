@@ -18,7 +18,7 @@ import top.ctnstudio.yearecho.registry.YearEchoRecipeSerializers;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 
 @Mod(YearEcho.MOD_ID)
-public final class YearEcho {
+public class YearEcho {
 	public static final String MOD_ID = "yearecho";
 
 	public YearEcho(IEventBus modBus) {

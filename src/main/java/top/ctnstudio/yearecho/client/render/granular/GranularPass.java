@@ -27,7 +27,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.io.IOException;
 import java.lang.reflect.Method;
 
-public final class GranularPass {
+public class GranularPass {
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final float[] MATRIX = new float[16];
 	private static GrainBatch batch;

@@ -45,7 +45,7 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.UUID;
 
-public final class FuseWireBlock extends BaseEntityBlock {
+public class FuseWireBlock extends BaseEntityBlock {
 	public static final MapCodec<FuseWireBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 			propertiesCodec(),
 			Tier.CODEC.fieldOf("tier").forGetter(FuseWireBlock::tier)
@@ -329,8 +329,10 @@ public final class FuseWireBlock extends BaseEntityBlock {
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 				YearEchoSounds.ignite(server, pos);
 			}
-		} else if (level.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
-			wire.startBurningClientLocal(null);
+		} else {
+			if (level.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
+				wire.startBurningClientLocal(null);
+			}
 		}
 		return ItemInteractionResult.sidedSuccess(level.isClientSide);
 	}

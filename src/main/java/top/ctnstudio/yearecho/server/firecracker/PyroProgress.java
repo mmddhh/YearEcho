@@ -42,7 +42,7 @@ import java.util.function.Consumer;
 /**
  * 在服务端线程追踪引燃归属。同一装置只计一次，多发礼花筒和整挂鞭炮也一样。
  */
-public final class PyroProgress extends SavedData {
+public class PyroProgress extends SavedData {
 	public static final String DATA_KEY = YearEcho.MOD_ID + "_pyro_progress";
 
 	private static final Factory<PyroProgress> FACTORY = new Factory<>(PyroProgress::new,
@@ -112,8 +112,10 @@ public final class PyroProgress extends SavedData {
 		ServerPlayer player = player(level, owner);
 		if (player != null) {
 			FestivalProgress.trigger(player, id);
-		} else if (owner != null && DEFERRED_EVENTS.contains(id)) {
-			get(level.getDataStorage()).defer(owner, id);
+		} else {
+			if (owner != null && DEFERRED_EVENTS.contains(id)) {
+				get(level.getDataStorage()).defer(owner, id);
+			}
 		}
 	}
 
@@ -590,13 +592,13 @@ public final class PyroProgress extends SavedData {
 		return root;
 	}
 
-	private static final class Chain {
+	private static class Chain {
 		final Set<BlockPos> containers = new HashSet<>();
 		int activations;
 		int bursts;
 	}
 
-	private static final class Ignition {
+	private static class Ignition {
 		final UUID owner;
 		final Chain chain;
 		final int length;
@@ -624,7 +626,7 @@ public final class PyroProgress extends SavedData {
 		}
 	}
 
-	private static final class Counts {
+	private static class Counts {
 		final ArrayDeque<Long> aerial = new ArrayDeque<>();
 		long tick = -1;
 		int simultaneous;

@@ -26,7 +26,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-public final class WorkbenchScreen extends Screen {
+public class WorkbenchScreen extends Screen {
 	private static final Path PRESET_PATH = Minecraft.getInstance().gameDirectory.toPath().resolve("config/yearecho/salvo.txt");
 	private static final Shape[] PRESETS = {Shape.PEONY, Shape.GOLD_WILLOW, Shape.DOUBLE_PEONY, Shape.GLITTER_WILLOW, Shape.SATURN, Shape.HEART};
 	private static final int[] PALETTE = {0xe12329, 0xffbe32, 0x1ba8ff, 0x58dfce, 0x9a72ff, 0xff4683};
@@ -318,12 +318,14 @@ public final class WorkbenchScreen extends Screen {
 			if (grid) {
 				pattern = 0;
 				update();
-			} else if (frozen) {
-				start = System.nanoTime() - (long) (stopped * preview.duration() * 50_000_000);
-				frozen = false;
 			} else {
-				stopped = phase();
-				frozen = true;
+				if (frozen) {
+					start = System.nanoTime() - (long) (stopped * preview.duration() * 50_000_000);
+					frozen = false;
+				} else {
+					stopped = phase();
+					frozen = true;
+				}
 			}
 		});
 		button(graphics, 7 + span / 2, bottom() - 23, span / 2, 18, label(grid ? "view" : "replay"), false, () -> {
@@ -531,12 +533,16 @@ public final class WorkbenchScreen extends Screen {
 		if (row < 3) {
 			int shift = 16 - row * 8;
 			values[colorTab + 1] = (Math.max(0, values[colorTab + 1]) & ~(255 << shift)) | value << shift;
-		} else if (row == 8) {
-			fuse = value;
-		} else if (row == 9) {
-			interval = value;
 		} else {
-			values[row + 3] = value;
+			if (row == 8) {
+				fuse = value;
+			} else {
+			if (row == 9) {
+					interval = value;
+				} else {
+					values[row + 3] = value;
+				}
+		}
 		}
 		update();
 	}

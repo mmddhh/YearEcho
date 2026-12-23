@@ -14,7 +14,7 @@ import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 
 import java.util.List;
 
-public final class FestivalGuideItem extends Item {
+public class FestivalGuideItem extends Item {
 	public static final List<String> PAGES = List.of("prepare", "offer", "decorate", "ward", "feast", "visit", "finale", "reunion");
 
 	public FestivalGuideItem(Properties properties) {

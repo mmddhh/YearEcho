@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import top.ctnstudio.yearecho.common.blockentity.festival.PorcelainPlateBlockEntity;
 
-public final class PorcelainPlateBlock extends TablewareBlock implements EntityBlock {
+public class PorcelainPlateBlock extends TablewareBlock implements EntityBlock {
 	private static final MapCodec<PorcelainPlateBlock> CODEC = simpleCodec(PorcelainPlateBlock::new);
 
 	public PorcelainPlateBlock(Properties properties) {
@@ -61,8 +61,10 @@ public final class PorcelainPlateBlock extends TablewareBlock implements EntityB
 			ItemStack taken = plate.takeItem();
 			if (player.getMainHandItem().isEmpty()) {
 				player.setItemInHand(InteractionHand.MAIN_HAND, taken);
-			} else if (!player.getInventory().add(taken)) {
-				Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, taken);
+			} else {
+				if (!player.getInventory().add(taken)) {
+					Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, taken);
+				}
 			}
 			level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.6F, 1.1F);
 		}

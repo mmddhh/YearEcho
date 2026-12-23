@@ -16,7 +16,7 @@ import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
-public final class PropPlacementPreview {
+public class PropPlacementPreview {
 	private static final int MAIN_AXIS_COLOR = 0xFF56E8FF;
 	private static final int FORWARD_COLOR = 0xFFFFC85A;
 	private static final int MODEL_ALPHA = 112;

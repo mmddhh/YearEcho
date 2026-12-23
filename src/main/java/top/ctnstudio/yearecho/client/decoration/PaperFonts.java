@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.zip.ZipInputStream;
 
-final class PaperFonts {
+class PaperFonts {
 	private static final int MAX_FILE = 24 * 1024 * 1024;
 	private static final Font FALLBACK = new Font(Font.DIALOG, Font.PLAIN, 16);
 	private final List<String> names = new ArrayList<>();
@@ -203,33 +203,39 @@ final class PaperFonts {
 		if (type.equals("reference")) {
 			var target = ResourceLocation.parse(provider.get("id").getAsString());
 			providers(face, target.withPath("font/" + target.getPath() + ".json"), seen);
-		} else if (type.equals("ttf")) {
-			byte[] data = asset(face, provider.get("file").getAsString(), "font/", MAX_FILE);
-			face.add(Font.createFont(Font.TRUETYPE_FONT, new ByteArrayInputStream(data)));
-		} else if (type.equals("bitmap") && face.area < 2097152 && face.cells < 8192) {
-			var rows = new ArrayList<String>();
-			for (var row : provider.getAsJsonArray("chars")) {
-				rows.add(row.getAsString());
+		} else {
+			if (type.equals("ttf")) {
+				byte[] data = asset(face, provider.get("file").getAsString(), "font/", MAX_FILE);
+				face.add(Font.createFont(Font.TRUETYPE_FONT, new ByteArrayInputStream(data)));
+			} else {
+			if (type.equals("bitmap") && face.area < 2097152 && face.cells < 8192) {
+					var rows = new ArrayList<String>();
+					for (var row : provider.getAsJsonArray("chars")) {
+						rows.add(row.getAsString());
+					}
+					bitmap(face, asset(face, provider.get("file").getAsString(), "textures/", 4194304), rows);
+				} else {
+				if (type.equals("unihex") && face.remainingHex > 0) {
+						byte[] data = asset(face, provider.get("hex_file").getAsString(), "font/", 4194304);
+						try (var zip = new ZipInputStream(new ByteArrayInputStream(data))) {
+							for (int index = 0; index < 32; index++) {
+								var entry = zip.getNextEntry();
+								if (entry == null) {
+									break;
+								}
+								byte[] content = zip.readNBytes(face.remainingHex + 1);
+								face.remainingHex -= content.length;
+								if (face.remainingHex < 0) {
+									return;
+								}
+								if (entry.getName().endsWith(".hex")) {
+									face.providers.add(new Unihex(content));
+								}
+							}
+						}
+					}
 			}
-			bitmap(face, asset(face, provider.get("file").getAsString(), "textures/", 4194304), rows);
-		} else if (type.equals("unihex") && face.remainingHex > 0) {
-			byte[] data = asset(face, provider.get("hex_file").getAsString(), "font/", 4194304);
-			try (var zip = new ZipInputStream(new ByteArrayInputStream(data))) {
-				for (int index = 0; index < 32; index++) {
-					var entry = zip.getNextEntry();
-					if (entry == null) {
-						break;
-					}
-					byte[] content = zip.readNBytes(face.remainingHex + 1);
-					face.remainingHex -= content.length;
-					if (face.remainingHex < 0) {
-						return;
-					}
-					if (entry.getName().endsWith(".hex")) {
-						face.providers.add(new Unihex(content));
-					}
-				}
-			}
+		}
 		}
 	}
 
@@ -345,7 +351,7 @@ final class PaperFonts {
 	private record Glyph(Font font, BufferedImage image) {
 	}
 
-	private static final class Face {
+	private static class Face {
 		private static final Glyph DEFAULT = new Glyph(FALLBACK, null);
 		private final List<IntFunction<Glyph>> providers = new ArrayList<>();
 		private final Map<Integer, Glyph> resolved = new HashMap<>();
@@ -374,7 +380,7 @@ final class PaperFonts {
 		}
 	}
 
-	private static final class Unihex implements IntFunction<Glyph> {
+	private static class Unihex implements IntFunction<Glyph> {
 		private final String data;
 		private final int[][] offsets = new int[0x1100][];
 

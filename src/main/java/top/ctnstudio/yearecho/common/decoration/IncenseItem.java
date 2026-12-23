@@ -20,7 +20,7 @@ import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
-public final class IncenseItem extends BlockItem {
+public class IncenseItem extends BlockItem {
 	public IncenseItem(Block block, Properties properties) {
 		super(block, properties);
 	}

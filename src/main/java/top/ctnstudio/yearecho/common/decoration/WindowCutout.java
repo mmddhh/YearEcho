@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
-public final class WindowCutout extends Block {
+public class WindowCutout extends Block {
 	private static final MapCodec<WindowCutout> CODEC = simpleCodec(WindowCutout::new);
 	private static final BooleanProperty PANE = BooleanProperty.create("pane");
 

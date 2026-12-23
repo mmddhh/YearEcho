@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class ModBlockTagsProvider extends BlockTagsProvider {
+public class ModBlockTagsProvider extends BlockTagsProvider {
 	public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, ExistingFileHelper files) {
 		super(output, registries, YearEcho.MOD_ID, files);
 	}

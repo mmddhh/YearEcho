@@ -7,7 +7,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public final class BlastField {
+public class BlastField {
 	private static final double CLOSE_RANGE = 2.5;
 	private static final double NEAR_BONUS = 0.10;
 	private static final double WALL_BONUS = 0.05;
@@ -30,13 +30,15 @@ public final class BlastField {
 		if (power <= 1.2F) {
 			radialSpeed = 0.06 * power;
 			liftSpeed = power <= 0.6F ? 0.17 * (power / 0.6F) : Mth.lerp((power - 0.6) / 0.6, 0.17, 0.31);
-		} else if (power <= 3.0F) {
-			double fraction = (power - 1.2) / 1.8;
-			radialSpeed = Mth.lerp(fraction, 0.072, 0.23);
-			liftSpeed = Mth.lerp(fraction, 0.31, 0.55);
 		} else {
-			radialSpeed = Math.min(0.56, 0.23 + (power - 3.0) * 0.24);
-			liftSpeed = Math.min(1.20, 0.55 + (power - 3.0) * 0.57);
+			if (power <= 3.0F) {
+				double fraction = (power - 1.2) / 1.8;
+				radialSpeed = Mth.lerp(fraction, 0.072, 0.23);
+				liftSpeed = Mth.lerp(fraction, 0.31, 0.55);
+			} else {
+				radialSpeed = Math.min(0.56, 0.23 + (power - 3.0) * 0.24);
+				liftSpeed = Math.min(1.20, 0.55 + (power - 3.0) * 0.57);
+			}
 		}
 		spin = Math.min(2.2, power * 0.5) * scale;
 	}

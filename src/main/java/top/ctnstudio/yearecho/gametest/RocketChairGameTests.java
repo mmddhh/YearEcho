@@ -25,7 +25,7 @@ import net.minecraft.util.Mth;
 
 @GameTestHolder
 @PrefixGameTestTemplate(false)
-public final class RocketChairGameTests {
+public class RocketChairGameTests {
 	@GameTest(template = "bastion/mobs/empty", batch = "rocket_chair")
 	public static void sustainedFlight(GameTestHelper helper) {
 		var chair = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());

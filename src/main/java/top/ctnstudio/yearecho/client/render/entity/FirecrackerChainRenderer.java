@@ -9,7 +9,7 @@ import top.ctnstudio.yearecho.client.decoration.SparklerModel;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
-public final class FirecrackerChainRenderer extends EntityRenderer<FirecrackerChainEntity> {
+public class FirecrackerChainRenderer extends EntityRenderer<FirecrackerChainEntity> {
 	public FirecrackerChainRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		shadowRadius = 0.22F;

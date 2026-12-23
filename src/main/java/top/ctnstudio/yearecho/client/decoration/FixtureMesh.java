@@ -24,7 +24,7 @@ import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
 
-final class FixtureMesh {
+class FixtureMesh {
 	private static final int[] CORNER_U = {0, 0, 1, 1};
 	private static final int[] CORNER_V = {0, 1, 1, 0};
 	final ResourceLocation texture;

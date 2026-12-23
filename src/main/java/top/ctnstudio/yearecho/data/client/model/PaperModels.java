@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public final class PaperModels implements DataProvider {
+public class PaperModels implements DataProvider {
 	private static final String BLOCK = YearEcho.MOD_ID + ":block/";
 	private static final String DECORATION = BLOCK + "decoration/";
 	private final Path assets;

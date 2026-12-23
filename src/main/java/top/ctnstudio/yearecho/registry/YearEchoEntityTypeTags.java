@@ -6,7 +6,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class YearEchoEntityTypeTags {
+public class YearEchoEntityTypeTags {
 	public static final TagKey<EntityType<?>> FIRECRACKERS = common("firecrackers");
 	public static final TagKey<EntityType<?>> FIREWORKS = common("fireworks");
 	public static final TagKey<EntityType<?>> PYROTECHNICS = common("pyrotechnics");

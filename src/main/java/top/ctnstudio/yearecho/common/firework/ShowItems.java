@@ -27,7 +27,7 @@ import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class ShowItems {
+public class ShowItems {
 	public static int count(ItemStack stack) {
 		if (stack.is(Items.FIREWORK_ROCKET)) {
 			return 1;

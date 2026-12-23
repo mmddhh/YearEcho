@@ -36,7 +36,7 @@ import java.util.function.Function;
 /**
  * 服务端计算扫动和簸箕外壳的运动，只同步受影响刚体的运动结果。
  */
-public final class GrainToolContacts {
+public class GrainToolContacts {
 	private static final Map<Player, GrainToolContacts> ACTIVE = new WeakHashMap<>();
 	private final Map<InteractionHand, Pan> pans = new EnumMap<>(InteractionHand.class);
 	private final ResourceKey<Level> dimension;

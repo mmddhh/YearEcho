@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.util.client.creative;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.util.Mth;
 
-public final class CreativeTabBannerUtil {
+public class CreativeTabBannerUtil {
 	public static final int COLUMNS = 9;
 	public static final int VISIBLE_ROWS = 5;
 	public static final int ROW_HEIGHT = 18;

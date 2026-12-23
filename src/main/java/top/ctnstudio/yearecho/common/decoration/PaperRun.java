@@ -16,7 +16,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class PaperRun {
+public class PaperRun {
 	public final BlockPos start;
 	public final BlockState state;
 	public final List<String> tiles;
@@ -62,10 +62,12 @@ public final class PaperRun {
 		for (int index = 0; index <= before + after; index++) {
 			if (index == before) {
 				tiles.add(center.ink());
-			} else if (level.getBlockEntity(start.relative(step, index)) instanceof PaperEntity tile) {
-				tiles.add(tile.ink());
 			} else {
-				return null;
+				if (level.getBlockEntity(start.relative(step, index)) instanceof PaperEntity tile) {
+					tiles.add(tile.ink());
+				} else {
+					return null;
+				}
 			}
 		}
 		return new PaperRun(start, state, tiles);

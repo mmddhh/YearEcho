@@ -41,7 +41,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 @JeiPlugin
-public final class YearEchoJeiPlugin implements IModPlugin {
+public class YearEchoJeiPlugin implements IModPlugin {
 
 	private static void addDynamicRecipe(
 			List<RecipeHolder<CraftingRecipe>> recipes,

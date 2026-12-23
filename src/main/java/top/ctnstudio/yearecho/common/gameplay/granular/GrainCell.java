@@ -15,7 +15,7 @@ import java.util.WeakHashMap;
 /**
  * 记录放置的簸箕位置，供客户端定位清理范围。
  */
-public final class GrainCell extends BlockEntity {
+public class GrainCell extends BlockEntity {
 	private static final Map<Level, Set<BlockPos>> CLIENT_PANS = new WeakHashMap<>();
 	private boolean taken;
 
@@ -48,8 +48,10 @@ public final class GrainCell extends BlockEntity {
 		super.onLoad();
 		if (level instanceof ServerLevel server) {
 			server.scheduleTick(worldPosition, getBlockState().getBlock(), 3);
-		} else if (level != null && level.isClientSide) {
-			CLIENT_PANS.computeIfAbsent(level, ignored -> new HashSet<>()).add(worldPosition);
+		} else {
+			if (level != null && level.isClientSide) {
+				CLIENT_PANS.computeIfAbsent(level, ignored -> new HashSet<>()).add(worldPosition);
+			}
 		}
 	}
 

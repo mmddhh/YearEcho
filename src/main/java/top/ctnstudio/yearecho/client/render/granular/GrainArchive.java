@@ -34,7 +34,7 @@ import java.util.UUID;
 /**
  * 以上次确认的区块和容器状态为基准，核对本地观测到的颗粒。
  */
-final class GrainArchive {
+class GrainArchive {
 	private final ClientLevel level;
 	private final GrainWorld world;
 	// 记录只属于当前 ClientLevel。玩家进入世界时，初始状态由服务端提供。
@@ -232,7 +232,7 @@ final class GrainArchive {
 		}
 	}
 
-	static final class Histogram {
+	static class Histogram {
 		private final Long2IntOpenHashMap cells = new Long2IntOpenHashMap();
 		private final Long2IntOpenHashMap lifetime = new Long2IntOpenHashMap();
 		private int shift;
@@ -285,7 +285,7 @@ final class GrainArchive {
 		}
 	}
 
-	final class Capture {
+	class Capture {
 		final long time = level.getGameTime();
 		private final Long2ObjectOpenHashMap<Histogram> ground = new Long2ObjectOpenHashMap<>();
 		private final Map<Integer, Histogram> cargo = new HashMap<>();

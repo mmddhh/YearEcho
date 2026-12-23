@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class FestivalWidgets {
+public class FestivalWidgets {
 	public static final int INK = 0xFF404040;
 	public static final int WHITE = 0xFFFFFFFF;
 	private static final ResourceLocation ATLAS = YearEcho.id("textures/gui/festival_widgets.png");

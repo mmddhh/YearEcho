@@ -45,7 +45,7 @@ import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
-public final class RocketChairEntity extends Entity implements PyroAnimatable {
+public class RocketChairEntity extends Entity implements IPyroAnimatable {
 	public static final double SEAT = 9.0 / 16;
 	private static final EntityDataAccessor<Boolean> VARIANT = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> RUNNING = SynchedEntityData.defineId(RocketChairEntity.class, EntityDataSerializers.BOOLEAN);
@@ -181,28 +181,36 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		if (FuseIgnitionUtil.isIgniter(stack)) {
 			if (!launch()) { return InteractionResult.FAIL; }
 			if (!level().isClientSide) { FuseIgnitionUtil.consumeIgniter(player, hand, stack); }
-		} else if (isVehicle() || running() || mode() == CHARGE) {
-			return InteractionResult.PASS;
-		} else if (isFuel(stack)) {
-			if (fuel() >= 100) { return InteractionResult.FAIL; }
-			if (level() instanceof ServerLevel level) {
-				feed(stack, player, false);
-				playSound(SoundEvents.BUNDLE_INSERT, 1, 1);
-				level.sendParticles(ParticleTypes.CRIT, getX(), getY() + SEAT, getZ(), 10, 0.3, 0.2, 0.3, 0.06);
-			}
-		} else if (stack.isEmpty() && player.isShiftKeyDown()) {
-			if (!level().isClientSide) {
-				player.getInventory().placeItemBackInInventory(recoveryStack());
-				discard();
-			}
-		} else if (!level().isClientSide) {
-			for (Mob mob : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(7), this::eligible)) {
-				if (mob.getLeashHolder() == player && mob.startRiding(this)) {
-					mob.dropLeash(true, true);
-					return InteractionResult.CONSUME;
+		} else {
+			if (isVehicle() || running() || mode() == CHARGE) {
+				return InteractionResult.PASS;
+			} else {
+			if (isFuel(stack)) {
+					if (fuel() >= 100) { return InteractionResult.FAIL; }
+					if (level() instanceof ServerLevel level) {
+						feed(stack, player, false);
+						playSound(SoundEvents.BUNDLE_INSERT, 1, 1);
+						level.sendParticles(ParticleTypes.CRIT, getX(), getY() + SEAT, getZ(), 10, 0.3, 0.2, 0.3, 0.06);
+					}
+				} else {
+				if (stack.isEmpty() && player.isShiftKeyDown()) {
+						if (!level().isClientSide) {
+							player.getInventory().placeItemBackInInventory(recoveryStack());
+							discard();
+						}
+					} else {
+					if (!level().isClientSide) {
+							for (Mob mob : level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(7), this::eligible)) {
+								if (mob.getLeashHolder() == player && mob.startRiding(this)) {
+									mob.dropLeash(true, true);
+									return InteractionResult.CONSUME;
+								}
+							}
+							if (!player.startRiding(this)) { return InteractionResult.PASS; }
+						}
 				}
 			}
-			if (!player.startRiding(this)) { return InteractionResult.PASS; }
+		}
 		}
 		return InteractionResult.sidedSuccess(level().isClientSide);
 	}
@@ -214,19 +222,21 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 	public void feed(ItemStack stack, Player player, boolean riding) {
 		if (stack.is(Items.GUNPOWDER)) {
 			engine.powder();
-		} else if (stack.is(Items.BLAZE_POWDER)) {
-			engine.blazePowder();
 		} else {
-			var program = FireworkProgram.decode(ShowItems.data(stack));
-			var fireworks = ShowItems.inherited(stack);
-			int flight = program != null ? program.shot(0).flight() : fireworks == null ? 1 : Mth.clamp(fireworks.flightDuration(), 1, 3);
-			boolean colored = program != null || fireworks != null && !fireworks.explosions().isEmpty();
-			if (colored) {
-				memory = new ItemStack(Items.FIREWORK_ROCKET);
-				if (fireworks != null) { memory.set(DataComponents.FIREWORKS, fireworks); }
-				if (program != null) { ShowItems.apply(memory, program); }
+			if (stack.is(Items.BLAZE_POWDER)) {
+				engine.blazePowder();
+			} else {
+				var program = FireworkProgram.decode(ShowItems.data(stack));
+				var fireworks = ShowItems.inherited(stack);
+				int flight = program != null ? program.shot(0).flight() : fireworks == null ? 1 : Mth.clamp(fireworks.flightDuration(), 1, 3);
+				boolean colored = program != null || fireworks != null && !fireworks.explosions().isEmpty();
+				if (colored) {
+					memory = new ItemStack(Items.FIREWORK_ROCKET);
+					if (fireworks != null) { memory.set(DataComponents.FIREWORKS, fireworks); }
+					if (program != null) { ShowItems.apply(memory, program); }
+				}
+				engine.rocket(flight, colored && (running() || charge > 0) ? memory : null);
 			}
-			engine.rocket(flight, colored && (running() || charge > 0) ? memory : null);
 		}
 		if (riding) {
 			if (running() || charge > 0) {
@@ -352,8 +362,10 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		if (isUnderWater() || engine.fuel() <= 0 || engine.locked()) {
 			charge = 0;
 			entityData.set(RUNNING, false);
-		} else if (charge > 0 && --charge == 0) {
-			entityData.set(RUNNING, true);
+		} else {
+			if (charge > 0 && --charge == 0) {
+				entityData.set(RUNNING, true);
+			}
 		}
 		boolean automatic = !(getFirstPassenger() instanceof Player);
 		float environment = engine.heat() > 0 || running() ? cooling(level) : 1;
@@ -403,10 +415,12 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 				setDeltaMovement(serverVelocity);
 				serverVelocity = null;
 			}
-		} else if (Math.abs(rotation.dot(authoritative)) < Mth.cos(4 * Mth.DEG_TO_RAD)) {
-			// 四元数点积是姿态夹角一半的余弦，q 与 -q 表示同一姿态。
-			rotation.slerp(authoritative, 0.22F).normalize();
-			readAngles();
+		} else {
+			if (Math.abs(rotation.dot(authoritative)) < Mth.cos(4 * Mth.DEG_TO_RAD)) {
+				// 四元数点积是姿态夹角一半的余弦，q 与 -q 表示同一姿态。
+				rotation.slerp(authoritative, 0.22F).normalize();
+				readAngles();
+			}
 		}
 		predicting = local;
 		if (!local) {
@@ -473,33 +487,35 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 				rotation.rotateYXZ(-yawRate * Mth.DEG_TO_RAD, pitchRate * Mth.DEG_TO_RAD, rollRate * Mth.DEG_TO_RAD).normalize();
 			}
 			readAngles();
-		} else if (rider != null && flight != IDLE && !vertical) {
-			int pitchInput = (forward ? 1 : 0) - (brake ? 1 : 0);
-			pitchRate = Mth.clamp(pitchRate * (pitchInput == 0 ? 0.35F : 0.72F) + pitchInput * 3.1F * response,
-					-11.5F * response, 11.5F * response);
-			if (Math.abs(pitchRate) < 0.01F) {
-				pitchRate = 0;
-			}
-			steeringRate = Mth.lerp(0.38F, steeringRate, steer * 4.5F);
-			if (Math.abs(steeringRate) < 0.01F) {
-				steeringRate = 0;
-			}
-			float turn = inputTicks > 0 ? Mth.wrapDegrees(aimYaw - headingYaw) : 0;
-			yawRate = Mth.clamp(turn * 0.4F, -14, 14) + steeringRate;
-			headingYaw = Mth.wrapDegrees(headingYaw + yawRate);
-			flipPitch = Mth.wrapDegrees(flipPitch + pitchRate);
-			rollRate = 0;
-			rotation.rotationY(-headingYaw * Mth.DEG_TO_RAD).rotateX(flipPitch * Mth.DEG_TO_RAD).normalize();
-			// 键盘转向同时带动视线，下一次鼠标采样不会反向抵消偏航。
-			aimYaw = Mth.wrapDegrees(aimYaw + steeringRate);
-			if (level().isClientSide && steeringRate != 0) {
-				rider.setYRot(rider.getYRot() + steeringRate);
-			}
 		} else {
-			pitchRate = rollRate = yawRate = steeringRate = 0;
-			if (flight != IDLE || onGround() || vertical) {
-				rotation.slerp(new Quaternionf().rotationY(-headingYaw * Mth.DEG_TO_RAD), 0.24F * response).normalize();
-				readAngles();
+			if (rider != null && flight != IDLE && !vertical) {
+				int pitchInput = (forward ? 1 : 0) - (brake ? 1 : 0);
+				pitchRate = Mth.clamp(pitchRate * (pitchInput == 0 ? 0.35F : 0.72F) + pitchInput * 3.1F * response,
+						-11.5F * response, 11.5F * response);
+				if (Math.abs(pitchRate) < 0.01F) {
+					pitchRate = 0;
+				}
+				steeringRate = Mth.lerp(0.38F, steeringRate, steer * 4.5F);
+				if (Math.abs(steeringRate) < 0.01F) {
+					steeringRate = 0;
+				}
+				float turn = inputTicks > 0 ? Mth.wrapDegrees(aimYaw - headingYaw) : 0;
+				yawRate = Mth.clamp(turn * 0.4F, -14, 14) + steeringRate;
+				headingYaw = Mth.wrapDegrees(headingYaw + yawRate);
+				flipPitch = Mth.wrapDegrees(flipPitch + pitchRate);
+				rollRate = 0;
+				rotation.rotationY(-headingYaw * Mth.DEG_TO_RAD).rotateX(flipPitch * Mth.DEG_TO_RAD).normalize();
+				// 键盘转向同时带动视线，下一次鼠标采样不会反向抵消偏航。
+				aimYaw = Mth.wrapDegrees(aimYaw + steeringRate);
+				if (level().isClientSide && steeringRate != 0) {
+					rider.setYRot(rider.getYRot() + steeringRate);
+				}
+			} else {
+				pitchRate = rollRate = yawRate = steeringRate = 0;
+				if (flight != IDLE || onGround() || vertical) {
+					rotation.slerp(new Quaternionf().rotationY(-headingYaw * Mth.DEG_TO_RAD), 0.24F * response).normalize();
+					readAngles();
+				}
 			}
 		}
 		setYRot(headingYaw);
@@ -525,10 +541,12 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 		Vec3 motion = getDeltaMovement();
 		if (isInWater() && (!powered || isUnderWater())) {
 			motion = motion.scale(0.8).add(0, 0.04, 0);
-		} else if (powered) {
-			motion = poweredMotion(motion, attitude(1), speed, bamboo(), vertical);
 		} else {
-			motion = motion.scale(onGround() ? 0.86 : 0.985).add(0, -0.055, 0);
+			if (powered) {
+				motion = poweredMotion(motion, attitude(1), speed, bamboo(), vertical);
+			} else {
+				motion = motion.scale(onGround() ? 0.86 : 0.985).add(0, -0.055, 0);
+			}
 		}
 		setDeltaMovement(motion);
 		int steps = Math.max(1, Mth.ceil(motion.length() / 0.45));
@@ -581,13 +599,19 @@ public final class RocketChairEntity extends Entity implements PyroAnimatable {
 
 	@Override
 	public void handleEntityEvent(byte event) {
-		if (event == 61) impactTicks = 8;
-		else super.handleEntityEvent(event);
+		if (event == 61) {
+			impactTicks = 8;
+		}
+		else {
+			super.handleEntityEvent(event);
+		}
 	}
 
 	private void bloom(ItemStack star, boolean large) {
 		Vec3 center = position().add(0, SEAT, 0);
-		if (!large) center = center.subtract(Vec3.directionFromRotation(getXRot(), getYRot()).scale(1.3));
+		if (!large) {
+			center = center.subtract(Vec3.directionFromRotation(getXRot(), getYRot()).scale(1.3));
+		}
 		PacketDistributor.sendToPlayersTrackingEntity(this, new RocketChairBloomPayload(center, large, star));
 	}
 

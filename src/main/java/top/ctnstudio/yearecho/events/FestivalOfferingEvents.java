@@ -11,7 +11,7 @@ import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class FestivalOfferingEvents {
+public class FestivalOfferingEvents {
 	private static final int BLESSING_DURATION_TICKS = 200;
 
 	public static void offerKitchenGodCandy(PlayerInteractEvent.RightClickBlock event) {

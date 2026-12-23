@@ -4,7 +4,7 @@ import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
 
-public final class BloomPattern {
+public class BloomPattern {
 	private static final double TAU = Math.PI * 2.0;
 
 	private static final int[] FACE_WIDTH = {0, 1, 1, 3, 3, 1, 1, 2, 2, 1, 1, 0};

@@ -43,7 +43,7 @@ import java.util.List;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class GranularChecks {
+public class GranularChecks {
 	@GameTest(template = "bastion/mobs/empty", batch = "granular", timeoutTicks = 160)
 	public static void toolContacts(GameTestHelper helper) {
 		BlockPos origin = new BlockPos(0, 56, 0);
@@ -251,6 +251,36 @@ public final class GranularChecks {
 		helper.assertTrue(GrainSnapshot.load(cargo.save(), true).equals(cargo) && cargo.total() == 55, "Layered cargo reload");
 		helper.assertTrue(!new GrainSnapshot(List.of(new GrainSnapshot.Bin(0, Blocks.STONE.defaultBlockState(), 1))).valid(true), "Unknown material");
 		helper.assertTrue(!new GrainSnapshot(List.of(new GrainSnapshot.Bin(4, Blocks.SAND.defaultBlockState(), 1))).valid(true), "Bad layer");
+		checkRegionLedger(helper, cargo);
+		var commands = world.getServer().getCommands().getDispatcher();
+		var source = world.getServer().createCommandSourceStack().withLevel(world);
+		helper.assertTrue(!commands.parse("yearecho clear snow", source).getReader().canRead()
+				&& commands.parse("yearecho clear", source.withPermission(0)).getReader().canRead(), "Clear permissions");
+		var basin = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), world);
+		basin.setPos(origin.getBottomCenter());
+		basin.vesselId(117);
+		basin.cargo(cargo);
+		world.addFreshEntity(basin);
+		player.setItemInHand(hand, powder);
+		basin.interact(player, hand);
+		helper.assertTrue(powder.getCount() == 2 && basin.isAlive(), "Filled basin from a vanilla stack");
+		player.setItemInHand(hand, ItemStack.EMPTY);
+		basin.interact(player, hand);
+		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem()) == 117 && !basin.isAlive(), "Basin handoff");
+		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin lost cargo");
+		helper.assertTrue(PropPlacement.place(player, hand, hit) == InteractionResult.PASS, "Loaded basin intercepted pouring");
+		player.getMainHandItem().useOn(new UseOnContext(player, hand, hit));
+		helper.assertTrue(player.isUsingItem(), "Loaded basin did not tip");
+		player.stopUsingItem();
+		checkBasinPlacement(helper, player, hit, false, GrainSnapshot.EMPTY, 1);
+		checkBasinPlacement(helper, player, hit, true, GrainSnapshot.EMPTY, -1);
+		checkBasinPlacement(helper, player, hit, true, cargo, 1);
+		checkDustpanAndBroom(helper, player, origin, hit, cargo);
+		helper.succeed();
+	}
+
+	private static void checkRegionLedger(GameTestHelper helper, GrainSnapshot cargo) {
+		var world = helper.getLevel();
 		var archive = new RegionLedger();
 		var first = archive.update(42, 12, 0, cargo);
 		helper.assertTrue(first.snapshot().total() == 50, "Ground paper was archived");
@@ -280,29 +310,11 @@ public final class GranularChecks {
 		helper.assertTrue(archive.find(43, 16).snapshot().total() == 8, "Paper clear");
 		archive.clear(GrainClear.SAND);
 		helper.assertTrue(archive.find(43, 16) == null, "Powder clear");
-		var commands = world.getServer().getCommands().getDispatcher();
-		var source = world.getServer().createCommandSourceStack().withLevel(world);
-		helper.assertTrue(!commands.parse("yearecho clear snow", source).getReader().canRead()
-				&& commands.parse("yearecho clear", source.withPermission(0)).getReader().canRead(), "Clear permissions");
-		var basin = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), world);
-		basin.setPos(origin.getBottomCenter());
-		basin.vesselId(117);
-		basin.cargo(cargo);
-		world.addFreshEntity(basin);
-		player.setItemInHand(hand, powder);
-		basin.interact(player, hand);
-		helper.assertTrue(powder.getCount() == 2 && basin.isAlive(), "Filled basin from a vanilla stack");
-		player.setItemInHand(hand, ItemStack.EMPTY);
-		basin.interact(player, hand);
-		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem()) == 117 && !basin.isAlive(), "Basin handoff");
-		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin lost cargo");
-		helper.assertTrue(PropPlacement.place(player, hand, hit) == InteractionResult.PASS, "Loaded basin intercepted pouring");
-		player.getMainHandItem().useOn(new UseOnContext(player, hand, hit));
-		helper.assertTrue(player.isUsingItem(), "Loaded basin did not tip");
-		player.stopUsingItem();
-		checkBasinPlacement(helper, player, hit, false, GrainSnapshot.EMPTY, 1);
-		checkBasinPlacement(helper, player, hit, true, GrainSnapshot.EMPTY, -1);
-		checkBasinPlacement(helper, player, hit, true, cargo, 1);
+	}
+
+	private static void checkDustpanAndBroom(GameTestHelper helper, Player player, BlockPos origin, BlockHitResult hit, GrainSnapshot cargo) {
+		var world = helper.getLevel();
+		var hand = InteractionHand.MAIN_HAND;
 		var pan = new ItemStack(YearEchoItems.DUSTPAN.get());
 		GrainTool.identify(pan, 221);
 		cargo.write(pan);
@@ -345,6 +357,5 @@ public final class GranularChecks {
 		var gather = new SweepPath(area.center, area.forward, area.radius, true, false);
 		helper.assertTrue(gather.point(1).distanceTo(gather.pan()) < .35 && gather.point(0).distanceTo(gather.pan()) > 1,
 				"Brush missed the mouth of the dustpan");
-		helper.succeed();
 	}
 }

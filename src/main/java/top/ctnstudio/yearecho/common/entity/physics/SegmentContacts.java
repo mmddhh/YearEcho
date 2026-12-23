@@ -13,13 +13,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /** 分节体与已完成本刻积分的刚体之间的接触，不把各节加入刚体岛。 */
-public final class SegmentContacts {
+public class SegmentContacts {
 	private static boolean collidable(Entity entity) {
 		return !entity.isPassenger() && entity.isAlive() && (entity instanceof PhysicsItemEntity
 				|| entity instanceof PhysicsPropEntity prop && prop.participatesInObbContact());
 	}
 
-	public static void resolve(ServerLevel level, SegmentedBody body, AABB bounds) {
+	public static void resolve(ServerLevel level, ISegmentedBody body, AABB bounds) {
 		AABB area = bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN);
 		var candidates = new LinkedHashSet<>(EntityMotionEvents.movingThrough(level, area));
 		candidates.removeIf(entity -> !collidable(entity));
@@ -43,17 +43,21 @@ public final class SegmentContacts {
 				changed |= contact(body, i, section, travel.subtract(motion), entity, shape, mass, material);
 			}
 		}
-		if (changed) body.finishContacts();
+		if (changed) {
+			body.finishContacts();
+		}
 	}
 
-	private static boolean contact(SegmentedBody body, int i, OrientedBox section, Vec3 relativeTravel,
+	private static boolean contact(ISegmentedBody body, int i, OrientedBox section, Vec3 relativeTravel,
 	                            Entity entity, OrientedBox shape, BodyMass mass, PhysicsMaterial material) {
 		// 用刚体末帧作参考系，扫过中空盆壁时只取最早命中的实体面。
 		var impact = section.move(relativeTravel.reverse()).firstImpact(shape, relativeTravel);
 		Vec3 correction = section.minimumTranslationVector(shape);
 		if (impact != null && impact.time() < 1) {
 			double penetration = -relativeTravel.dot(impact.normal()) * (1 - impact.time());
-			if (penetration > 0) correction = impact.normal().scale(penetration);
+			if (penetration > 0) {
+				correction = impact.normal().scale(penetration);
+			}
 		}
 		if (correction == null || correction.lengthSqr() < 1E-12) return false;
 		Vec3 normal = correction.scale(1 / correction.length());
@@ -80,17 +84,25 @@ public final class SegmentContacts {
 			}
 		}
 		if (movable && impulse.lengthSqr() > 0) {
-			if (entity instanceof PhysicsPropEntity prop) prop.applyImpulseAt(point, impulse.reverse());
-			else ((PhysicsItemEntity) entity).applyContactImpulse(shape, mass, arm, impulse.reverse());
+			if (entity instanceof PhysicsPropEntity prop) {
+				prop.applyImpulseAt(point, impulse.reverse());
+			}
+			else {
+				((PhysicsItemEntity) entity).applyContactImpulse(shape, mass, arm, impulse.reverse());
+			}
 		}
 		Vec3 separation = PhysicsPropEntity.limitLength(correction, PhysicsPropEntity.MAX_CONTACT_SEPARATION);
 		if (inverse > 0) {
 			body.applyContact(i, separation, impulse);
 			return true;
 		}
-		if (entity instanceof PhysicsPropEntity prop) prop.separateContact(separation.reverse(), shape);
-		else entity.setPos(entity.position().add(Entity.collideBoundingBox(entity, separation.reverse(),
+		if (entity instanceof PhysicsPropEntity prop) {
+			prop.separateContact(separation.reverse(), shape);
+		}
+		else {
+			entity.setPos(entity.position().add(Entity.collideBoundingBox(entity, separation.reverse(),
 				entity.getBoundingBox(), entity.level(), List.of())));
+		}
 		return false;
 	}
 }

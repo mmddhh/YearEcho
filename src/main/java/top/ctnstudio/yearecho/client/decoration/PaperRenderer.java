@@ -31,7 +31,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.List;
 
-public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
+public class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 	private static String previewData = "";
 	private static List<String> previewTiles = List.of();
 

@@ -23,7 +23,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.common.entity.firework.PyroAnimatable;
+import top.ctnstudio.yearecho.common.entity.firework.IPyroAnimatable;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
@@ -51,10 +51,10 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.UUID;
 
-public class ThrownFirecracker extends PhysicsPropEntity implements PyroAnimatable {
+public class ThrownFirecracker extends PhysicsPropEntity implements IPyroAnimatable {
 	@Override
 	public String pyroVisualKey() {
-		return isMatchCracker() ? "firecracker_match" : PyroAnimatable.super.pyroVisualKey();
+		return isMatchCracker() ? "firecracker_match" : IPyroAnimatable.super.pyroVisualKey();
 	}
 
 	@Override
@@ -139,11 +139,13 @@ public class ThrownFirecracker extends PhysicsPropEntity implements PyroAnimatab
 	public void burst(ServerLevel server, Vec3 pos, @Nullable UUID owner) {
 		if (isLarge()) {
 			FirecrackerExplosion.burstLargeCracker(server, pos, this, owner);
-		} else if (isMatchCracker()) {
-			FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
 		} else {
-			FuseState fuse = getItem().get(YearEchoDataComponents.FUSE.get());
-			FirecrackerExplosion.burst(server, pos, this, owner, FirecrackerExplosion.ordinaryStyle(fuse));
+			if (isMatchCracker()) {
+				FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
+			} else {
+				FuseState fuse = getItem().get(YearEchoDataComponents.FUSE.get());
+				FirecrackerExplosion.burst(server, pos, this, owner, FirecrackerExplosion.ordinaryStyle(fuse));
+			}
 		}
 	}
 

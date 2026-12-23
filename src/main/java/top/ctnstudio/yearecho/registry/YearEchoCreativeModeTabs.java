@@ -12,10 +12,11 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.creative.CreativeTabLayout;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public final class YearEchoCreativeModeTabs {
+public class YearEchoCreativeModeTabs {
 	public static final String TITLE_KEY = "itemGroup.yearecho.main";
 
 	private static final DeferredRegister<CreativeModeTab> TABS =
@@ -35,14 +36,14 @@ public final class YearEchoCreativeModeTabs {
 			String name = section.name().toLowerCase(Locale.ROOT);
 			layout.group(YearEcho.id(name), Component.translatable("creative.yearecho.banner." + name), section.ordinal(),
 					YearEcho.id("textures/gui/creative/" + name + ".png"), true,
-					stack -> Entries.BY_ITEM.getOrDefault(stack.getItem(), Section.OTHER) == section);
+					List.of(stack -> Entries.BY_ITEM.getOrDefault(stack.getItem(), Section.OTHER) == section));
 		}
 		CreativeTabLayout.register(MAIN.getKey(), layout.build());
 	}
 
 	private enum Section {FIREWORKS, DECORATION, FOOD, OTHER}
 
-	private static final class Entries {
+	private static class Entries {
 		private static final Map<Item, Section> BY_ITEM = new LinkedHashMap<>();
 
 		static {

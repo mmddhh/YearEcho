@@ -134,8 +134,10 @@ public class PaperBlock extends Block implements EntityBlock {
 			if (level.getBlockEntity(pos) instanceof PaperEntity paper) {
 				paper.invalidateSurface();
 			}
-		} else if (!state.hasProperty(PART) || direction.getAxis() != along(state).getAxis()) {
-			return state;
+		} else {
+			if (!state.hasProperty(PART) || direction.getAxis() != along(state).getAxis()) {
+				return state;
+			}
 		}
 		return refresh(state, level, pos);
 	}
@@ -196,8 +198,10 @@ public class PaperBlock extends Block implements EntityBlock {
 				if (rotated.getValue(TURN) == 2) {
 					FestivalProgress.trigger(serverPlayer, "upside_down_fu");
 					HomeDecoration.chestBlessing(level, pos, face(rotated));
-				} else if (rotated.getValue(TURN) == 0) {
-					HomeDecoration.placed(serverPlayer, level, pos, rotated, 1);
+				} else {
+					if (rotated.getValue(TURN) == 0) {
+						HomeDecoration.placed(serverPlayer, level, pos, rotated, 1);
+					}
 				}
 			}
 		}
@@ -208,8 +212,10 @@ public class PaperBlock extends Block implements EntityBlock {
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
 		if (player.isCreative() && this instanceof DoorPrintBlock) {
 			DoorPrintBlock.preventCreativeDrop(level, pos, state);
-		} else if (player.isCreative() && !player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof PaperEntity paper) {
-			PaperRun.collect(level, pos, state, paper, player);
+		} else {
+			if (player.isCreative() && !player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof PaperEntity paper) {
+				PaperRun.collect(level, pos, state, paper, player);
+			}
 		}
 		return super.playerWillDestroy(level, pos, state, player);
 	}
@@ -222,7 +228,7 @@ public class PaperBlock extends Block implements EntityBlock {
 		super.playerDestroy(level, player, pos, state, blockEntity, tool);
 	}
 
-	public static final class Strip extends PaperBlock {
+	public static class Strip extends PaperBlock {
 		private static final MapCodec<Strip> CODEC = simpleCodec(Strip::new);
 
 		public Strip(Properties properties) {

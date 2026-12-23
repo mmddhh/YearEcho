@@ -17,7 +17,7 @@ import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
-public final class RocketChairExhaust {
+public class RocketChairExhaust {
 	private static final Vector3f[] NOZZLES = new Vector3f[3];
 
 	public static void reload(ResourceManager resources) {
@@ -103,23 +103,7 @@ public final class RocketChairExhaust {
 			}
 		}
 		if ((charging || chair.running()) && !skim && !steam && chair.tickCount % 2 == 0) {
-			var hit = level.clip(new ClipContext(seat, seat.add(trail.scale(3.5)),
-					ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, chair));
-			if (hit.getType() == HitResult.Type.BLOCK) {
-				var dust = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(hit.getBlockPos()));
-				boolean snow = level.getBiome(hit.getBlockPos()).value().coldEnoughToSnow(hit.getBlockPos());
-				var normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
-				var tangent = normal.y == 0 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
-				var bitangent = normal.cross(tangent);
-				for (int i = 0; i < 32; i++) {
-					float angle = (i + random.nextFloat()) * Mth.TWO_PI / 32;
-					var radial = tangent.scale(Mth.cos(angle)).add(bitangent.scale(Mth.sin(angle)));
-					var point = hit.getLocation().add(radial.scale(0.8)).add(normal.scale(0.08));
-					var velocity = radial.scale(0.35).add(normal.scale(0.12));
-					level.addParticle(i % 5 == 0 ? ParticleTypes.FLAME : snow ? ParticleTypes.SNOWFLAKE : dust,
-							point.x, point.y, point.z, velocity.x, velocity.y, velocity.z);
-				}
-			}
+			emitSurfaceDust(chair, seat, trail);
 		}
 		if (!steam && fast && chair.tickCount % 8 == 0) {
 			for (int i = 0; i < 24; i++) {
@@ -136,6 +120,28 @@ public final class RocketChairExhaust {
 					0.95F + 0.45F * power + 0.22F * heat);
 			if (alarm) {
 				Layer.OVERHEAT.sustain(chair, seat, 0.45F + (heat - 0.75F) * 2, 1 + (heat - 0.75F) * 1.6F);
+			}
+		}
+	}
+
+	private static void emitSurfaceDust(RocketChairEntity chair, Vec3 seat, Vec3 trail) {
+		var level = chair.level();
+		var random = level.random;
+		var hit = level.clip(new ClipContext(seat, seat.add(trail.scale(3.5)),
+				ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, chair));
+		if (hit.getType() == HitResult.Type.BLOCK) {
+			var dust = new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(hit.getBlockPos()));
+			boolean snow = level.getBiome(hit.getBlockPos()).value().coldEnoughToSnow(hit.getBlockPos());
+			var normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
+			var tangent = normal.y == 0 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
+			var bitangent = normal.cross(tangent);
+			for (int i = 0; i < 32; i++) {
+				float angle = (i + random.nextFloat()) * Mth.TWO_PI / 32;
+				var radial = tangent.scale(Mth.cos(angle)).add(bitangent.scale(Mth.sin(angle)));
+				var point = hit.getLocation().add(radial.scale(0.8)).add(normal.scale(0.08));
+				var velocity = radial.scale(0.35).add(normal.scale(0.12));
+				level.addParticle(i % 5 == 0 ? ParticleTypes.FLAME : snow ? ParticleTypes.SNOWFLAKE : dust,
+						point.x, point.y, point.z, velocity.x, velocity.y, velocity.z);
 			}
 		}
 	}

@@ -1,6 +1,6 @@
 package top.ctnstudio.yearecho.client.render.entity;
 
-final class PileUv {
+class PileUv {
 	static void box(Vertex out, float east, float up, float south, float width, float height, float depth) {
 		for (int sign = -1; sign <= 1; sign += 2) {
 			face(out, 0, sign, sign < 0 ? east : east + width, south, up, depth, height);

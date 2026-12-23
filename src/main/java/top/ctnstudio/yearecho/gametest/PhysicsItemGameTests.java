@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
@@ -39,7 +39,7 @@ import java.util.List;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class PhysicsItemGameTests {
+public class PhysicsItemGameTests {
 	@GameTest(template = "bastion/mobs/empty", batch = "physics_item")
 	public static void physicsItemEjection(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -139,7 +139,7 @@ public final class PhysicsItemGameTests {
 
 	private static List<Entity> nearby(ServerLevel level, Vec3 center) {
 		return level.getEntities((Entity) null, new AABB(center, center).inflate(2.0), entity -> !entity.isRemoved()
-				&& (entity instanceof PhysicsBody || entity instanceof ItemEntity || entity instanceof ThrownSnapCracker));
+				&& (entity instanceof IPhysicsBody || entity instanceof ItemEntity || entity instanceof ThrownSnapCracker));
 	}
 
 	private static void checkDrop(GameTestHelper helper, Player player) {

@@ -12,10 +12,10 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import top.ctnstudio.yearecho.client.decoration.PyroVisuals;
-import top.ctnstudio.yearecho.common.entity.firework.PyroAnimatable;
+import top.ctnstudio.yearecho.common.entity.firework.IPyroAnimatable;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 
-final class PyroGlowLayer<T extends Entity & PyroAnimatable> extends GeoRenderLayer<T> {
+class PyroGlowLayer<T extends Entity & IPyroAnimatable> extends GeoRenderLayer<T> {
 	PyroGlowLayer(GeoRenderer<T> renderer) {
 		super(renderer);
 	}
@@ -30,12 +30,16 @@ final class PyroGlowLayer<T extends Entity & PyroAnimatable> extends GeoRenderLa
 		boolean mask = Minecraft.getInstance().getResourceManager().getResource(glow).isPresent();
 		var pass = mask ? RenderType.eyes(glow) : RenderType.entityTranslucentEmissive(base);
 		var chair = entity instanceof RocketChairEntity ? model.getBone("chair").orElseThrow() : null;
-		if (chair != null) chair.setHidden(true);
+		if (chair != null) {
+			chair.setHidden(true);
+		}
 		try {
 			renderer.reRender(model, poses, buffers, entity, pass, buffers.getBuffer(pass), partial, LightTexture.FULL_BRIGHT,
 					OverlayTexture.NO_OVERLAY, mask ? 0xff000000 | frame.additive() : frame.color());
 		} finally {
-			if (chair != null) chair.setHidden(false);
+			if (chair != null) {
+				chair.setHidden(false);
+			}
 		}
 	}
 }

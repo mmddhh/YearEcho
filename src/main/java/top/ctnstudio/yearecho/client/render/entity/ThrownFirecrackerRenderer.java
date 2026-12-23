@@ -60,7 +60,7 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 		poseStack.translate(0.0, -pivotY, 0.0);
 	}
 
-	private static final class ThrownFirecrackerGeoModel extends SimpleGeoModel<ThrownFirecracker> {
+	private static class ThrownFirecrackerGeoModel extends SimpleGeoModel<ThrownFirecracker> {
 		private ThrownFirecrackerGeoModel(boolean large) {
 			super(large ? "firecracker_large" : "firecracker_normal");
 		}

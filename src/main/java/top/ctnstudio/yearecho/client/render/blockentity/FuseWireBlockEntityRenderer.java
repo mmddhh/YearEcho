@@ -24,7 +24,7 @@ import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity
 import java.util.Map;
 import java.util.WeakHashMap;
 
-public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<FuseWireBlockEntity> {
+public class FuseWireBlockEntityRenderer implements BlockEntityRenderer<FuseWireBlockEntity> {
 	private static final ResourceLocation TEXTURE = YearEcho.id("textures/block/firework/fuse_wire.png");
 	private static final float HALF_WIDTH = FuseWireBlock.MODEL_HALF_WIDTH / 16.0F;
 	private static final float HEIGHT = FuseWireBlock.MODEL_HEIGHT / 16.0F;
@@ -112,21 +112,25 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
 			maxX = 0.5F + HALF_WIDTH;
 			minZ = 0.5F - endDist;
 			maxZ = 0.5F - startDist;
-		} else if (dir == Direction.SOUTH) {
-			minX = 0.5F - HALF_WIDTH;
-			maxX = 0.5F + HALF_WIDTH;
-			minZ = 0.5F + startDist;
-			maxZ = 0.5F + endDist;
-		} else if (dir == Direction.WEST) {
-			minX = 0.5F - endDist;
-			maxX = 0.5F - startDist;
-			minZ = 0.5F - HALF_WIDTH;
-			maxZ = 0.5F + HALF_WIDTH;
 		} else {
-			minX = 0.5F + startDist;
-			maxX = 0.5F + endDist;
-			minZ = 0.5F - HALF_WIDTH;
-			maxZ = 0.5F + HALF_WIDTH;
+			if (dir == Direction.SOUTH) {
+				minX = 0.5F - HALF_WIDTH;
+				maxX = 0.5F + HALF_WIDTH;
+				minZ = 0.5F + startDist;
+				maxZ = 0.5F + endDist;
+			} else {
+			if (dir == Direction.WEST) {
+					minX = 0.5F - endDist;
+					maxX = 0.5F - startDist;
+					minZ = 0.5F - HALF_WIDTH;
+					maxZ = 0.5F + HALF_WIDTH;
+				} else {
+					minX = 0.5F + startDist;
+					maxX = 0.5F + endDist;
+					minZ = 0.5F - HALF_WIDTH;
+					maxZ = 0.5F + HALF_WIDTH;
+				}
+		}
 		}
 		drawBox(consumer, pose, minX, BASE_Y, minZ, maxX, BASE_Y + HEIGHT, maxZ, r, g, b, light);
 	}
@@ -147,21 +151,25 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
 			maxX = 0.5F + HALF_WIDTH;
 			minZ = 0.0F;
 			maxZ = HEIGHT;
-		} else if (dir == Direction.SOUTH) {
-			minX = 0.5F - HALF_WIDTH;
-			maxX = 0.5F + HALF_WIDTH;
-			minZ = 1.0F - HEIGHT;
-			maxZ = 1.0F;
-		} else if (dir == Direction.WEST) {
-			minX = 0.0F;
-			maxX = HEIGHT;
-			minZ = 0.5F - HALF_WIDTH;
-			maxZ = 0.5F + HALF_WIDTH;
 		} else {
-			minX = 1.0F - HEIGHT;
-			maxX = 1.0F;
-			minZ = 0.5F - HALF_WIDTH;
-			maxZ = 0.5F + HALF_WIDTH;
+			if (dir == Direction.SOUTH) {
+				minX = 0.5F - HALF_WIDTH;
+				maxX = 0.5F + HALF_WIDTH;
+				minZ = 1.0F - HEIGHT;
+				maxZ = 1.0F;
+			} else {
+			if (dir == Direction.WEST) {
+					minX = 0.0F;
+					maxX = HEIGHT;
+					minZ = 0.5F - HALF_WIDTH;
+					maxZ = 0.5F + HALF_WIDTH;
+				} else {
+					minX = 1.0F - HEIGHT;
+					maxX = 1.0F;
+					minZ = 0.5F - HALF_WIDTH;
+					maxZ = 0.5F + HALF_WIDTH;
+				}
+		}
 		}
 		drawBox(consumer, pose, minX, y0, minZ, maxX, y1, maxZ, r, g, b, light);
 	}

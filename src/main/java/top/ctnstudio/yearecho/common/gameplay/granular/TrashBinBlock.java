@@ -9,7 +9,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class TrashBinBlock extends Block {
+public class TrashBinBlock extends Block {
 	private static final MapCodec<TrashBinBlock> CODEC = simpleCodec(TrashBinBlock::new);
 	private static final VoxelShape BIN = Shapes.or(box(1, 0, 1, 15, 2, 15), box(1, 2, 1, 2, 15, 15),
 			box(14, 2, 1, 15, 15, 15), box(2, 2, 1, 14, 15, 2), box(2, 2, 14, 14, 15, 15));

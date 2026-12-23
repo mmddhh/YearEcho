@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.common.resource;
 import net.minecraft.resources.ResourceLocation;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class ModGeoResources {
+public class ModGeoResources {
 	private static final String MODEL_FOLDER = "geo/entity/";
 	private static final String TEXTURE_FOLDER = "entity/";
 

@@ -151,7 +151,7 @@ public abstract class ClusterLantern extends FestivalFixture {
 		}
 	}
 
-	public static final class Medium extends ClusterLantern {
+	public static class Medium extends ClusterLantern {
 		private static final MapCodec<Medium> CODEC = simpleCodec(Medium::new);
 
 		public Medium(Properties properties) {
@@ -164,7 +164,7 @@ public abstract class ClusterLantern extends FestivalFixture {
 		}
 	}
 
-	public static final class Large extends ClusterLantern {
+	public static class Large extends ClusterLantern {
 		private static final MapCodec<Large> CODEC = simpleCodec(Large::new);
 
 		public Large(Properties properties) {
@@ -177,7 +177,7 @@ public abstract class ClusterLantern extends FestivalFixture {
 		}
 	}
 
-	public static final class Placement extends BlockItem {
+	public static class Placement extends BlockItem {
 		public Placement(Block block, Properties properties) {
 			super(block, properties);
 		}

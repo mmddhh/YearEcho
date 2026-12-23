@@ -46,7 +46,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
-public final class NianBeast extends PathfinderMob implements GeoEntity {
+public class NianBeast extends PathfinderMob implements GeoEntity {
 	private static final int FLIGHT_COOLDOWN = 600;
 	private static final int WINDUP = 100;
 	private static final int STUN = 300;
@@ -227,8 +227,10 @@ public final class NianBeast extends PathfinderMob implements GeoEntity {
 		satiety = Math.max(0, satiety - 1);
 		if (interest == 0 || satiety == 0) {
 			stopFight();
-		} else if (!takingOff() && poseTicks <= 0) {
-			pose(Pose.STARTLE, 7);
+		} else {
+			if (!takingOff() && poseTicks <= 0) {
+				pose(Pose.STARTLE, 7);
+			}
 		}
 		return true;
 	}
@@ -418,10 +420,12 @@ public final class NianBeast extends PathfinderMob implements GeoEntity {
 		lookAt(target, 30, 30);
 		if (flying > 0) {
 			airAttack(server, target);
-		} else if (takingOff()) {
-			rise();
 		} else {
-			groundAttack(server, target);
+			if (takingOff()) {
+				rise();
+			} else {
+				groundAttack(server, target);
+			}
 		}
 	}
 
@@ -738,12 +742,18 @@ public final class NianBeast extends PathfinderMob implements GeoEntity {
 		hungerBar.setVisible(wild());
 		if (stunTicks > 0) {
 			pose(Pose.STUNNED, stunTicks);
-		} else if (retreatTicks > 0) {
-			pose(Pose.DEFEAT, retreatTicks);
-		} else if (windup > 0) {
-			pose(Pose.ROAR, windup);
-		} else if (flying > 0) {
-			pose(Pose.FLY, 0);
+		} else {
+			if (retreatTicks > 0) {
+				pose(Pose.DEFEAT, retreatTicks);
+			} else {
+			if (windup > 0) {
+					pose(Pose.ROAR, windup);
+				} else {
+				if (flying > 0) {
+						pose(Pose.FLY, 0);
+					}
+			}
+		}
 		}
 	}
 

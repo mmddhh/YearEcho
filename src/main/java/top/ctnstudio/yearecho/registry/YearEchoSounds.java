@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.YearEcho;
 
 import java.util.function.Supplier;
 
-public final class YearEchoSounds {
+public class YearEchoSounds {
 	public static final DeferredRegister<SoundEvent> SOUNDS =
 			DeferredRegister.create(Registries.SOUND_EVENT, YearEcho.MOD_ID);
 	public static final Supplier<SoundEvent> IGNITE = register("ignite");

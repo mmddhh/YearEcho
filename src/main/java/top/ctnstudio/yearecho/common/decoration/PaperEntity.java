@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.registry.YearEchoBlockEntityTypes;
 
-public final class PaperEntity extends BlockEntity {
+public class PaperEntity extends BlockEntity {
 	private String ink = "";
 	private @Nullable PaperSurface cachedSurface;
 

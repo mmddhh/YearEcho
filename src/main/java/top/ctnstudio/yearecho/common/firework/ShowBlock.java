@@ -27,7 +27,7 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.function.BiConsumer;
 
-public final class ShowBlock extends Block {
+public class ShowBlock extends Block {
 	private static final MapCodec<ShowBlock> CODEC = simpleCodec(ShowBlock::new);
 	private static final VoxelShape RACK = box(1, 0, 1, 15, 10, 15);
 	private static BiConsumer<BlockPos, ItemStack> workbenchOpener;

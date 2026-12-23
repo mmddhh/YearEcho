@@ -19,7 +19,7 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
-public final class FestivalGiftClient {
+public class FestivalGiftClient {
 	@SubscribeEvent
 	public static void register(RegisterMenuScreensEvent event) {
 		event.register(EnvelopeMenus.RED_ENVELOPE.get(), RedEnvelopeScreen::new);

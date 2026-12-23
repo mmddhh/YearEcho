@@ -6,7 +6,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class YearEchoItemTags {
+public class YearEchoItemTags {
 	public static final TagKey<Item> FIRECRACKERS = common("firecrackers");
 	public static final TagKey<Item> FIREWORKS = common("fireworks");
 	public static final TagKey<Item> PYROTECHNICS = common("pyrotechnics");

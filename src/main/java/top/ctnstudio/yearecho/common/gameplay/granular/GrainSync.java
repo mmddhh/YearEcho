@@ -71,8 +71,10 @@ public record GrainSync(int kind, ResourceLocation dimension, UUID namespace, lo
 				if (reply != null) {
 					context.reply(reply);
 				}
-			} else if (packet.kind == DATA || packet.kind == ACK || packet.kind == CLEAR) {
-				client.handle(packet, context);
+			} else {
+				if (packet.kind == DATA || packet.kind == ACK || packet.kind == CLEAR) {
+					client.handle(packet, context);
+				}
 			}
 		});
 	}
@@ -159,7 +161,7 @@ public record GrainSync(int kind, ResourceLocation dimension, UUID namespace, lo
 		}
 	}
 
-	private static final class Allowance {
+	private static class Allowance {
 		private long window;
 		private int count;
 

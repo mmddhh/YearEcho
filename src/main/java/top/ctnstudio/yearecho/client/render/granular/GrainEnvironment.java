@@ -30,7 +30,7 @@ import java.util.List;
 /**
  * 所有发射器共用一份按世界坐标对齐的稀疏地形缓存。表结构见 world.glsl。
  */
-final class GrainEnvironment {
+class GrainEnvironment {
 	static final int BODY = 1, SLIME = 2, STICKY = 3, ICE = 4, WATER = 5, LAVA = 6, BIN = 7;
 	static final int BRUSH = 8, FOOT = 9, BLAST = 10, VESSEL = 11, DUSTPAN = 12;
 	static final Quaternionf IDENTITY = new Quaternionf();
@@ -147,11 +147,13 @@ final class GrainEnvironment {
 			Vec3 center = living.getPosition(partial).add(0, h * .5, 0);
 			Vec3 half = new Vec3(r + Math.abs(motion.x) * .25, h * .5, r + Math.abs(motion.z) * .25);
 			tools.boxes.add(new Box(center, half, IDENTITY, motion, BODY));
-		} else if (entity instanceof PhysicsPropEntity prop && prop.participatesInObbContact() && !(entity instanceof FlyingBasinEntity)) {
-			for (OrientedBox part : EntityContactBoxes.at(prop, partial).parts()) {
-				var basis = new Matrix3f(part.axisX().toVector3f(), part.axisY().toVector3f(), part.axisZ().toVector3f());
-				var q = new Quaternionf().setFromNormalized(basis).normalize();
-				tools.boxes.add(new Box(part.center(), part.halfExtents(), q, prop.velocityAt(part.center()), 0));
+		} else {
+			if (entity instanceof PhysicsPropEntity prop && prop.participatesInObbContact() && !(entity instanceof FlyingBasinEntity)) {
+				for (OrientedBox part : EntityContactBoxes.at(prop, partial).parts()) {
+					var basis = new Matrix3f(part.axisX().toVector3f(), part.axisY().toVector3f(), part.axisZ().toVector3f());
+					var q = new Quaternionf().setFromNormalized(basis).normalize();
+					tools.boxes.add(new Box(part.center(), part.halfExtents(), q, prop.velocityAt(part.center()), 0));
+				}
 			}
 		}
 	}
@@ -296,7 +298,7 @@ final class GrainEnvironment {
 		}
 	}
 
-	private static final class Tile {
+	private static class Tile {
 		final BlockPos start;
 		final AABB bounds;
 		final float[] lights = new float[125];
@@ -327,10 +329,14 @@ final class GrainEnvironment {
 					int kind = 0;
 					if (state.is(Blocks.SLIME_BLOCK)) {
 						kind = SLIME;
-					} else if (state.is(Blocks.HONEY_BLOCK) || state.is(Blocks.SOUL_SAND)) {
-						kind = STICKY;
-					} else if (state.getFriction(level, pos, null) > .9f) {
-						kind = ICE;
+					} else {
+						if (state.is(Blocks.HONEY_BLOCK) || state.is(Blocks.SOUL_SAND)) {
+							kind = STICKY;
+						} else {
+						if (state.getFriction(level, pos, null) > .9f) {
+								kind = ICE;
+							}
+					}
 					}
 					if (run != null && last == kind && run.maxX == box.minX && run.minY == box.minY
 							&& run.maxY == box.maxY && run.minZ == box.minZ && run.maxZ == box.maxZ) {

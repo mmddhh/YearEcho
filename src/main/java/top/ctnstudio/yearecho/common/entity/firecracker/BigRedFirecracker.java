@@ -27,7 +27,7 @@ import org.joml.Quaternionf;
 import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedPhysics.Section;
-import top.ctnstudio.yearecho.common.entity.physics.SegmentedBody;
+import top.ctnstudio.yearecho.common.entity.physics.ISegmentedBody;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.item.firecracker.BigRedFirecrackerItem;
 import top.ctnstudio.yearecho.events.EntityMotionEvents;
@@ -54,7 +54,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 
-public final class BigRedFirecracker extends Entity implements SegmentedBody {
+public class BigRedFirecracker extends Entity implements ISegmentedBody {
 	public static final float HEIGHT = 0.1875F;
 	private static final Vec3 SECTION_HALF = new Vec3(0.18, HEIGHT / 2, 0.115);
 	private static final double SECTION_MASS = 0.125;
@@ -146,13 +146,17 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 			for (int i = 1; i < BigRedFirecrackerItem.remaining(stack); i++) {
 				Vec3 last = red.sections.getLast().pos;
 				Vec3 next = BigRedPhysics.feedPoint(server, last, last.add(direction));
-				if (next.distanceToSqr(last) < 0.01) direction = direction.yRot((float) Math.PI / 2);
+				if (next.distanceToSqr(last) < 0.01) {
+					direction = direction.yRot((float) Math.PI / 2);
+				}
 				red.append(next);
 			}
 		}
 		red.refreshBounds();
 		if (!server.addFreshEntity(red) || red.isRemoved()) return false;
-		if (pin != null) player.getOffhandItem().consume(1, player);
+		if (pin != null) {
+			player.getOffhandItem().consume(1, player);
+		}
 		if (fuse != null) {
 			red.light(server, start, fuse.owner(), Math.min(INITIAL_DELAY, fuse.remaining(FuseState.now(server))));
 			PyroProgress.transferred(server, red, fuse);
@@ -180,10 +184,16 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		player.displayClientMessage(Component.translatable("message.yearecho.big_red_firecracker_length",
 				stack.getHoverName(), left, CAPACITY), true);
 		if (!player.getAbilities().instabuild) {
-			if (left == 0) stack.shrink(1);
-			else BigRedFirecrackerItem.setRemaining(stack, left);
+			if (left == 0) {
+				stack.shrink(1);
+			}
+			else {
+				BigRedFirecrackerItem.setRemaining(stack, left);
+			}
 		}
-		if (left == 0 || size() == CAPACITY) finishPull();
+		if (left == 0 || size() == CAPACITY) {
+			finishPull();
+		}
 	}
 
 	private @Nullable Vec3 pull() {
@@ -209,7 +219,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 			append(next);
 			count++;
 		}
-		if (count > 0 || tickCount % 20 == 0) consume(player, stack, count);
+		if (count > 0 || tickCount % 20 == 0) {
+			consume(player, stack, count);
+		}
 		return entityData.get(HOLDER).isPresent() ? target : null;
 	}
 
@@ -228,7 +240,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	public void setPos(double x, double y, double z) {
 		super.setPos(x, y, z);
 		if (sections != null && size() == 1 && !receivedPositions) {
-			if (!section(0).pos.equals(position())) section(0).pos = section(0).prevPos = section(0).start = position();
+			if (!section(0).pos.equals(position())) {
+				section(0).pos = section(0).prevPos = section(0).start = position();
+			}
 			setBoundingBox(new AABB(position(), position()).inflate(MARGIN));
 		}
 	}
@@ -253,7 +267,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 			vy += p.y - node.prevPos.y;
 			vz += p.z - node.prevPos.z;
 		}
-		if (!level().isClientSide) super.setDeltaMovement(new Vec3(vx, vy, vz).scale(1.0 / size()));
+		if (!level().isClientSide) {
+			super.setDeltaMovement(new Vec3(vx, vy, vz).scale(1.0 / size()));
+		}
 		setPosRaw(x / size(), y / size(), z / size());
 		setBoundingBox(new AABB(minX, minY, minZ, maxX, maxY, maxZ).inflate(MARGIN));
 	}
@@ -316,8 +332,10 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		if (rest && !sleeping) {
 			sleeping = true;
 			EntityMotionEvents.trackSleeping(this);
-		} else if (!rest) {
-			wakePhysics();
+		} else {
+			if (!rest) {
+				wakePhysics();
+			}
 		}
 	}
 
@@ -422,9 +440,13 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		super.setDeltaMovement(velocity);
 		if (sections == null || level().isClientSide) return;
 		for (var node : sections) {
-			if (!node.pinned()) node.prevPos = node.pos.subtract(velocity);
+			if (!node.pinned()) {
+				node.prevPos = node.pos.subtract(velocity);
+			}
 		}
-		if (velocity.lengthSqr() > 0) wakePhysics();
+		if (velocity.lengthSqr() > 0) {
+			wakePhysics();
+		}
 	}
 
 	@Override
@@ -441,7 +463,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	@Override
 	public void setAirborne(boolean airborne) {
 		setOnGround(!airborne);
-		if (airborne) wakePhysics();
+		if (airborne) {
+			wakePhysics();
+		}
 	}
 
 	@Override
@@ -459,11 +483,15 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 			Vec3 velocity = field.impulse(sectionBox(i, 1).bounds(), upwardScale);
 			Vec3 spin = field.spin(velocity, spinScale).scale(Math.PI / 180);
 			Vec3 arm = node.pos.subtract(position());
-			if (arm.lengthSqr() > SECTION_STEP * SECTION_STEP) arm = arm.normalize().scale(SECTION_STEP);
+			if (arm.lengthSqr() > SECTION_STEP * SECTION_STEP) {
+				arm = arm.normalize().scale(SECTION_STEP);
+			}
 			node.impulse(velocity.add(spin.cross(arm)).scale(1 - distance / range));
 			hit = true;
 		}
-		if (hit) setAirborne(true);
+		if (hit) {
+			setAirborne(true);
+		}
 		return hit;
 	}
 
@@ -478,7 +506,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	private Section closest(Vec3 point) {
 		Section nearest = section(0);
 		for (var node : sections) {
-			if (node.pos.distanceToSqr(point) < nearest.pos.distanceToSqr(point)) nearest = node;
+			if (node.pos.distanceToSqr(point) < nearest.pos.distanceToSqr(point)) {
+				nearest = node;
+			}
 		}
 		return nearest;
 	}
@@ -591,13 +621,19 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 					entityData.set(HOLDER, Optional.empty());
 				}
 				run.sync();
-				if (!first) server.addFreshEntity(run);
+				if (!first) {
+					server.addFreshEntity(run);
+				}
 				first = false;
 			}
 			start = removed.get(i) ? i + 1 : i;
 		}
-		if (removed.get(original.size() - 1) && entityData.get(HOLDER).isPresent()) finishPull();
-		if (first) discard();
+		if (removed.get(original.size() - 1) && entityData.get(HOLDER).isPresent()) {
+			finishPull();
+		}
+		if (first) {
+			discard();
+		}
 	}
 
 	public Vec3 point(int index, float partial) {
@@ -653,7 +689,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	public InteractionResult interact(Player player, InteractionHand hand) {
 		if (isRemoved() || player.isSpectator()) return InteractionResult.PASS;
 		if (player == holder()) {
-			if (!level().isClientSide) finishPull();
+			if (!level().isClientSide) {
+				finishPull();
+			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
 		}
 		Hit hit = aim(player);
@@ -662,7 +700,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		if (FuseIgnitionUtil.isIgniter(held)) {
 			if (section(hit.index).burning()) return InteractionResult.PASS;
 			if (level() instanceof ServerLevel server && light(server, section(hit.index), player.getUUID(), INITIAL_DELAY)) {
-				if (IncenseItem.isLit(held)) IncenseItem.litCracker(player);
+				if (IncenseItem.isLit(held)) {
+					IncenseItem.litCracker(player);
+				}
 				FuseIgnitionUtil.consumeIgniter(player, hand, held);
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
@@ -679,7 +719,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		if (isBurning() || entityData.get(HOLDER).isPresent() || !PropInteractionUtil.hasEmptyInteractionHand(player, hand)
 				|| PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) return InteractionResult.PASS;
 		if (level() instanceof ServerLevel server) {
-			if (!player.getAbilities().instabuild) player.setItemInHand(hand, recoveryStack());
+			if (!player.getAbilities().instabuild) {
+				player.setItemInHand(hand, recoveryStack());
+			}
 			server.playSound(null, BlockPos.containing(hit.point), SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, .7F, 1);
 			discard();
 		}
@@ -693,7 +735,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 		Hit hit = aim(player);
 		if (hit == null) return true;
 		if (size() == 1) {
-			if (!isBurning()) PropInteractionUtil.breakByPlayer(this, player, recoveryStack(), SoundEvents.WOOL_BREAK, .7F, 1);
+			if (!isBurning()) {
+				PropInteractionUtil.breakByPlayer(this, player, recoveryStack(), SoundEvents.WOOL_BREAK, .7F, 1);
+			}
 			return true;
 		}
 		splitIntoRuns(server, new BitSet(), Math.clamp(hit.index, 1, size() - 1));
@@ -718,7 +762,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 			var flags = ByteBuffer.allocate(size() * 3);
 			for (var node : sections) {
 				flags.put((byte) ((node.waxed ? 1 : 0) | (node.pinned() ? 2 : 0) | (node.burning() ? 4 : 0)));
-				if (node.burning()) flags.put((byte) node.fuseTotalTicks).put((byte) node.remaining(level().getGameTime(), 0));
+				if (node.burning()) {
+					flags.put((byte) node.fuseTotalTicks).put((byte) node.remaining(level().getGameTime(), 0));
+				}
 			}
 			state.putByteArray("Flags", Arrays.copyOf(flags.array(), flags.position()));
 			entityData.set(STATE, state);
@@ -782,7 +828,9 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 	@Override
 	public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
 		// 使用同步节坐标的中心，避免原版移动包将包围盒重置为单节大小。
-		if (!receivedPositions) super.lerpTo(x, y, z, yaw, pitch, steps);
+		if (!receivedPositions) {
+			super.lerpTo(x, y, z, yaw, pitch, steps);
+		}
 	}
 
 	@Override
@@ -793,12 +841,16 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 			data.put("Pos", newDoubleList(node.pos.x, node.pos.y, node.pos.z));
 			data.put("Prev", newDoubleList(node.prevPos.x, node.prevPos.y, node.prevPos.z));
 			data.putBoolean("Waxed", node.waxed);
-			if (node.pinned()) data.putLong("Pin", node.pinBlock.asLong());
+			if (node.pinned()) {
+				data.putLong("Pin", node.pinBlock.asLong());
+			}
 			if (node.burning()) {
 				data.putInt("Total", node.fuseTotalTicks);
 				data.putInt("Left", (int) node.remaining(level().getGameTime(), 0));
 				data.putBoolean("Exposed", node.environmentExposed);
-				if (node.burnOwner != null) data.putUUID("Owner", node.burnOwner);
+				if (node.burnOwner != null) {
+					data.putUUID("Owner", node.burnOwner);
+				}
 			}
 			list.add(data);
 		}
@@ -820,11 +872,15 @@ public final class BigRedFirecracker extends Entity implements SegmentedBody {
 			var node = new Section(readPoint(data.getList("Pos", Tag.TAG_DOUBLE)));
 			node.prevPos = readPoint(data.getList("Prev", Tag.TAG_DOUBLE));
 			node.waxed = data.getBoolean("Waxed");
-			if (data.contains("Pin")) node.pinBlock = BlockPos.of(data.getLong("Pin"));
+			if (data.contains("Pin")) {
+				node.pinBlock = BlockPos.of(data.getLong("Pin"));
+			}
 			node.fuseTotalTicks = Math.clamp(data.getInt("Total"), 0, 255);
 			node.fuseDeadline = level().getGameTime() + Math.clamp(data.getInt("Left"), 0, node.fuseTotalTicks);
 			node.environmentExposed = data.getBoolean("Exposed");
-			if (data.hasUUID("Owner")) node.burnOwner = data.getUUID("Owner");
+			if (data.hasUUID("Owner")) {
+				node.burnOwner = data.getUUID("Owner");
+			}
 			sections.add(node);
 		}
 		if (tag.hasUUID("Holder")) {

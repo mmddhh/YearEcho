@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
-public interface PhysicsBody {
+public interface IPhysicsBody {
 	static Quaternionf interpolateRotation(@Nullable Quaternionf previous, @Nullable Quaternionf current, float partialTick) {
 		if (previous == null || current == null) {
 			return new Quaternionf();

@@ -18,7 +18,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 
-public final class ModItemTagsProvider extends ItemTagsProvider {
+public class ModItemTagsProvider extends ItemTagsProvider {
 	public ModItemTagsProvider(
 			PackOutput output,
 			CompletableFuture<HolderLookup.Provider> registries,

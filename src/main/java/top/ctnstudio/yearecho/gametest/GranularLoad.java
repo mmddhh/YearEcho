@@ -11,7 +11,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-final class GranularLoad {
+class GranularLoad {
 	static void run(GameTestHelper helper) {
 		var world = helper.getLevel();
 		var origin = helper.absolutePos(new BlockPos(0, 66, 0));

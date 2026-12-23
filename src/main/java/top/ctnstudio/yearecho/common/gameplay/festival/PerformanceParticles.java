@@ -8,12 +8,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-public final class PerformanceParticles {
+public class PerformanceParticles {
 	private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1, 0.06F, 0.01F), 1.15F);
 	private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1, 0.75F, 0.08F), 0.95F);
-
-	private PerformanceParticles() {
-	}
 
 	public static void ironFlower(Level level, LivingEntity artist, int tick) {
 		int phase = tick % 20;

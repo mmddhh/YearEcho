@@ -13,7 +13,7 @@ import java.util.UUID;
 /**
  * 按维度保存有容量上限的存档，供后来进入视野的玩家使用。只写入发生变化的统计表。
  */
-public final class RegionLedger extends SavedData {
+public class RegionLedger extends SavedData {
 	public static final int LIMIT = 512;
 	public static final long LIFETIME = 60 * 20;
 	private static final Factory<RegionLedger> FACTORY = new Factory<>(RegionLedger::new, RegionLedger::read);
@@ -63,8 +63,10 @@ public final class RegionLedger extends SavedData {
 			var keep = previous.snapshot.bins().stream().filter(bin -> !GrainClear.matches(mask, bin.state())).toList();
 			if (keep.isEmpty()) {
 				iterator.remove();
-			} else if (keep.size() != previous.snapshot.bins().size()) {
-				pair.setValue(new Entry(++serial, previous.tick, new GrainSnapshot(keep)));
+			} else {
+				if (keep.size() != previous.snapshot.bins().size()) {
+					pair.setValue(new Entry(++serial, previous.tick, new GrainSnapshot(keep)));
+				}
 			}
 		}
 		setDirty();

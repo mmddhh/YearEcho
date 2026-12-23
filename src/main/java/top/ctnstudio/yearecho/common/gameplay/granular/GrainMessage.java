@@ -110,8 +110,10 @@ public record GrainMessage(int size, boolean offhand) implements CustomPacketPay
 			}
 			player.getCooldowns().addCooldown(stack.getItem(), 5);
 			emit(server, player, hand, GrainTool.amount(stack) * 2, true);
-		} else if (stack.is(YearEchoItems.GRAIN_SHOVEL.get()) || stack.is(YearEchoItems.BROOM.get())) {
-			GrainTool.configure(stack, size);
+		} else {
+			if (stack.is(YearEchoItems.GRAIN_SHOVEL.get()) || stack.is(YearEchoItems.BROOM.get())) {
+				GrainTool.configure(stack, size);
+			}
 		}
 	}
 

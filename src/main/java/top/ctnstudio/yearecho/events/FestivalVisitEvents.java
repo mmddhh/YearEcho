@@ -14,7 +14,7 @@ import top.ctnstudio.yearecho.common.gameplay.festival.FestivalTrade;
 import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class FestivalVisitEvents {
+public class FestivalVisitEvents {
 	public static void visit(PlayerInteractEvent.EntityInteract event) {
 		if (!(event.getTarget() instanceof Villager villager) || villager.isBaby() || !villager.isAlive()
 				|| event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.RED_ENVELOPE.get())

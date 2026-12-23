@@ -18,7 +18,7 @@ import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
-public final class PotTransfer {
+public class PotTransfer {
 	public static boolean atMouth(ServerLevel level, Vec3 foot, ItemStack stack, @Nullable Entity owner) {
 		BlockPos pos = BlockPos.containing(foot.add(0, -0.01, 0));
 		if (Math.abs(foot.y - pos.getY() - 1) > 0.01 || Math.abs(foot.x - pos.getX() - 0.5) > 0.25

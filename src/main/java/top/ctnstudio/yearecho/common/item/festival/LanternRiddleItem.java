@@ -19,7 +19,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-public final class LanternRiddleItem extends Item {
+public class LanternRiddleItem extends Item {
 	private final Map<ServerPlayer, Round> rounds = new WeakHashMap<>();
 
 	public LanternRiddleItem(Properties properties) {
@@ -62,22 +62,26 @@ public final class LanternRiddleItem extends Item {
 			rounds.put(player, round);
 			player.sendSystemMessage(Component.translatable("message.yearecho.riddle.clue_" + round.answer));
 			player.sendSystemMessage(Component.translatable("message.yearecho.riddle.controls"));
-		} else if (!player.isShiftKeyDown()) {
-			round.choice = (round.choice + 1) % Round.CHOICES;
-		} else if (round.choice == round.answer) {
-			rounds.remove(player);
-			player.displayClientMessage(Component.translatable("message.yearecho.riddle.correct", round.selection()), true);
-			player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.4F);
-			FestivalProgress.trigger(player, "solve_riddle");
-			return;
 		} else {
-			player.displayClientMessage(Component.translatable("message.yearecho.riddle.retry", round.selection()), true);
-			return;
+			if (!player.isShiftKeyDown()) {
+				round.choice = (round.choice + 1) % Round.CHOICES;
+			} else {
+			if (round.choice == round.answer) {
+					rounds.remove(player);
+					player.displayClientMessage(Component.translatable("message.yearecho.riddle.correct", round.selection()), true);
+					player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.4F);
+					FestivalProgress.trigger(player, "solve_riddle");
+					return;
+				} else {
+					player.displayClientMessage(Component.translatable("message.yearecho.riddle.retry", round.selection()), true);
+					return;
+				}
+		}
 		}
 		player.displayClientMessage(Component.translatable("message.yearecho.riddle.choice", round.selection()), true);
 	}
 
-	private static final class Round {
+	private static class Round {
 		private static final int CHOICES = 4;
 		private final int answer;
 		private final int expires;

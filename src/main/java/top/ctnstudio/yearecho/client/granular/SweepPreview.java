@@ -13,7 +13,7 @@ import java.util.Arrays;
 /**
  * 按各个碰撞面单独裁剪填充区域，圆形外边缘另行处理。
  */
-final class SweepPreview {
+class SweepPreview {
 	private static final int SEGMENTS = 96;
 	private static final Vec3[] RIM = new Vec3[SEGMENTS + 1];
 

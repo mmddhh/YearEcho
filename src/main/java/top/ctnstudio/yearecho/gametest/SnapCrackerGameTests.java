@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class SnapCrackerGameTests {
+public class SnapCrackerGameTests {
 	@GameTest(template = "bastion/mobs/empty", batch = "snap_cracker")
 	public static void vanillaProjectileImpact(GameTestHelper helper) {
 		var level = helper.getLevel();

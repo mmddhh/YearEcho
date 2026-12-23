@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-final class HeldChainModel {
+class HeldChainModel {
 	private final Map<Player, ChainSwing[]> swings = new WeakHashMap<>();
 	private final List<FixtureMesh> layers = new ArrayList<>();
 	private final float length;
@@ -138,7 +138,9 @@ final class HeldChainModel {
 			poses.pushPose();
 			poses.mulPose(rotation.rotationTo(0, -1, 0, link.x, link.y, link.z));
 			var active = drawSection(poses, vertices, light, i, popped, frame);
-			if (active != null) glow = active;
+			if (active != null) {
+				glow = active;
+			}
 			if (i == layers.size() - 1 - popped / perSection) {
 				poses.last().pose().transformPosition(tip);
 			}
@@ -146,7 +148,9 @@ final class HeldChainModel {
 			poses.translate(link.x, link.y, link.z);
 		}
 		poses.popPose();
-		if (glow != null) crackers[popped].glow(glow, buffers, frame);
+		if (glow != null) {
+			crackers[popped].glow(glow, buffers, frame);
+		}
 		return tip;
 	}
 

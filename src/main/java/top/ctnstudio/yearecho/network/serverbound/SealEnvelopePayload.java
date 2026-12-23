@@ -9,7 +9,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.inventory.RedEnvelopeMenu;
 
-public final class SealEnvelopePayload implements CustomPacketPayload {
+public class SealEnvelopePayload implements CustomPacketPayload {
 	private static final Type<SealEnvelopePayload> TYPE = new Type<>(YearEcho.id("seal_envelope"));
 	private static final StreamCodec<ByteBuf, SealEnvelopePayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.INT, packet -> packet.menuId,

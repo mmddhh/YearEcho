@@ -20,7 +20,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 import java.util.List;
 
-public final class FixtureRenderer implements BlockEntityRenderer<FestivalFixture.Display> {
+public class FixtureRenderer implements BlockEntityRenderer<FestivalFixture.Display> {
 	private static FixtureMesh lantern;
 	private static FixtureMesh redLantern;
 	private final FixtureMesh burner = new FixtureMesh("incense_burner");

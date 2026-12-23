@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
-public final class PhysicsItemRenderer extends EntityRenderer<ItemEntity> {
+public class PhysicsItemRenderer extends EntityRenderer<ItemEntity> {
 	private final ItemRenderer itemRenderer;
 	private final ItemEntityRenderer vanillaRenderer;
 

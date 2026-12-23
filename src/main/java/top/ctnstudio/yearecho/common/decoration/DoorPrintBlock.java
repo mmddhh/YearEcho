@@ -146,7 +146,7 @@ public class DoorPrintBlock extends PaperBlock {
 		return refresh(state, level, pos);
 	}
 
-	public static final class Caishen extends DoorPrintBlock {
+	public static class Caishen extends DoorPrintBlock {
 		private static final MapCodec<Caishen> CODEC = simpleCodec(Caishen::new);
 		private static final BooleanProperty CHEST = BooleanProperty.create("chest");
 

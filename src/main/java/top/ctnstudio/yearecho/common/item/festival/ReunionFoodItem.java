@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class ReunionFoodItem extends Item {
+public class ReunionFoodItem extends Item {
 	public ReunionFoodItem(Properties properties) {
 		super(properties);
 	}
@@ -51,8 +51,10 @@ public final class ReunionFoodItem extends Item {
 			if (this == YearEchoItems.DUMPLING.get()) {
 				giveFortune(player);
 				FestivalProgress.trigger(player, "dumpling_luck");
-			} else if (this == YearEchoItems.TANGYUAN.get() || this == YearEchoItems.YUANXIAO.get()) {
-				FestivalProgress.trigger(player, "eat_yuanxiao");
+			} else {
+				if (this == YearEchoItems.TANGYUAN.get() || this == YearEchoItems.YUANXIAO.get()) {
+					FestivalProgress.trigger(player, "eat_yuanxiao");
+				}
 			}
 		}
 		return remaining;

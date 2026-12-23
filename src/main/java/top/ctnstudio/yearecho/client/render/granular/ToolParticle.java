@@ -120,10 +120,12 @@ public class ToolParticle {
 			Vec3 normal;
 			if (depth.y <= Math.min(depth.x, depth.z)) {
 				normal = new Vec3(0, Math.copySign(1, p.y), 0);
-			} else if (depth.x < depth.z) {
-				normal = new Vec3(Math.copySign(1, p.x), 0, 0);
 			} else {
-				normal = new Vec3(0, 0, Math.copySign(1, p.z));
+				if (depth.x < depth.z) {
+					normal = new Vec3(Math.copySign(1, p.x), 0, 0);
+				} else {
+					normal = new Vec3(0, 0, Math.copySign(1, p.z));
+				}
 			}
 			normal = new Vec3(box.rotation().transform(normal.toVector3f()));
 			position = position.add(normal.scale(Math.max(0, Math.min(depth.x, Math.min(depth.y, depth.z)))));

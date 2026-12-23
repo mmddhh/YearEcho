@@ -19,13 +19,10 @@ import java.util.UUID;
 /**
  * 服务端物理与客户端特效共用的模型局部坐标，单位为格。
  */
-public final class FireworkLocators {
+public class FireworkLocators {
 	private static final JsonObject MODELS = readModels();
 	public static final List<Vec3> BURSTS = positions("firecracker_chain", "burst");
 	public static final Vec3 CHAIN_SPARK = spark("firecracker_chain");
-
-	private FireworkLocators() {
-	}
 
 	private static JsonObject readModels() {
 		var stream = FireworkLocators.class.getResourceAsStream("/assets/yearecho/firework_locators.json");

@@ -29,7 +29,7 @@ import java.util.List;
 /**
  * 同一分配页的颗粒只共用发射变换，各自维护位置、支撑、速度和碰撞体。
  */
-final class GrainWorld {
+class GrainWorld {
 	private static final int MAX_PAGES = 32000;
 	private static final int RETIRE_TICKS = 10;
 	final GrainArchive archive;
@@ -305,8 +305,10 @@ final class GrainWorld {
 				live -= page.start.count;
 				slots -= (page.start.count + 127) / 128;
 				batch.release(page.id);
-			} else if (page.retiring >= 0) {
-				retiring += page.start.count;
+			} else {
+				if (page.retiring >= 0) {
+					retiring += page.start.count;
+				}
 			}
 		}
 		int excess = live - retiring + demand - budget;
@@ -320,8 +322,10 @@ final class GrainWorld {
 			}
 			if (tools.vessels.isEmpty() && tools.changes.isEmpty()) {
 				page.retiring = now;
-			} else if (!page.expire) {
-				page.expire = true;
+			} else {
+				if (!page.expire) {
+					page.expire = true;
+				}
 			}
 			excess -= page.start.count;
 			if (excess <= 0) {
@@ -335,18 +339,7 @@ final class GrainWorld {
 		receive(batch, now);
 		int maximum = Math.min(options.limit(), batch.hardwareLimit());
 		budget = maximum;
-		if (options.adaptive() && seconds > 0 && seconds < .25f) {
-			slow = seconds > .025 ? slow + 1 : Math.max(0, slow - 1);
-			fast = seconds < .019 ? fast + 1 : 0;
-			if (slow >= 8) {
-				exactRange = Math.max(3, exactRange - 2);
-				slow = 0;
-			}
-			if (fast >= 90) {
-				exactRange = Math.min(24, exactRange + 2);
-				fast = 0;
-			}
-		}
+		adaptRange(options, seconds);
 		int range = options.distance();
 		int detail = options.adaptive() ? Math.min(range, exactRange) : range;
 		int distance = Math.max(32, range);
@@ -364,26 +357,7 @@ final class GrainWorld {
 		retire(batch, now, Math.min(demand, budget));
 		int capacity = Math.min(batch.hardwareLimit(), Math.max(maximum + Math.min(4096, maximum / 4), live));
 		batch.quality(capacity, options.detail());
-		for (var request : pending) {
-			if (skip >= request.count) {
-				skip -= request.count;
-				continue;
-			}
-			int count = Math.min(request.count - skip, capacity - live);
-			skip = 0;
-			if (count <= 0) {
-				break;
-			}
-			Spawn spawn = count == request.count ? request : new Spawn(request.origin, request.velocity, request.material, count, request.restored, request.impact, request.expires);
-			int required = (spawn.count + 127) / 128;
-			if (pages.size() >= MAX_PAGES || slots + required > batch.pageLimit()) {
-				break;
-			}
-			slots += required;
-			pages.add(new Page(nextId++, spawn, now));
-			live += spawn.count;
-		}
-		pending.clear();
+		allocatePages(batch, now, skip, capacity);
 		if (pages.isEmpty()) {
 			bounds = null;
 			occupied.clear();
@@ -430,14 +404,60 @@ final class GrainWorld {
 		if ((!awake || !fastMotion) && !interaction) {
 			if (lastStep == now) {
 				seconds = 0;
-			} else if (seconds > 0) {
-				seconds = 1f / 120;
+			} else {
+				if (seconds > 0) {
+					seconds = 1f / 120;
+				}
 			}
 		}
 		if (seconds > 0) {
 			lastStep = now;
 		}
 		terrain.upload(batch, eye, tools, seconds, distance);
+		submitPages(batch, eye, now, partial, detail, distance);
+		requestObservation(batch, now, eye, view);
+		return seconds;
+	}
+
+	private void adaptRange(GrainOptions options, float seconds) {
+		if (options.adaptive() && seconds > 0 && seconds < .25f) {
+			slow = seconds > .025 ? slow + 1 : Math.max(0, slow - 1);
+			fast = seconds < .019 ? fast + 1 : 0;
+			if (slow >= 8) {
+				exactRange = Math.max(3, exactRange - 2);
+				slow = 0;
+			}
+			if (fast >= 90) {
+				exactRange = Math.min(24, exactRange + 2);
+				fast = 0;
+			}
+		}
+	}
+
+	private void allocatePages(GrainBatch batch, long now, int skip, int capacity) {
+		for (var request : pending) {
+			if (skip >= request.count) {
+				skip -= request.count;
+				continue;
+			}
+			int count = Math.min(request.count - skip, capacity - live);
+			skip = 0;
+			if (count <= 0) {
+				break;
+			}
+			Spawn spawn = count == request.count ? request : new Spawn(request.origin, request.velocity, request.material, count, request.restored, request.impact, request.expires);
+			int required = (spawn.count + 127) / 128;
+			if (pages.size() >= MAX_PAGES || slots + required > batch.pageLimit()) {
+				break;
+			}
+			slots += required;
+			pages.add(new Page(nextId++, spawn, now));
+			live += spawn.count;
+		}
+		pending.clear();
+	}
+
+	private void submitPages(GrainBatch batch, Vec3 eye, long now, float partial, int detail, int distance) {
 		var models = Minecraft.getInstance().getBlockRenderer();
 		sprites.clear();
 		for (var page : pages) {
@@ -471,6 +491,9 @@ final class GrainWorld {
 			float size = page.retiring < 0 ? 1 : Math.clamp(1 - (now - page.retiring + partial) / RETIRE_TICKS, 0, 1);
 			batch.appearance(size * size * (3 - 2 * size), detail, distance);
 		}
+	}
+
+	private void requestObservation(GrainBatch batch, long now, Vec3 eye, Matrix4f view) {
 		boolean observe = now >= nextObservation && capture == null;
 		if (now >= sampleTick && batch.requestSample(observe, true)) {
 			if (observe) {
@@ -484,7 +507,6 @@ final class GrainWorld {
 			sampleBase = new BlockPos(camera.getX() & ~3, camera.getY() & ~3, camera.getZ() & ~3);
 			sampleTick = now + 2;
 		}
-		return seconds;
 	}
 
 	record Spawn(Vec3 origin, Vec3 velocity, BlockState material, int count, boolean restored, boolean impact,
@@ -494,7 +516,7 @@ final class GrainWorld {
 		}
 	}
 
-	private static final class Page {
+	private static class Page {
 		final int id;
 		final Spawn start;
 		long retiring = -1;

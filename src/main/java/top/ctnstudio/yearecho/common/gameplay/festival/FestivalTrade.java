@@ -12,7 +12,7 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class FestivalTrade {
+public class FestivalTrade {
 	public static final String DISCOUNT_UNTIL = "yearecho_visit_until";
 	private static final int EXCHANGE_RATE = 8;
 

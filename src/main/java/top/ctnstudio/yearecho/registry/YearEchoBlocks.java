@@ -21,7 +21,7 @@ import top.ctnstudio.yearecho.common.firework.ShowBlock;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainBlock;
 import top.ctnstudio.yearecho.common.gameplay.granular.TrashBinBlock;
 
-public final class YearEchoBlocks {
+public class YearEchoBlocks {
 	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(YearEcho.MOD_ID);
 	public static final DeferredBlock<GrainBlock> DUSTPAN = BLOCKS.register("dustpan", () ->
 			new GrainBlock(BlockBehaviour.Properties.of().strength(.6f).noCollission().sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK)));

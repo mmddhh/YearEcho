@@ -143,8 +143,10 @@ public class FirecrackerEffects {
 			level.playLocalSound(pos.x, pos.y, pos.z, YearEchoSounds.FIRECRACKER_LARGE_BLAST.get(),
 					SoundSource.BLOCKS, 1.0F, 0.91F, false);
 			flash(level, pos.add(0.0, 0.12, 0.0));
-		} else if (random.nextFloat() < 0.65F) {
-			flash(level, pos.add(0.0, 0.08, 0.0));
+		} else {
+			if (random.nextFloat() < 0.65F) {
+				flash(level, pos.add(0.0, 0.08, 0.0));
+			}
 		}
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_CHAIN_BURST));
@@ -180,23 +182,27 @@ public class FirecrackerEffects {
 			if (SparklerItem.isLit(drop.getItem())) {
 				FuseSound.sustain(drop, drop.position(), true);
 				if (entity.tickCount % 2 == 0) { IgnitionSparks.emitSparkler(level, drop.position().add(0, 0.20, 0)); }
-			} else if (lit(drop.getItem())) {
-				FuseSound.sustain(drop, drop.position(), false);
-				if (entity.tickCount % 2 == 0) { IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0)); }
+			} else {
+				if (lit(drop.getItem())) {
+					FuseSound.sustain(drop, drop.position(), false);
+					if (entity.tickCount % 2 == 0) { IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0)); }
+				}
 			}
-		} else if (entity instanceof Player player && !player.isSpectator()) {
-			if (SparklerItem.isLit(player.getMainHandItem()) || SparklerItem.isLit(player.getOffhandItem())) {
-				FuseSound.sustain(player, player.position(), true);
+		} else {
+			if (entity instanceof Player player && !player.isSpectator()) {
+				if (SparklerItem.isLit(player.getMainHandItem()) || SparklerItem.isLit(player.getOffhandItem())) {
+					FuseSound.sustain(player, player.position(), true);
+				}
+				boolean mainLit = lit(player.getMainHandItem());
+				boolean offLit = lit(player.getOffhandItem());
+				if (!mainLit && !offLit) {
+					return;
+				}
+				FuseSound.sustain(player, player.position(), false);
+				// 第一人称引线粒子由 SparklerHand 在手部渲染阶段提交。
+				// 如果这里再交给世界粒子引擎，火星会被第一人称手臂和物品遮挡，
+				// 还会和手部局部空间中的粒子重复显示。
 			}
-			boolean mainLit = lit(player.getMainHandItem());
-			boolean offLit = lit(player.getOffhandItem());
-			if (!mainLit && !offLit) {
-				return;
-			}
-			FuseSound.sustain(player, player.position(), false);
-			// 第一人称引线粒子由 SparklerHand 在手部渲染阶段提交。
-			// 如果这里再交给世界粒子引擎，火星会被第一人称手臂和物品遮挡，
-			// 还会和手部局部空间中的粒子重复显示。
 		}
 	}
 

@@ -23,7 +23,7 @@ import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecra
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 
-public final class YearEchoEntityTypes {
+public class YearEchoEntityTypes {
 	public static final AABB BIG_FIRECRACKER_BOUNDS = body(6.0, 12.0, 6.0);
 	public static final AABB FIREWORK_ROCKET_BOUNDS = body(5.0, 22.4, 5.0);
 	public static final double FIRECRACKER_WIDTH = 3.0;

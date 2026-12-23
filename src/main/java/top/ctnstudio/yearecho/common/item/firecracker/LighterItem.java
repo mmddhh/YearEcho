@@ -42,26 +42,28 @@ public class LighterItem extends Item {
 				tnt.onCaughtFire(state, level, clickedPos, context.getClickedFace(), player);
 				level.removeBlock(clickedPos, false);
 			}
-		} else if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
-			level.playSound(player, clickedPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
-					0.85F, level.getRandom().nextFloat() * 0.4F + 0.9F);
-			level.setBlock(clickedPos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
-			level.gameEvent(player, GameEvent.BLOCK_CHANGE, clickedPos);
 		} else {
-			if (!(stack.getItem() instanceof LighterItem)) {
-				return InteractionResult.PASS;
-			}
-			BlockPos firePos = clickedPos.relative(context.getClickedFace());
-			if (!BaseFireBlock.canBePlacedAt(level, firePos, context.getHorizontalDirection())) {
-				return InteractionResult.FAIL;
-			}
-			level.playSound(player, firePos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
-					0.85F, level.getRandom().nextFloat() * 0.4F + 0.9F);
-			BlockState fireState = BaseFireBlock.getState(level, firePos);
-			level.setBlock(firePos, fireState, Block.UPDATE_ALL_IMMEDIATE);
-			level.gameEvent(player, GameEvent.BLOCK_PLACE, clickedPos);
-			if (player instanceof ServerPlayer serverPlayer) {
-				CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, firePos, stack);
+			if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
+				level.playSound(player, clickedPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
+						0.85F, level.getRandom().nextFloat() * 0.4F + 0.9F);
+				level.setBlock(clickedPos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
+				level.gameEvent(player, GameEvent.BLOCK_CHANGE, clickedPos);
+			} else {
+				if (!(stack.getItem() instanceof LighterItem)) {
+					return InteractionResult.PASS;
+				}
+				BlockPos firePos = clickedPos.relative(context.getClickedFace());
+				if (!BaseFireBlock.canBePlacedAt(level, firePos, context.getHorizontalDirection())) {
+					return InteractionResult.FAIL;
+				}
+				level.playSound(player, firePos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
+						0.85F, level.getRandom().nextFloat() * 0.4F + 0.9F);
+				BlockState fireState = BaseFireBlock.getState(level, firePos);
+				level.setBlock(firePos, fireState, Block.UPDATE_ALL_IMMEDIATE);
+				level.gameEvent(player, GameEvent.BLOCK_PLACE, clickedPos);
+				if (player instanceof ServerPlayer serverPlayer) {
+					CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, firePos, stack);
+				}
 			}
 		}
 		if (player != null && !level.isClientSide()) {

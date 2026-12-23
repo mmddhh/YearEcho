@@ -75,9 +75,11 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			FirecrackerChainEntity.startHeld(server, player, stack);
 			YearEchoSounds.ignite(server, player);
 			PyroProgress.lit(server, player.getUUID());
-		} else if (player.getAbilities().instabuild) {
-			stack.set(YearEchoDataComponents.FUSE.get(), FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
-			player.playSound(YearEchoSounds.IGNITE.get(), 0.85F, 1.0F);
+		} else {
+			if (player.getAbilities().instabuild) {
+				stack.set(YearEchoDataComponents.FUSE.get(), FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
+				player.playSound(YearEchoSounds.IGNITE.get(), 0.85F, 1.0F);
+			}
 		}
 		return true;
 	}
@@ -127,12 +129,14 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		}
 		if (igniter.is(Items.FIRE_CHARGE)) {
 			igniter.shrink(1);
-		} else if (!IncenseItem.isLit(igniter) && igniter.isDamageableItem()) {
-			int nextDamage = igniter.getDamageValue() + 1;
-			if (nextDamage >= igniter.getMaxDamage()) {
-				igniter.shrink(1);
-			} else {
-				igniter.setDamageValue(nextDamage);
+		} else {
+			if (!IncenseItem.isLit(igniter) && igniter.isDamageableItem()) {
+				int nextDamage = igniter.getDamageValue() + 1;
+				if (nextDamage >= igniter.getMaxDamage()) {
+					igniter.shrink(1);
+				} else {
+					igniter.setDamageValue(nextDamage);
+				}
 			}
 		}
 	}

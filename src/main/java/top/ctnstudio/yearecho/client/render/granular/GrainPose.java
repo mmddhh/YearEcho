@@ -9,10 +9,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 /**
  * 在原版手臂动画完成后、ItemInHandLayer 确定世界空间握持点之前应用。
  */
-public final class GrainPose {
-	private GrainPose() {
-	}
-
+public class GrainPose {
 	public static void animate(Player player, ModelPart left, ModelPart right, ModelPart body, float time, float pitch) {
 		if (player.isSwimming() || player.isFallFlying() || player.isSleeping()) {
 			return;

@@ -18,7 +18,7 @@ import top.ctnstudio.yearecho.common.gameplay.granular.SweepArea;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class GrainControls {
+public class GrainControls {
 	private static boolean adjustable(ItemStack stack) {
 		return stack.is(YearEchoItems.BROOM.get()) || stack.is(YearEchoItems.GRAIN_SHOVEL.get());
 	}

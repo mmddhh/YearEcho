@@ -25,7 +25,7 @@ import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class FestivalChild extends PathfinderMob implements GeoEntity {
+public class FestivalChild extends PathfinderMob implements GeoEntity {
 	private static final String NEXT_GIFT = "yearecho_child_gift";
 	private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
 	private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
@@ -77,18 +77,22 @@ public final class FestivalChild extends PathfinderMob implements GeoEntity {
 			long now = level().getGameTime();
 			if (held.is(YearEchoItems.LUCKY_MONEY.get()) && !player.isShiftKeyDown()) {
 				server.displayClientMessage(Component.translatable("message.yearecho.child.return_gift"), true);
-			} else if (!held.isEmpty()) {
-				held.shrink(1);
-				triggerAnim("festival", "receive");
-				server.sendSystemMessage(Component.translatable("message.yearecho.child.thanks"));
-			} else if (saved.getLong(NEXT_GIFT) <= now) {
-				saved.putLong(NEXT_GIFT, now + 24000L);
-				data.put(Player.PERSISTED_NBT_TAG, saved);
-				player.setItemInHand(hand, new ItemStack(YearEchoItems.LUCKY_MONEY.get()));
-				triggerAnim("festival", "give");
 			} else {
-				triggerAnim("festival", "greet");
-				server.sendSystemMessage(Component.translatable("message.yearecho.child.greet"));
+				if (!held.isEmpty()) {
+					held.shrink(1);
+					triggerAnim("festival", "receive");
+					server.sendSystemMessage(Component.translatable("message.yearecho.child.thanks"));
+				} else {
+				if (saved.getLong(NEXT_GIFT) <= now) {
+						saved.putLong(NEXT_GIFT, now + 24000L);
+						data.put(Player.PERSISTED_NBT_TAG, saved);
+						player.setItemInHand(hand, new ItemStack(YearEchoItems.LUCKY_MONEY.get()));
+						triggerAnim("festival", "give");
+					} else {
+						triggerAnim("festival", "greet");
+						server.sendSystemMessage(Component.translatable("message.yearecho.child.greet"));
+					}
+			}
 			}
 		}
 		return InteractionResult.sidedSuccess(level().isClientSide());

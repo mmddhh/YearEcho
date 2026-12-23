@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.common.decoration.PaperEntity;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainCell;
 
 @SuppressWarnings("DataFlowIssue")
-public final class YearEchoBlockEntityTypes {
+public class YearEchoBlockEntityTypes {
 	public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
 			DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, YearEcho.MOD_ID);
 

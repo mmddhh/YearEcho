@@ -11,7 +11,7 @@ import java.util.NavigableMap;
 import java.util.Set;
 import java.util.TreeMap;
 
-final class FuseDeadlines {
+class FuseDeadlines {
 	private final NavigableMap<Long, Set<BlockPos>> byTick = new TreeMap<>();
 	private final Map<Long, Map<BlockPos, Long>> byChunk = new HashMap<>();
 

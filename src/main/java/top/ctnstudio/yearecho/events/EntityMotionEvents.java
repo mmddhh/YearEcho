@@ -22,13 +22,13 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedContacts;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.physics.SegmentContacts;
-import top.ctnstudio.yearecho.common.entity.physics.SegmentedBody;
+import top.ctnstudio.yearecho.common.entity.physics.ISegmentedBody;
 import top.ctnstudio.yearecho.mixin.entity.ServerPlayerTeleportSequenceAccessor;
 import top.ctnstudio.yearecho.server.physics.GrainToolContacts;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
@@ -45,7 +45,7 @@ import java.util.function.LongConsumer;
 
 @SuppressWarnings("SuspiciousMethodCalls")
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class EntityMotionEvents {
+public class EntityMotionEvents {
 	private static final int MAX_SECTIONS = 64;
 	private static final double CONTACT_EPSILON = 1.0E-7;
 	private static final double SIDE_NORMAL_RATIO = 0.5;
@@ -128,7 +128,7 @@ public final class EntityMotionEvents {
 		server.players().forEach(PLAYER_STEPS::remove);
 	}
 
-	public static <T extends Entity & PhysicsBody> void trackSleeping(T prop) {
+	public static <T extends Entity & IPhysicsBody> void trackSleeping(T prop) {
 		if (prop.level() instanceof ServerLevel server && !prop.isRemoved()) {
 			WakeState state = WAKE_STATES.computeIfAbsent(server, ignored -> new WakeState());
 			state.removeSleeper(prop);
@@ -143,7 +143,7 @@ public final class EntityMotionEvents {
 		}
 	}
 
-	public static <T extends Entity & PhysicsBody> void untrackSleeping(T prop) {
+	public static <T extends Entity & IPhysicsBody> void untrackSleeping(T prop) {
 		if (prop.level() instanceof ServerLevel server) {
 			WakeState state = WAKE_STATES.get(server);
 			if (state != null && state.sleepers.containsKey(prop)) {
@@ -166,7 +166,7 @@ public final class EntityMotionEvents {
 		FirecrackerWorldEvents.itemJoined(event);
 		EntityGlueTickEvents.joined(event);
 		if (event.getLevel() instanceof ServerLevel server) {
-			if (event.getEntity() instanceof SegmentedBody) {
+			if (event.getEntity() instanceof ISegmentedBody) {
 				SEGMENTS.computeIfAbsent(server, ignored -> new LinkedHashSet<>()).add(event.getEntity());
 			}
 			queueLanding(server, event.getEntity());
@@ -180,7 +180,7 @@ public final class EntityMotionEvents {
 		}
 		BasinProgressEvents.left(event);
 		EntityGlueTickEvents.left(event);
-		if (event.getEntity() instanceof SegmentedBody && event.getLevel() instanceof ServerLevel server) {
+		if (event.getEntity() instanceof ISegmentedBody && event.getLevel() instanceof ServerLevel server) {
 			var segments = SEGMENTS.get(server);
 			if (segments != null && segments.remove(event.getEntity()) && segments.isEmpty()) {
 				SEGMENTS.remove(server);
@@ -262,7 +262,7 @@ public final class EntityMotionEvents {
 			Frame frame = frame(server);
 			if (frame != null) {
 				for (Entity entity : frame.segmented) {
-					if (entity.isAlive() && entity instanceof SegmentedBody body) {
+					if (entity.isAlive() && entity instanceof ISegmentedBody body) {
 						SegmentContacts.resolve(server, body, entity.getBoundingBox());
 					}
 				}
@@ -299,7 +299,7 @@ public final class EntityMotionEvents {
 			for (PhysicsPropEntity prop : pending) {
 				if (!prop.isRemoved() && prop.level() == server) {
 					if (!state.sleepers.isEmpty()) {
-						state.samples.put(prop, new Sample(prop));
+						state.samples.put(prop, new Sample().capture(prop));
 					}
 					prop.resumeFreePhysicsAfterWake();
 					sampleWakeMotion(server, state, prop, true);
@@ -330,7 +330,7 @@ public final class EntityMotionEvents {
 
 	private static void sampleWakeMotion(ServerLevel server, WakeState state, Entity entity, boolean allowSweep) {
 		if (state.sleepers.isEmpty()
-				|| entity instanceof SegmentedBody
+				|| entity instanceof ISegmentedBody
 				|| !entity.isAlive()
 				|| entity.isSpectator()
 				|| entity.level() != server
@@ -363,7 +363,7 @@ public final class EntityMotionEvents {
 			if (target == null || !sleeper.isAddedToLevel() || sleeper.level() != server || !sleeper.isAlive()
 					|| !bounds.intersects(target.bounds())) continue;
 			if (sleeper instanceof PhysicsPropEntity prop && !EntityMovementContacts.canWakeSleepingProp(entity, prop)) continue;
-			if (sleeper instanceof SegmentedBody && !(entity instanceof LivingEntity || entity instanceof PhysicsBody)) continue;
+			if (sleeper instanceof ISegmentedBody && !(entity instanceof LivingEntity || entity instanceof IPhysicsBody)) continue;
 			if (end == null) {
 				end = EntityContactBoxes.at(entity);
 				start = sweep ? previous.restoreBox(entity, current, end) : null;
@@ -371,8 +371,14 @@ public final class EntityMotionEvents {
 			boolean sideOnly = sleeper instanceof PhysicsPropEntity prop && !(entity instanceof PhysicsPropEntity)
 					&& EntityMovementContacts.yieldsToOrdinaryEntities(prop) && !EntityMovementContacts.canCollide(prop, entity);
 			if (!wakeContact(start, end, target, sideOnly)) continue;
-			if (sleeper instanceof PhysicsPropEntity prop) prop.wakePhysics();
-			else if (sleeper instanceof SegmentedBody body) body.wakePhysics();
+			if (sleeper instanceof PhysicsPropEntity prop) {
+				prop.wakePhysics();
+			}
+			else {
+				if (sleeper instanceof ISegmentedBody body) {
+				body.wakePhysics();
+			}
+			}
 		}
 	}
 
@@ -425,16 +431,18 @@ public final class EntityMotionEvents {
 			if (state != null && !state.sleepers.isEmpty()) {
 				if (state.samples.containsKey(entity) || state.landings.contains(entity)) {
 					sampleWakeMotion(server, state, entity, entity instanceof ServerPlayer);
-				} else if (!state.sleepers.containsKey(entity)) {
-					state.samples.put(entity, new Sample(entity));
+				} else {
+					if (!state.sleepers.containsKey(entity)) {
+						state.samples.put(entity, new Sample().capture(entity));
+					}
 				}
 				if (entity.isPassenger()) {
 					state.passengers.add(entity);
 				}
 			}
 			Frame frame = frame(server);
-			if (frame != null && !(entity instanceof SegmentedBody) && (frame.allEntities || entity instanceof PhysicsBody)) {
-				Sample start = new Sample(entity);
+			if (frame != null && !(entity instanceof ISegmentedBody) && (frame.allEntities || entity instanceof IPhysicsBody)) {
+				Sample start = new Sample().capture(entity);
 				frame.starts.put(entity, start);
 				if (entity.isPassenger()) {
 					frame.passengers.putIfAbsent(entity, start);
@@ -456,7 +464,9 @@ public final class EntityMotionEvents {
 			}
 		}
 		Frame frame = frame(server);
-		if (frame != null && entity instanceof SegmentedBody) frame.segmented.add(entity);
+		if (frame != null && entity instanceof ISegmentedBody) {
+			frame.segmented.add(entity);
+		}
 		Sample start = frame == null ? null : frame.starts.get(entity);
 		if (frame == null || start == null) {
 			return;
@@ -481,7 +491,7 @@ public final class EntityMotionEvents {
 		if (entity.isRemoved() || entity.level() != server || !start.isContinuous(entity)) {
 			return;
 		}
-		Sample current = new Sample(entity);
+		Sample current = new Sample().capture(entity);
 		if (!start.matchesShape(entity)) {
 			frame.motions.remove(entity);
 			return;
@@ -560,7 +570,7 @@ public final class EntityMotionEvents {
 		return ((ServerPlayerTeleportSequenceAccessor) player.connection).yearEcho$getTeleportSequence();
 	}
 
-	private static final class Frame {
+	private static class Frame {
 		private final int tick;
 		private boolean allEntities;
 		private final Set<Entity> segmented = new LinkedHashSet<>();
@@ -575,7 +585,7 @@ public final class EntityMotionEvents {
 		}
 	}
 
-	private static final class Sample {
+	private static class Sample {
 		private final Quaternionf rotation = new Quaternionf();
 		private boolean oriented;
 		private float width;
@@ -585,13 +595,6 @@ public final class EntityMotionEvents {
 		private Vec3 position;
 		private int teleport;
 		private @Nullable Entity vehicle;
-
-		private Sample() {
-		}
-
-		private Sample(Entity entity) {
-			capture(entity);
-		}
 
 		private static OrientedBox rotateBox(OrientedBox box, Vec3 from, Vec3 to, Quaternionf rotation) {
 			return new OrientedBox(to.add(rotate(box.center().subtract(from), rotation)), box.halfExtents(),
@@ -608,11 +611,13 @@ public final class EntityMotionEvents {
 		}
 
 		private Sample capture(Entity entity) {
-			oriented = entity instanceof PhysicsBody && !(entity instanceof SegmentedBody);
+			oriented = entity instanceof IPhysicsBody && !(entity instanceof ISegmentedBody);
 			if (entity instanceof PhysicsPropEntity prop) {
 				prop.copyPhysicsRotation(rotation);
-			} else if (oriented) {
-				rotation.set(((PhysicsBody) entity).getPhysicsRotation(1));
+			} else {
+				if (oriented) {
+					rotation.set(((IPhysicsBody) entity).getPhysicsRotation(1));
+				}
 			}
 			width = entity.getBbWidth();
 			height = entity.getBbHeight();
@@ -647,7 +652,7 @@ public final class EntityMotionEvents {
 				return end.move(position.subtract(current.position));
 			}
 			Quaternionf delta = new Quaternionf(current.rotation).conjugate().premul(rotation);
-			double pivotY = EntityContactBoxes.pivotY((PhysicsBody) entity);
+			double pivotY = EntityContactBoxes.pivotY((IPhysicsBody) entity);
 			Vec3 currentPivot = current.position.add(0.0, pivotY, 0.0);
 			Vec3 previousPivot = position.add(0.0, pivotY, 0.0);
 			OrientedBox restored = rotateBox(end, currentPivot, previousPivot, delta);
@@ -677,7 +682,7 @@ public final class EntityMotionEvents {
 		}
 	}
 
-	private static final class WakeState {
+	private static class WakeState {
 		private final Map<Entity, OrientedBox> sleepers = new IdentityHashMap<>();
 		private final Long2ObjectOpenHashMap<Set<Entity>> sections = new Long2ObjectOpenHashMap<>();
 		private final Set<Entity> large = new LinkedHashSet<>();
@@ -728,7 +733,7 @@ public final class EntityMotionEvents {
 	private record Motion(Sample start, OrientedBox startBox, OrientedBox end, AABB bounds) {
 	}
 
-	private static final class SectionRange {
+	private static class SectionRange {
 		private final int minX;
 		private final int minY;
 		private final int minZ;

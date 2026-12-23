@@ -41,7 +41,7 @@ import java.util.UUID;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 
 @SuppressWarnings("deprecation")
-public final class FuseWireBlockEntity extends BlockEntity {
+public class FuseWireBlockEntity extends BlockEntity {
 	private static final String BURNING_TAG = "Burning";
 	private static final String ARM_ENTRY_TICKS_TAG = "ArmEntryTicks";
 	private static final String ELAPSED_TICKS_TAG = "ElapsedTicks";
@@ -517,7 +517,9 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		List<Entity> entities = server.getEntities((Entity) null, activationBox,
 				entity -> entity.isAlive() && !(entity instanceof BigRedFirecracker));
 		for (var red : BigRedFirecracker.near(server, activationBox)) {
-			if (red.touches(activationBox)) activateTargetEntity(server, red);
+			if (red.touches(activationBox)) {
+				activateTargetEntity(server, red);
+			}
 		}
 		for (Entity entity : entities) {
 			activateTargetEntity(server, entity);
@@ -620,18 +622,22 @@ public final class FuseWireBlockEntity extends BlockEntity {
 					clientTicks = serverElapsed;
 					clientPropagatedMask = serverPropagated;
 					clientFinished = clientTicks >= totalBurnTicks();
-				} else if (clientBurning && !clientFinished) {
-					for (int i = 0; i < Math.min(4, savedEntries.length); i++) {
-						if (savedEntries[i] >= 0 && armEntryTicks[i] < 0) {
-							setArmEntryTick(i, clientTicks);
-							clientPropagatedMask |= (1 << i);
+				} else {
+					if (clientBurning && !clientFinished) {
+						for (int i = 0; i < Math.min(4, savedEntries.length); i++) {
+							if (savedEntries[i] >= 0 && armEntryTicks[i] < 0) {
+								setArmEntryTick(i, clientTicks);
+								clientPropagatedMask |= (1 << i);
+							}
 						}
 					}
 				}
-			} else if (!clientBurning) {
-				resetClientBurning();
 			} else {
-				checkClientIgnitionRejection();
+				if (!clientBurning) {
+					resetClientBurning();
+				} else {
+					checkClientIgnitionRejection();
+				}
 			}
 			return;
 		}
@@ -668,7 +674,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
-	private static final class ClientIgnitionBatch {
+	private static class ClientIgnitionBatch {
 		private final FuseWireBlockEntity root;
 		private final Set<FuseWireBlockEntity> members = new LinkedHashSet<>();
 

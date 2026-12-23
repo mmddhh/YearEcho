@@ -17,7 +17,7 @@ import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
-public final class IgnitionSparks {
+public class IgnitionSparks {
 	public static void emit(Level level, Vec3 position) {
 		if (!level.isClientSide()) {
 			return;
@@ -54,22 +54,26 @@ public final class IgnitionSparks {
 			String model = cracker.isLarge() ? "firecracker_large" : "firecracker_normal";
 			Vec3 local = FireworkLocators.fuseTip(model, cracker.fuseRemainingRatio(1));
 			tip = EntityContactBoxes.localToWorldPosition(cracker, local, 1.0F);
-		} else if (entity instanceof FireworkCarrierEntity carrier && carrier.isIgnited() && !carrier.shouldHideFuse()) {
-			if (carrier instanceof TwoStageFirecrackerEntity twoStage) {
-				tip = twoStage.fuseTipWorldPosition(1.0F);
-			} else {
-				String model = "firework_tube_large";
-				if (carrier instanceof FireworkTubeEntity firework) {
-					model = firework.isRocket() ? "firework_rocket"
-							: firework.isLongTube() ? "firework_tube_long" : "firework_tube_normal";
-				}
-				Vec3 local = FireworkLocators.fuseTip(model, carrier.fuseRemainingRatio(1));
-				tip = EntityContactBoxes.localToWorldPosition(carrier, local, 1.0F);
-			}
-		} else if (entity instanceof FirecrackerChainEntity chain && chain.isBurning() && chain.getPoppedCount() == 0) {
-			tip = chain.sparkPosition();
 		} else {
-			return;
+			if (entity instanceof FireworkCarrierEntity carrier && carrier.isIgnited() && !carrier.shouldHideFuse()) {
+				if (carrier instanceof TwoStageFirecrackerEntity twoStage) {
+					tip = twoStage.fuseTipWorldPosition(1.0F);
+				} else {
+					String model = "firework_tube_large";
+					if (carrier instanceof FireworkTubeEntity firework) {
+						model = firework.isRocket() ? "firework_rocket"
+								: firework.isLongTube() ? "firework_tube_long" : "firework_tube_normal";
+					}
+					Vec3 local = FireworkLocators.fuseTip(model, carrier.fuseRemainingRatio(1));
+					tip = EntityContactBoxes.localToWorldPosition(carrier, local, 1.0F);
+				}
+			} else {
+			if (entity instanceof FirecrackerChainEntity chain && chain.isBurning() && chain.getPoppedCount() == 0) {
+					tip = chain.sparkPosition();
+				} else {
+					return;
+				}
+		}
 		}
 		FuseSound.sustain(entity, tip, false);
 		if (particles) { emit(entity.level(), tip); }

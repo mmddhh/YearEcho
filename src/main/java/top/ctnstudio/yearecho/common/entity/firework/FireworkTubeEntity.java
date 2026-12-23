@@ -27,7 +27,7 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
-import top.ctnstudio.yearecho.mixin.entity.FireworkRocketInvoker;
+import top.ctnstudio.yearecho.mixin.entity.FireworkRocketAccessor;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
@@ -233,9 +233,11 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 						ignite(ownerUuid);
 					}
 					setFuseTicks(0);
-				} else if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
-					ignite(ownerUuid);
-					YearEchoSounds.ignite(server, this);
+				} else {
+					if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
+						ignite(ownerUuid);
+						YearEchoSounds.ignite(server, this);
+					}
 				}
 				if (isIgnited() && !isChainDetonationScheduled()) {
 					if (getFuseTicks() > 0) {
@@ -347,7 +349,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		gameEvent(GameEvent.EXPLODE, owner);
 		if (!inheritedExplosions().isEmpty()) {
 			var damageSource = new FireworkRocketEntity(server, owner, getX(), getY(), getZ(), recoveryStack());
-			((FireworkRocketInvoker) damageSource).yearEcho$damage();
+			((FireworkRocketAccessor) damageSource).yearEcho$damage();
 		}
 		PyroProgress.bloom(server, this, ownerUuid);
 		discard();

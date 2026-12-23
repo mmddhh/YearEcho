@@ -10,7 +10,7 @@ import top.ctnstudio.yearecho.common.gameplay.festival.GuzhengMenu;
 import java.util.HashSet;
 import java.util.Set;
 
-public final class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
+public class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
 	private static final String PREFIX = "gui.yearecho.guzheng.";
 	private final Set<Integer> held = new HashSet<>();
 
@@ -43,9 +43,11 @@ public final class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
 		if (digit) {
 			int note = octave() * 7 + key - GLFW.GLFW_KEY_1;
 			minecraft.gameMode.handleInventoryButtonClick(menu.containerId, note);
-		} else if (key == GLFW.GLFW_KEY_L || key == GLFW.GLFW_KEY_R) {
-			int action = key == GLFW.GLFW_KEY_L ? GuzhengMenu.RECORD : GuzhengMenu.REPLAY;
-			minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+		} else {
+			if (key == GLFW.GLFW_KEY_L || key == GLFW.GLFW_KEY_R) {
+				int action = key == GLFW.GLFW_KEY_L ? GuzhengMenu.RECORD : GuzhengMenu.REPLAY;
+				minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+			}
 		}
 		return true;
 	}

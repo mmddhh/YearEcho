@@ -20,7 +20,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class ModRecipeProvider extends RecipeProvider {
+public class ModRecipeProvider extends RecipeProvider {
 	public ModRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		super(output, registries);
 	}
@@ -115,6 +115,10 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_festival_firework", has(YearEchoItems.FIREWORK_TUBE_NORMAL.get()))
 				.save(recipeOutput);
 
+		buildBasinAndDecorationRecipes(recipeOutput);
+	}
+
+	private void buildBasinAndDecorationRecipes(RecipeOutput recipeOutput) {
 		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, YearEchoItems.IRON_BASIN.get())
 				.pattern("P P")
 				.pattern("PPP")

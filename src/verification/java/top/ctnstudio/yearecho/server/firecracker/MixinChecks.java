@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-final class MixinChecks {
+class MixinChecks {
 	private final List<String> failures = new ArrayList<>();
 
 	static void run() throws IOException {

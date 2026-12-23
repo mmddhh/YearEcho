@@ -4,7 +4,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-public final class GrainConfig {
+public class GrainConfig {
 	public static final ModConfigSpec SPEC;
 	private static final ModConfigSpec.IntValue DETAIL;
 	private static final ModConfigSpec.BooleanValue GPU;

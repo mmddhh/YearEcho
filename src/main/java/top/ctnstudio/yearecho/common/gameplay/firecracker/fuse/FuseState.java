@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class FuseState {
+public class FuseState {
 	public static final double STANDARD_DURATION_SECONDS = 5.0;
 	public static final double MATCH_CRACKER_DURATION_SECONDS = 1.0;
 	public static final double DEFAULT_BLAST_DURATION_SECONDS = 0.05;

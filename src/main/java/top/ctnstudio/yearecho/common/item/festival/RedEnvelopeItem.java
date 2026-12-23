@@ -17,7 +17,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.List;
 
-public final class RedEnvelopeItem extends Item {
+public class RedEnvelopeItem extends Item {
 	private static final String WISH = "yearecho_wish";
 
 	public RedEnvelopeItem(Properties properties) {
@@ -68,18 +68,20 @@ public final class RedEnvelopeItem extends Item {
 				reward = level.random.nextInt(10) == 0
 						? new ItemStack(YearEchoItems.GOLD_INGOT_SYCEE.get())
 						: new ItemStack(YearEchoItems.COPPER_COIN.get(), 1 + level.random.nextInt(5));
-			} else if (!sealed(stack)) {
-				server.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
-						new RedEnvelopeMenu(id, inventory, hand), stack.getHoverName()));
-				return InteractionResultHolder.success(stack);
 			} else {
-				reward = gift(stack);
-				if (reward.isEmpty()) {
-					return InteractionResultHolder.fail(stack);
-				}
-				String wish = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(WISH);
-				if (!wish.isBlank()) {
-					server.sendSystemMessage(Component.translatable("message.yearecho.envelope.wish", wish));
+				if (!sealed(stack)) {
+					server.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
+							new RedEnvelopeMenu(id, inventory, hand), stack.getHoverName()));
+					return InteractionResultHolder.success(stack);
+				} else {
+					reward = gift(stack);
+					if (reward.isEmpty()) {
+						return InteractionResultHolder.fail(stack);
+					}
+					String wish = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(WISH);
+					if (!wish.isBlank()) {
+						server.sendSystemMessage(Component.translatable("message.yearecho.envelope.wish", wish));
+					}
 				}
 			}
 			if (stack.getCount() == 1) {

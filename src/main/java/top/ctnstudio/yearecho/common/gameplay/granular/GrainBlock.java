@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class GrainBlock extends BaseEntityBlock {
+public class GrainBlock extends BaseEntityBlock {
 	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 	private static final MapCodec<GrainBlock> CODEC = simpleCodec(GrainBlock::new);
 	private static final VoxelShape PAN = box(1, 0, 1, 15, 3, 15);

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-public final class PropIslands {
+public class PropIslands {
 	private static final int CELL_SIZE = 8;
 	private final int[] parents;
 	private final Long2ObjectOpenHashMap<Integer> cells = new Long2ObjectOpenHashMap<>();

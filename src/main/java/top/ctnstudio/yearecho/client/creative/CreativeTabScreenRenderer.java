@@ -12,7 +12,7 @@ import static top.ctnstudio.yearecho.util.client.creative.CreativeTabBannerUtil.
 import static top.ctnstudio.yearecho.util.client.creative.CreativeTabBannerUtil.left;
 import static top.ctnstudio.yearecho.util.client.creative.CreativeTabBannerUtil.top;
 
-public final class CreativeTabScreenRenderer {
+public class CreativeTabScreenRenderer {
 	public static void render(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access, GuiGraphics graphics) {
 		var state = access.yearEcho$creativeState();
 		if (state.banners.isEmpty()) {

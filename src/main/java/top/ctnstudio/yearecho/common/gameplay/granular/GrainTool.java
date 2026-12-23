@@ -117,18 +117,20 @@ public class GrainTool extends Item {
 		if (stack.is(YearEchoItems.GRAIN_SHOVEL.get()) && elapsed % 2 == 0) {
 			int count = amount(stack) / (player.isShiftKeyDown() ? 4 : 1);
 			GrainMessage.emit(server, player, hand, count, false);
-		} else if (stack.is(YearEchoItems.BROOM.get()) && elapsed % STROKE_TICKS == 0) {
-			var hit = player.pick(player.blockInteractionRange(), 1, false);
-			if (hit.getType() != HitResult.Type.BLOCK) {
-				return;
+		} else {
+			if (stack.is(YearEchoItems.BROOM.get()) && elapsed % STROKE_TICKS == 0) {
+				var hit = player.pick(player.blockInteractionRange(), 1, false);
+				if (hit.getType() != HitResult.Type.BLOCK) {
+					return;
+				}
+				Vec3 at = SweepPath.target(player, hit.getLocation(), 1);
+				boolean gather = player.isShiftKeyDown();
+				boolean reverse = gather ? player.getMainArm() == HumanoidArm.LEFT : (elapsed / STROKE_TICKS & 1) != 0;
+				GrainToolContacts.start(player, new SweepPath(at, Vec3.directionFromRotation(0, player.getYRot()),
+						radius(stack), gather, reverse));
+				GrainMessage.send(server, player, GrainMessage.SWEEP, at, size(stack), (gather ? 1 : 0) | (reverse ? 2 : 0));
+				server.playSound(null, BlockPos.containing(at), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, .55f, 1.1f);
 			}
-			Vec3 at = SweepPath.target(player, hit.getLocation(), 1);
-			boolean gather = player.isShiftKeyDown();
-			boolean reverse = gather ? player.getMainArm() == HumanoidArm.LEFT : (elapsed / STROKE_TICKS & 1) != 0;
-			GrainToolContacts.start(player, new SweepPath(at, Vec3.directionFromRotation(0, player.getYRot()),
-					radius(stack), gather, reverse));
-			GrainMessage.send(server, player, GrainMessage.SWEEP, at, size(stack), (gather ? 1 : 0) | (reverse ? 2 : 0));
-			server.playSound(null, BlockPos.containing(at), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, .55f, 1.1f);
 		}
 	}
 

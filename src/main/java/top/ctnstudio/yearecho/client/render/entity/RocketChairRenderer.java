@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 
-public final class RocketChairRenderer extends GeoEntityRenderer<RocketChairEntity> {
+public class RocketChairRenderer extends GeoEntityRenderer<RocketChairEntity> {
 	private static final ResourceLocation OAK = YearEcho.id("textures/entity/firework/rocket_chair_oak.png");
 	private static final ResourceLocation BAMBOO = YearEcho.id("textures/entity/firework/rocket_chair_bamboo.png");
 

@@ -30,7 +30,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class Caishen extends PathfinderMob implements GeoEntity {
+public class Caishen extends PathfinderMob implements GeoEntity {
 	private static final EntityDataAccessor<Byte> CAST = SynchedEntityData.defineId(Caishen.class, EntityDataSerializers.BYTE);
 	private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
 	private static final RawAnimation WALK = RawAnimation.begin().thenLoop("walk");
@@ -127,8 +127,10 @@ public final class Caishen extends PathfinderMob implements GeoEntity {
 			cast();
 			nextSkill = (nextSkill + 1) % CASTS.length;
 			cooldown = 60;
-		} else if (cooldown == 50) {
-			entityData.set(CAST, (byte) 0);
+		} else {
+			if (cooldown == 50) {
+				entityData.set(CAST, (byte) 0);
+			}
 		}
 	}
 

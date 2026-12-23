@@ -11,7 +11,7 @@ import java.util.Random;
 
 import static top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity.SECTIONS;
 
-public final class ChainBodyPhysics {
+public class ChainBodyPhysics {
 	public static final double LINK_LENGTH = 1.0 / SECTIONS;
 	public static final double NODE_RADIUS = 0.08;
 	private final Vec3[] nodes = new Vec3[SECTIONS + 1];

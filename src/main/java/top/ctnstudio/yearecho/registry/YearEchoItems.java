@@ -32,7 +32,7 @@ import top.ctnstudio.yearecho.common.item.firecracker.SnapCrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.common.firework.RocketChairItem;
 
-public final class YearEchoItems {
+public class YearEchoItems {
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(YearEcho.MOD_ID);
 
 	// 烟花爆竹直接注册为物品。放置后由实体处理碰撞和点火，无需同名方块。

@@ -70,7 +70,7 @@ import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class FestivalGameTests {
+public class FestivalGameTests {
 	@GameTest(template = "bastion/mobs/empty", batch = "big_red")
 	public static void bigRedSections(GameTestHelper helper) {
 		var level = helper.getLevel();

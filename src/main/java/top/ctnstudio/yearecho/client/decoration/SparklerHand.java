@@ -22,7 +22,7 @@ import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class SparklerHand {
+public class SparklerHand {
 
 	public static void render(RenderHandEvent event) {
 		Minecraft minecraft = Minecraft.getInstance();

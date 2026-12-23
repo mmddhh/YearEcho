@@ -112,9 +112,11 @@ public class CrossfadeLoopSound {
 			pitch = current == null ? targetPitch : Mth.lerp(0.25F, pitch, targetPitch);
 			quietTicks = 0;
 			updated = false;
-		} else if (release(++quietTicks) == 0) {
-			stop();
-			return true;
+		} else {
+			if (release(++quietTicks) == 0) {
+				stop();
+				return true;
+			}
 		}
 		float gain = volume * release(quietTicks);
 		if (current == null || !sounds.isActive(current)) {

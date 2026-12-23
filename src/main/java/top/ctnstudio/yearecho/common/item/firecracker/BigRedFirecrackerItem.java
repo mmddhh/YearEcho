@@ -19,7 +19,7 @@ import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 
-public final class BigRedFirecrackerItem extends Item {
+public class BigRedFirecrackerItem extends Item {
 	public BigRedFirecrackerItem(Properties properties) {
 		super(properties);
 	}

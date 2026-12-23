@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-final class GuzhengScore {
+class GuzhengScore {
 	static final int MAX_NOTES = 512;
 	static final int MAX_TICKS = 20 * 180;
 	static final int KEYS = 21;

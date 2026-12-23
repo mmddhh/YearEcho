@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import top.ctnstudio.yearecho.client.decoration.BasinHeadwear;
 
-public final class BasinOverlay {
+public class BasinOverlay {
 	private static final ResourceLocation PUMPKIN_BLUR = ResourceLocation.withDefaultNamespace("textures/misc/pumpkinblur.png");
 
 	public static int solidHeight(BasinHeadwear headwear, int screenHeight) {

@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.api.firecracker.ChainIgnitable;
+import top.ctnstudio.yearecho.api.firecracker.IChainIgnitable;
 import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
@@ -43,7 +43,7 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import java.util.List;
 import java.util.UUID;
 
-public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainIgnitable {
+public class ThrownSnapCracker extends ThrowableItemProjectile implements IChainIgnitable {
 	private static final float BLAST_RADIUS = 2.5F;
 	private static final long UNSET_CHAIN_DETONATE_TICK = Long.MIN_VALUE;
 	private static final String CHAIN_DETONATE_TICK_TAG = "ChainDetonateTick";

@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 /**
  * 缓存容器内物料的截面。把手和边沿由底层物品模型绘制。
  */
-public final class VesselIcon implements IItemDecorator {
+public class VesselIcon implements IItemDecorator {
 	private final LinkedHashMap<GrainSnapshot, int[]> icons = new LinkedHashMap<>(64, .75f, true);
 
 	private static int[] bake(GrainSnapshot cargo) {

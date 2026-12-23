@@ -7,10 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-public final class GrainClear {
-	private GrainClear() {
-	}
-
+public class GrainClear {
 	public static final int SNOW = 1, SAND = 2, PAPER = 4, ALL = SNOW | SAND | PAPER;
 
 	public static boolean matches(int mask, BlockState state) {

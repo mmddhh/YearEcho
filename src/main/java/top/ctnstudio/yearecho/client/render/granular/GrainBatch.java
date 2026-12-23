@@ -13,7 +13,7 @@ import java.util.LinkedHashMap;
 
 import static org.lwjgl.opengl.GL43C.*;
 
-public final class GrainBatch implements AutoCloseable {
+public class GrainBatch implements AutoCloseable {
 	public static final int LOOSE = 0, AIR = 1, BASIN = 2, WALL = 4;
 	static final int WORLD = 6;
 	static final int WIDTH = 72;
@@ -752,48 +752,7 @@ public final class GrainBatch implements AutoCloseable {
 			if (!drawScene) {
 				return;
 			}
-			if (color != 0) {
-				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
-				glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
-				glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth, 0);
-				if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-					throw new IllegalStateException("Scene framebuffer unavailable");
-				}
-				glViewport(0, 0, width, height);
-			}
-			glUseProgram(draw);
-			glUniform1i(lightmapUniform, lightmap != 0 ? 1 : 0);
-			glUniform1f(alphaUniform, (float) (remainder / STEP));
-			glActiveTexture(GL_TEXTURE1);
-			glBindTexture(GL_TEXTURE_2D, lightmap);
-			glBindSampler(1, sampler);
-			glActiveTexture(GL_TEXTURE0);
-			glUniformMatrix4fv(matrixUniform, false, matrix);
-			glBindTexture(GL_TEXTURE_2D, atlas);
-			glBindSampler(0, sampler);
-			glEnable(GL_DEPTH_TEST);
-			glDepthMask(true);
-			glDisable(GL_BLEND);
-			glEnable(GL_CULL_FACE);
-			glBindVertexArray(vao);
-			glUniform1i(contactPassUniform, 0);
-			glUniform1i(joinedUniform, hasSnow ? 1 : 0);
-			if (hasSnow) {
-				drawJoined();
-			} else {
-				glDrawElementsInstanced(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0L, count);
-			}
-			if (hasWorld) {
-				glUniform1i(joinedUniform, 0);
-				int src = glGetInteger(GL_BLEND_SRC_RGB), dst = glGetInteger(GL_BLEND_DST_RGB);
-				int srcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA), dstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
-				glEnable(GL_BLEND);
-				glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
-				glDepthMask(false);
-				glUniform1i(contactPassUniform, 1);
-				glDrawArraysInstanced(GL_TRIANGLES, 0, 6, count);
-				glBlendFuncSeparate(src, dst, srcAlpha, dstAlpha);
-			}
+			drawParticles(matrix, atlas, color, depth, width, height);
 		} finally {
 			glBindBuffer(GL_COPY_READ_BUFFER, oldRead);
 			glBindBuffer(GL_COPY_WRITE_BUFFER, oldWrite);
@@ -823,6 +782,51 @@ public final class GrainBatch implements AutoCloseable {
 			}
 			glBindBuffer(GL_SHADER_STORAGE_BUFFER, oldStorage);
 			endFrame();
+		}
+	}
+
+	private void drawParticles(float[] matrix, int atlas, int color, int depth, int width, int height) {
+		if (color != 0) {
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
+			glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+			glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth, 0);
+			if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+				throw new IllegalStateException("Scene framebuffer unavailable");
+			}
+			glViewport(0, 0, width, height);
+		}
+		glUseProgram(draw);
+		glUniform1i(lightmapUniform, lightmap != 0 ? 1 : 0);
+		glUniform1f(alphaUniform, (float) (remainder / STEP));
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, lightmap);
+		glBindSampler(1, sampler);
+		glActiveTexture(GL_TEXTURE0);
+		glUniformMatrix4fv(matrixUniform, false, matrix);
+		glBindTexture(GL_TEXTURE_2D, atlas);
+		glBindSampler(0, sampler);
+		glEnable(GL_DEPTH_TEST);
+		glDepthMask(true);
+		glDisable(GL_BLEND);
+		glEnable(GL_CULL_FACE);
+		glBindVertexArray(vao);
+		glUniform1i(contactPassUniform, 0);
+		glUniform1i(joinedUniform, hasSnow ? 1 : 0);
+		if (hasSnow) {
+			drawJoined();
+		} else {
+			glDrawElementsInstanced(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0L, count);
+		}
+		if (hasWorld) {
+			glUniform1i(joinedUniform, 0);
+			int src = glGetInteger(GL_BLEND_SRC_RGB), dst = glGetInteger(GL_BLEND_DST_RGB);
+			int srcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA), dstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
+			glEnable(GL_BLEND);
+			glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+			glDepthMask(false);
+			glUniform1i(contactPassUniform, 1);
+			glDrawArraysInstanced(GL_TRIANGLES, 0, 6, count);
+			glBlendFuncSeparate(src, dst, srcAlpha, dstAlpha);
 		}
 	}
 
@@ -871,7 +875,7 @@ public final class GrainBatch implements AutoCloseable {
 	}
 
 	// 剔除、绘制顺序变化和工作缓冲区扩容都不改变 GPU 分页的对应关系。
-	private static final class Track {
+	private static class Track {
 		final int[] slots = new int[4096 / PAGE];
 		int used, units, mode, revision, seen = -1, row, nextUnits, nextMode, nextRevision, source;
 		int activeUntil;

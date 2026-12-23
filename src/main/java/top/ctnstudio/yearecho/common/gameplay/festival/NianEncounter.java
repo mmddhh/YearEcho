@@ -20,13 +20,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-public final class NianEncounter {
+public class NianEncounter {
 	private static final int WINDOW = 40;
 	private static final int RANGE = 16;
 	private static final Map<ServerLevel, List<Signal>> SIGNALS = new WeakHashMap<>();
-
-	private NianEncounter() {
-	}
 
 	public static void ignite(ServerPlayer player) {
 		signal(player, false);

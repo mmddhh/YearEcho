@@ -23,8 +23,10 @@ public record RocketChairInputPayload(boolean forward, boolean brake, int steer,
 			if (!(player.getVehicle() instanceof RocketChairEntity chair)) { return; }
 			if (packet.dismountPressed) {
 				player.stopRiding();
-			} else if (Float.isFinite(packet.lookYaw)) {
-				chair.control(packet);
+			} else {
+				if (Float.isFinite(packet.lookYaw)) {
+					chair.control(packet);
+				}
 			}
 		});
 	}

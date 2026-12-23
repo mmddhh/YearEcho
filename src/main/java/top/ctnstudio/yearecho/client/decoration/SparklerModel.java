@@ -15,7 +15,7 @@ import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
-public final class SparklerModel {
+public class SparklerModel {
 	static HeldChainModel chain;
 	static FixtureMesh shoulderTube;
 	private static Vector3f tubeMouth;
@@ -71,7 +71,9 @@ public final class SparklerModel {
 		var frame = PyroVisuals.evaluate("firework_tube_long", fuse == null ? 0 : fuse.deadline() - now - partial, now + (double) partial);
 		frame.apply(poses);
 		shoulderTube.draw(poses, buffers, light);
-		if (frame != PyroVisuals.OFF) shoulderTube.glow(poses.last(), buffers, frame);
+		if (frame != PyroVisuals.OFF) {
+			shoulderTube.glow(poses.last(), buffers, frame);
+		}
 	}
 
 	static Vector3f tubeMouth(PoseStack poses) {

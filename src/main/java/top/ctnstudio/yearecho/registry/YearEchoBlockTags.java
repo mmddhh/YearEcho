@@ -6,7 +6,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class YearEchoBlockTags {
+public class YearEchoBlockTags {
 
 	public static final TagKey<Block> FUSES = create("fuses");
 	public static final TagKey<Block> LANTERNS = common("lanterns");

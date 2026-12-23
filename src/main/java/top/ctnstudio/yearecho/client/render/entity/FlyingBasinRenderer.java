@@ -32,7 +32,7 @@ public class FlyingBasinRenderer extends GeoEntityRenderer<FlyingBasinEntity> {
 		poseStack.scale(scale, scale, scale);
 	}
 
-	private static final class DynamicBasinModel extends GeoModel<FlyingBasinEntity> {
+	private static class DynamicBasinModel extends GeoModel<FlyingBasinEntity> {
 		private static final ResourceLocation BASIN_MODEL = ModGeoResources.model("iron_basin");
 		private static final ResourceLocation BASIN_TEXTURE = ModGeoResources.texture("iron_basin");
 		private static final ResourceLocation BUCKET_MODEL = ModGeoResources.model("iron_bucket");

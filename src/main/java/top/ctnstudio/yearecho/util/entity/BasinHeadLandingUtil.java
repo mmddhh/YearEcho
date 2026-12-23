@@ -4,7 +4,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
-public final class BasinHeadLandingUtil {
+public class BasinHeadLandingUtil {
 	private static final double FACE_DEPTH = 0.04;
 	private static final double CONTACT_EPSILON = 1.0E-6;
 	private static final double HEAD_EDGE_MARGIN = 1.0E-4;

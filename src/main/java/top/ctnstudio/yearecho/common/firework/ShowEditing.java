@@ -9,7 +9,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 import java.util.Objects;
 
-public final class ShowEditing {
+public class ShowEditing {
 	public static int revision(ItemStack stack) {
 		int result = Objects.hash(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(),
 				ShowItems.progress(stack), ShowItems.data(stack));

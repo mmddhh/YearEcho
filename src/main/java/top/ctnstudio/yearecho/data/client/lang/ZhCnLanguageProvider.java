@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
-public final class ZhCnLanguageProvider extends LanguageProvider {
+public class ZhCnLanguageProvider extends LanguageProvider {
 	public ZhCnLanguageProvider(PackOutput output) {
 		super(output, YearEcho.MOD_ID, "zh_cn");
 	}

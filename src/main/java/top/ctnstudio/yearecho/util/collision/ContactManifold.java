@@ -8,11 +8,8 @@ import java.util.List;
 /**
  * 两个凸盒部件在世界空间的接触区域。法线指向第一个盒子。
  */
-public final class ContactManifold {
+public class ContactManifold {
 	private static final double EPSILON = 1.0E-6;
-
-	private ContactManifold() {
-	}
 
 	public static List<Vec3> points(OrientedBox first, OrientedBox second, Vec3 normal) {
 		int a = alignedAxis(first, normal);

@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-public final class FixtureChecks {
+public class FixtureChecks {
 	private static final String ROOT = "/assets/" + YearEcho.MOD_ID + "/";
 
 	private static void checkLocators() {
@@ -64,7 +64,7 @@ public final class FixtureChecks {
 		var red = new BigRedModel(redGeometry);
 		for (var direction : List.of(new Vec3(1, 0, 0), new Vec3(0, 0, 1), new Vec3(2, 3, 4))) {
 			var pose = new PoseStack();
-			red.orient(pose, direction, PyroVisuals.OFF);
+			red.orient(pose, direction.x, direction.y, direction.z, PyroVisuals.OFF);
 			var axis = pose.last().pose().transformDirection(new Vector3f(0, 1, 0));
 			if (Math.abs(axis.y) > 1E-5 || Math.abs(axis.dot(direction.toVector3f())) > 1E-5) {
 				throw new AssertionError("Big Red body does not lie across the cord");
@@ -315,7 +315,7 @@ public final class FixtureChecks {
 			throw new AssertionError("Held chain retained momentum across a teleport");
 		}
 	}
-	private static final class ChainVertices implements VertexConsumer {
+	private static class ChainVertices implements VertexConsumer {
 		private final List<Vector3f> centres = new ArrayList<>();
 		private final Vector3f sum = new Vector3f();
 		private int count;

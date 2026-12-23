@@ -35,10 +35,7 @@ import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import java.util.List;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class NianEvents {
-	private NianEvents() {
-	}
-
+public class NianEvents {
 	@SubscribeEvent
 	public static void meal(LivingEntityUseItemEvent.Finish event) {
 		if (event.getEntity() instanceof ServerPlayer player && event.getItem().is(YearEchoItems.DUMPLING.get())) {
@@ -53,8 +50,10 @@ public final class NianEvents {
 		}
 		if (event.getHand() == InteractionHand.MAIN_HAND && locked(player)) {
 			event.setCanceled(true);
-		} else if (edible(event.getItem()) && nearby(player).stream().anyMatch(NianBeast::cooking)) {
-			event.setDuration(Math.max(1, event.getDuration() / 2));
+		} else {
+			if (edible(event.getItem()) && nearby(player).stream().anyMatch(NianBeast::cooking)) {
+				event.setDuration(Math.max(1, event.getDuration() / 2));
+			}
 		}
 	}
 
@@ -121,17 +120,21 @@ public final class NianEvents {
 				beast.impact(level, point);
 				event.setCanceled(true);
 				ball.discard();
-			} else if (event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof ServerPlayer) {
-				beast.playSound(SoundEvents.FOX_AMBIENT, 1, 1.6F);
+			} else {
+				if (event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof ServerPlayer) {
+					beast.playSound(SoundEvents.FOX_AMBIENT, 1, 1.6F);
+				}
 			}
-		} else if (ball.getItem().is(YearEchoItems.SKY_MONKEY.get()) && ball.getOwner() instanceof ServerPlayer player) {
-			level.sendParticles(ParticleTypes.FIREWORK, point.x, point.y, point.z, 18, 0.4, 0.4, 0.4, 0.12);
-			for (NianBeast beast : level.getEntitiesOfClass(NianBeast.class, new AABB(point, point).inflate(3))) {
-				beast.interruptLaunch(player);
+		} else {
+			if (ball.getItem().is(YearEchoItems.SKY_MONKEY.get()) && ball.getOwner() instanceof ServerPlayer player) {
+				level.sendParticles(ParticleTypes.FIREWORK, point.x, point.y, point.z, 18, 0.4, 0.4, 0.4, 0.12);
+				for (NianBeast beast : level.getEntitiesOfClass(NianBeast.class, new AABB(point, point).inflate(3))) {
+					beast.interruptLaunch(player);
+				}
+				ball.playSound(YearEchoSounds.FIREWORK_BURST.get(), 1, 1.3F);
+				event.setCanceled(true);
+				ball.discard();
 			}
-			ball.playSound(YearEchoSounds.FIREWORK_BURST.get(), 1, 1.3F);
-			event.setCanceled(true);
-			ball.discard();
 		}
 	}
 

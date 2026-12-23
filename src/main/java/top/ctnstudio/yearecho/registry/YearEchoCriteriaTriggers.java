@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-public final class YearEchoCriteriaTriggers {
+public class YearEchoCriteriaTriggers {
 	public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
 			DeferredRegister.create(Registries.TRIGGER_TYPE, YearEcho.MOD_ID);
 

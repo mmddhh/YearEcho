@@ -4,7 +4,7 @@ import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
 import software.bernie.geckolib.animation.AnimationState;
 import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
 
-public final class TwoStageFirecrackerModel extends SimpleGeoModel<TwoStageFirecrackerEntity> {
+public class TwoStageFirecrackerModel extends SimpleGeoModel<TwoStageFirecrackerEntity> {
 	public TwoStageFirecrackerModel() {
 		super("firecracker_two_stage");
 	}

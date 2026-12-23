@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.registry.YearEchoCriteriaTriggers;
 
-public final class FestivalProgress {
+public class FestivalProgress {
 	public static final ResourceLocation LABA_PREP = YearEcho.id("laba_prep");
 	public static final ResourceLocation KITCHEN_GOD_BLESSING = YearEcho.id("kitchen_god_blessing");
 	private static final String BURST = YearEcho.MOD_ID + ":burst";

@@ -35,7 +35,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class BasinProgressEvents {
+public class BasinProgressEvents {
 	private static final Map<BlastField, UUID> IGNITERS = new WeakHashMap<>();
 	private static final Map<ServerLevel, Vec3> TNT = new WeakHashMap<>();
 	private static final Map<ServerPlayer, Ride> RIDES = new WeakHashMap<>();
@@ -190,7 +190,7 @@ public final class BasinProgressEvents {
 		return null;
 	}
 
-	public static final class Flight {
+	public static class Flight {
 		private final @Nullable UUID owner;
 		private final double startY;
 		private final boolean underneath;
@@ -220,8 +220,10 @@ public final class BasinProgressEvents {
 		public void damaged(ServerLevel level, LivingEntity target, boolean bucket) {
 			if (target instanceof ServerPlayer victim) {
 				FestivalProgress.trigger(victim, "basin_self_hazard_warning");
-			} else if (!bucket && target instanceof Enemy && target.isDeadOrDying()) {
-				awardOwner(level, "basin_impact_kill");
+			} else {
+				if (!bucket && target instanceof Enemy && target.isDeadOrDying()) {
+					awardOwner(level, "basin_impact_kill");
+				}
 			}
 		}
 
@@ -236,7 +238,7 @@ public final class BasinProgressEvents {
 		}
 	}
 
-	private static final class Ride {
+	private static class Ride {
 		final int startTick;
 		final int teleport;
 		final double startY;
@@ -249,7 +251,7 @@ public final class BasinProgressEvents {
 		}
 	}
 
-	private static final class Balance {
+	private static class Balance {
 		final UUID basin;
 		int ticks;
 

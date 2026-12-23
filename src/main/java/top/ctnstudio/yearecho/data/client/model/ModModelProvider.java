@@ -26,7 +26,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.List;
 
-public final class ModModelProvider extends BlockStateProvider {
+public class ModModelProvider extends BlockStateProvider {
 	private static final String PLACEHOLDER = "block/common/unfinished";
 
 	public ModModelProvider(PackOutput output, ExistingFileHelper existingFiles) {
@@ -133,24 +133,38 @@ public final class ModModelProvider extends BlockStateProvider {
 				itemModels().withExistingParent(path, mcLoc("item/generated"))
 						.texture("layer0", modLoc("item/tradition/red_envelope_open"))
 						.override().predicate(modLoc("sealed"), 1.0F).model(sealed).end();
-			} else if (item == YearEchoItems.OAK_ROCKET_CHAIR || item == YearEchoItems.BAMBOO_ROCKET_CHAIR) {
-				rocketChairModel(path);
-			} else if (item == YearEchoItems.DUSTPAN || item == YearEchoItems.TRASH_BIN) {
-				itemModels().withExistingParent(path, modLoc("block/tool/" + path));
-			} else if (item == YearEchoItems.WRITING_BRUSH) {
-				itemModels().withExistingParent(path, modLoc("item/tool/writing_brush_handheld")).texture("layer0", modLoc("item/tool/" + path));
-			} else if (item == YearEchoItems.BROOM || item == YearEchoItems.INCENSE) {
-				heldModel(path);
-			} else if (item == YearEchoItems.MEDIUM_RED_LANTERN || item == YearEchoItems.LARGE_RED_LANTERN) {
-				itemModels().withExistingParent(path, modLoc("item/decoration/red_lantern"));
-			} else if (item == YearEchoItems.MEDIUM_FESTIVAL_LANTERN || item == YearEchoItems.LARGE_FESTIVAL_LANTERN) {
-				itemModels().withExistingParent(path, modLoc("item/decoration/festival_lantern"));
-			} else if (item == YearEchoItems.GRAIN_SHOVEL || item == YearEchoItems.RED_LANTERN || item == YearEchoItems.FESTIVAL_LANTERN || item == YearEchoItems.INCENSE_BURNER) {
-				itemModels().withExistingParent(path, modLoc("item/" + ModGeoResources.path(path)));
 			} else {
-				var texture = modLoc("item/" + ModGeoResources.path(path));
-				itemModels().withExistingParent(path, mcLoc("item/generated"))
-						.texture("layer0", itemModels().existingFileHelper.exists(texture, ModelProvider.TEXTURE) ? texture : modLoc(PLACEHOLDER));
+				if (item == YearEchoItems.OAK_ROCKET_CHAIR || item == YearEchoItems.BAMBOO_ROCKET_CHAIR) {
+					rocketChairModel(path);
+				} else {
+				if (item == YearEchoItems.DUSTPAN || item == YearEchoItems.TRASH_BIN) {
+						itemModels().withExistingParent(path, modLoc("block/tool/" + path));
+					} else {
+					if (item == YearEchoItems.WRITING_BRUSH) {
+							itemModels().withExistingParent(path, modLoc("item/tool/writing_brush_handheld")).texture("layer0", modLoc("item/tool/" + path));
+						} else {
+						if (item == YearEchoItems.BROOM || item == YearEchoItems.INCENSE) {
+								heldModel(path);
+							} else {
+							if (item == YearEchoItems.MEDIUM_RED_LANTERN || item == YearEchoItems.LARGE_RED_LANTERN) {
+									itemModels().withExistingParent(path, modLoc("item/decoration/red_lantern"));
+								} else {
+								if (item == YearEchoItems.MEDIUM_FESTIVAL_LANTERN || item == YearEchoItems.LARGE_FESTIVAL_LANTERN) {
+										itemModels().withExistingParent(path, modLoc("item/decoration/festival_lantern"));
+									} else {
+									if (item == YearEchoItems.GRAIN_SHOVEL || item == YearEchoItems.RED_LANTERN || item == YearEchoItems.FESTIVAL_LANTERN || item == YearEchoItems.INCENSE_BURNER) {
+											itemModels().withExistingParent(path, modLoc("item/" + ModGeoResources.path(path)));
+										} else {
+											var texture = modLoc("item/" + ModGeoResources.path(path));
+											itemModels().withExistingParent(path, mcLoc("item/generated"))
+													.texture("layer0", itemModels().existingFileHelper.exists(texture, ModelProvider.TEXTURE) ? texture : modLoc(PLACEHOLDER));
+										}
+								}
+							}
+						}
+					}
+				}
+			}
 			}
 		}
 		var sparklerLit = heldModel("firework_sparkler_lit");

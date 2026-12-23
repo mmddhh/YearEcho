@@ -34,7 +34,7 @@ import java.util.List;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class PaperGameTests {
+public class PaperGameTests {
 	private static BlockPlaceContext placement(Player player, BlockPos pos, Direction face, ItemStack stack) {
 		BlockPos support = pos.relative(face.getOpposite());
 		return new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack,

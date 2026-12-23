@@ -17,7 +17,7 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.function.Consumer;
 
-public final class PropInteractionUtil {
+public class PropInteractionUtil {
 	public static InteractionResult tryWaxOrUnwax(
 			Entity entity,
 			Player player,

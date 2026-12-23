@@ -6,7 +6,7 @@ import software.bernie.geckolib.constant.dataticket.DataTicket;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.loading.math.MathParser;
 import top.ctnstudio.yearecho.client.decoration.PyroVisuals;
-import top.ctnstudio.yearecho.common.entity.firework.PyroAnimatable;
+import top.ctnstudio.yearecho.common.entity.firework.IPyroAnimatable;
 
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animatable.GeoAnimatable;
@@ -50,20 +50,20 @@ public class SimpleGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
 
 	@Override
 	public ResourceLocation getAnimationResource(T animatable) {
-		if (!(animatable instanceof PyroAnimatable pyro)) return animationLocation;
+		if (!(animatable instanceof IPyroAnimatable pyro)) return animationLocation;
 		var dedicated = YearEcho.id("animations/entity/" + ModGeoResources.path(pyro.pyroVisualKey()) + ".animation.json");
 		return Minecraft.getInstance().getResourceManager().getResource(dedicated).isPresent() ? dedicated : COMMON;
 	}
 
 	@Override
 	public ResourceLocation[] getAnimationResourceFallbacks(T animatable) {
-		return animatable instanceof PyroAnimatable ? new ResourceLocation[]{COMMON} : super.getAnimationResourceFallbacks(animatable);
+		return animatable instanceof IPyroAnimatable ? new ResourceLocation[]{COMMON} : super.getAnimationResourceFallbacks(animatable);
 	}
 
 	@Override
 	public void applyMolangQueries(AnimationState<T> state, double time) {
 		super.applyMolangQueries(state, time);
-		if (!(state.getAnimatable() instanceof PyroAnimatable pyro)) return;
+		if (!(state.getAnimatable() instanceof IPyroAnimatable pyro)) return;
 		Entity entity = (Entity) pyro;
 		var manager = pyro.getAnimatableInstanceCache().getManagerForId(entity.getId());
 		Integer generation = manager.getData(PYRO_GENERATION);

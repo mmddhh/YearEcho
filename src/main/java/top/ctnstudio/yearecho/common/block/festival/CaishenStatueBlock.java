@@ -23,7 +23,7 @@ import top.ctnstudio.yearecho.common.entity.festival.Caishen;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalTrade;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class CaishenStatueBlock extends HorizontalDirectionalBlock {
+public class CaishenStatueBlock extends HorizontalDirectionalBlock {
 	public static final MapCodec<CaishenStatueBlock> CODEC = simpleCodec(CaishenStatueBlock::new);
 
 	public CaishenStatueBlock(Properties properties) {
@@ -70,12 +70,14 @@ public final class CaishenStatueBlock extends HorizontalDirectionalBlock {
 					held.shrink(1);
 				}
 			}
-		} else if (held.isEmpty() || held.is(YearEchoItems.COPPER_COIN.get())) {
-			if (player instanceof ServerPlayer server) {
-				FestivalTrade.open(server);
-			}
 		} else {
-			return InteractionResult.PASS;
+			if (held.isEmpty() || held.is(YearEchoItems.COPPER_COIN.get())) {
+				if (player instanceof ServerPlayer server) {
+					FestivalTrade.open(server);
+				}
+			} else {
+				return InteractionResult.PASS;
+			}
 		}
 		return InteractionResult.SUCCESS;
 	}

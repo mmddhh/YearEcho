@@ -18,7 +18,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.Arrays;
 
-public final class GuzhengMenu extends AbstractContainerMenu {
+public class GuzhengMenu extends AbstractContainerMenu {
 	public static final int RECORD = 21;
 	public static final int REPLAY = 22;
 	private final DataSlot recording = addDataSlot(DataSlot.standalone());
@@ -106,14 +106,18 @@ public final class GuzhengMenu extends AbstractContainerMenu {
 				} else {
 					replay();
 				}
-			} else if (playing()) {
-				return false;
-			} else if (recording()) {
-				finish();
 			} else {
-				recording.set(1);
-				started = now;
-				count.set(0);
+				if (playing()) {
+					return false;
+				} else {
+				if (recording()) {
+						finish();
+					} else {
+						recording.set(1);
+						started = now;
+						count.set(0);
+					}
+			}
 			}
 			return true;
 		}

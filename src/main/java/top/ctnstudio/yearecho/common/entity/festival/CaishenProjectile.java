@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class CaishenProjectile extends ThrowableItemProjectile {
+public class CaishenProjectile extends ThrowableItemProjectile {
 	public CaishenProjectile(EntityType<? extends CaishenProjectile> type, Level level) {
 		super(type, level);
 	}
@@ -68,13 +68,15 @@ public final class CaishenProjectile extends ThrowableItemProjectile {
 					strike(player, 9);
 				}
 			}
-		} else if (hit instanceof EntityHitResult contact && contact.getEntity() instanceof Player player) {
-			if (getItem().is(YearEchoItems.RED_ENVELOPE.get())) {
-				if (strike(player, 5)) {
-					player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 5));
+		} else {
+			if (hit instanceof EntityHitResult contact && contact.getEntity() instanceof Player player) {
+				if (getItem().is(YearEchoItems.RED_ENVELOPE.get())) {
+					if (strike(player, 5)) {
+						player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 45, 5));
+					}
+				} else {
+					strike(player, 4);
 				}
-			} else {
-				strike(player, 4);
 			}
 		}
 		discard();

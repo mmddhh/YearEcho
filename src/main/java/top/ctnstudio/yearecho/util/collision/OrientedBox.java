@@ -9,7 +9,7 @@ import org.joml.Vector3d;
 
 import java.util.List;
 
-public final class OrientedBox {
+public class OrientedBox {
 	private static final Vec3 AXIS_X = new Vec3(1.0, 0.0, 0.0);
 	private static final Vec3 AXIS_Y = new Vec3(0.0, 1.0, 0.0);
 	private static final Vec3 AXIS_Z = new Vec3(0.0, 0.0, 1.0);

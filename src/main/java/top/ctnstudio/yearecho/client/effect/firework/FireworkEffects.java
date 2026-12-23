@@ -27,7 +27,7 @@ import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class FireworkEffects {
+public class FireworkEffects {
 	private static final double VANILLA_RANGE_SQUARED = 32.0 * 32.0;
 	private static final double MAX_OUTLINE_RANGE_SQUARED = 96.0 * 96.0;
 	private static final List<FireworkExplosion> DEFAULT_FESTIVAL_EXPLOSIONS = List.of(
@@ -114,8 +114,10 @@ public final class FireworkEffects {
 		double distanceSquared = cameraDistanceSquared(center);
 		if (distanceSquared <= VANILLA_RANGE_SQUARED) {
 			radial(level, center, ParticleTypes.FIREWORK, 36, 0.28, 0.38, false);
-		} else if (inDistantRange(distanceSquared)) {
-			radial(level, center, ParticleTypes.FIREWORK, 14, 0.28, 0.38, true);
+		} else {
+			if (inDistantRange(distanceSquared)) {
+				radial(level, center, ParticleTypes.FIREWORK, 14, 0.28, 0.38, true);
+			}
 		}
 		radial(level, center, ParticleTypes.FLAME, 16, 0.2, 0.14, false);
 		if (explosions != null && !explosions.isEmpty()) {

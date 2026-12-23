@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 
-final class PotChecks {
+class PotChecks {
 	static void checkScheduledInsert(GameTestHelper helper, Player player, BlockPos pos) {
 		var level = helper.getLevel();
 		level.setBlockAndUpdate(pos, Blocks.DECORATED_POT.defaultBlockState());

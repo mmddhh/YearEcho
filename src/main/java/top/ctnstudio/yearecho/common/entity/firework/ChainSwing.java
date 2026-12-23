@@ -6,7 +6,7 @@ import org.joml.Vector3f;
 /**
  * 以移动的握持点为原点，沿世界坐标轴进行无碰撞的 Verlet 链模拟。
  */
-public final class ChainSwing {
+public class ChainSwing {
 	private static final float STEP = 0.125F;
 	private static final float GRAVITY = 0.05F;
 	private static final int CONSTRAINT_PASSES = 6;

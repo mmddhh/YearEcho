@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public final class EntityMovementContacts {
+public class EntityMovementContacts {
 	private static final double EPSILON = 1.0E-7;
 	private static final double PACKET_INSET = 1.0E-5F;
 	private static final double FOOT_TOLERANCE = 1.0 / 64;
@@ -214,6 +214,10 @@ public final class EntityMovementContacts {
 				dz = Shapes.collide(Axis.Z, box.move(dx, 0.0, 0.0), shapes, dz);
 			}
 		}
+		return slideAlongContacts(mover, motion, startBox, shapes, contacts, moving, box, vertical, dx, dz);
+	}
+
+	private static Vec3 slideAlongContacts(Entity mover, Vec3 motion, AABB startBox, List<VoxelShape> shapes, List<OrientedBox> contacts, OrientedBox moving, AABB box, double vertical, double dx, double dz) {
 		double clippedX = dx;
 		double clippedZ = dz;
 		double liftY = 0.0;
@@ -246,17 +250,19 @@ public final class EntityMovementContacts {
 						adjusted = true;
 						continue;
 					}
-				} else if (mtv.y >= -UPWARD_SLOPE_RATIO * mtvLen && maxStep > 0.0 && (dx != 0.0 || dz != 0.0)) {
-					double topY = actualContactTopY(trial, target);
-					double stepRise = topY - trial.bounds().minY;
-					if (stepRise > 0.0 && liftY + stepRise <= maxStep + EPSILON) {
-						double allowedStep = clipVertical(stepRise, box.move(dx, liftY, dz), shapes, trial, overhead);
-						OrientedBox stepped = translate(trial, new Vec3(0.0, stepRise + EPSILON, 0.0));
-						if (allowedStep >= stepRise - EPSILON && !stepped.intersects(target)) {
-							liftY += stepRise;
-							trial = translate(moving, new Vec3(dx, liftY, dz));
-							adjusted = true;
-							continue;
+				} else {
+					if (mtv.y >= -UPWARD_SLOPE_RATIO * mtvLen && maxStep > 0.0 && (dx != 0.0 || dz != 0.0)) {
+						double topY = actualContactTopY(trial, target);
+						double stepRise = topY - trial.bounds().minY;
+						if (stepRise > 0.0 && liftY + stepRise <= maxStep + EPSILON) {
+							double allowedStep = clipVertical(stepRise, box.move(dx, liftY, dz), shapes, trial, overhead);
+							OrientedBox stepped = translate(trial, new Vec3(0.0, stepRise + EPSILON, 0.0));
+							if (allowedStep >= stepRise - EPSILON && !stepped.intersects(target)) {
+								liftY += stepRise;
+								trial = translate(moving, new Vec3(dx, liftY, dz));
+								adjusted = true;
+								continue;
+							}
 						}
 					}
 				}

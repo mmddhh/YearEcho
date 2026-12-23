@@ -17,7 +17,7 @@ import org.joml.Vector3f;
 import org.mesdag.particlestorm.particle.MolangParticleManager;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
 
-public final class FirstPersonParticleEmitter extends ParticleEmitter {
+public class FirstPersonParticleEmitter extends ParticleEmitter {
 	private static final float MAX_SLOPE = (float) Math.tan(0.55);
 	final HumanoidArm arm;
 	private final boolean inertia;
@@ -63,10 +63,12 @@ public final class FirstPersonParticleEmitter extends ParticleEmitter {
 			var rotation = modelView.getUnnormalizedRotation(new Quaternionf());
 			rotation.premul(Minecraft.getInstance().gameRenderer.getMainCamera().rotation()).normalize();
 			space.rotation(rotation).scale(scale);
-		} else if (isLocalPosition() && inertia && !isLocalRotation()) {
-			space.rotation(tilt(worldTip)).scale(scale);
 		} else {
-			space.scaling(scale);
+			if (isLocalPosition() && inertia && !isLocalRotation()) {
+				space.rotation(tilt(worldTip)).scale(scale);
+			} else {
+				space.scaling(scale);
+			}
 		}
 		setLocalSpace(space, false);
 		// 挂点已经按当前帧插值，下一帧计算气流时 pos 即上一帧的挂点。

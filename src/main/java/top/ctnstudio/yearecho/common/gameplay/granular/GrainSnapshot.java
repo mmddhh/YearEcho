@@ -102,8 +102,10 @@ public record GrainSnapshot(List<Bin> bins) {
 			}
 			if (bin.paper()) {
 				paper += bin.amount;
-			} else if (!GrainTool.isPowder(bin.state) || bin.state != bin.state.getBlock().defaultBlockState()) {
-				return false;
+			} else {
+				if (!GrainTool.isPowder(bin.state) || bin.state != bin.state.getBlock().defaultBlockState()) {
+					return false;
+				}
 			}
 			total += bin.amount;
 		}

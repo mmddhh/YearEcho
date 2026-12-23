@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(ParticleEngine.class)
-public interface ParticleEngineInvoker {
+public interface ParticleEngineAccessor {
 	@Invoker("makeParticle")
 	@Nullable Particle yearecho$makeParticle(ParticleOptions type, double x, double y, double z, double vx, double vy, double vz);
 }

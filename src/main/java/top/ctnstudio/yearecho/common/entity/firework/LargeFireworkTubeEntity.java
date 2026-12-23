@@ -205,9 +205,11 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 					ignite(ownerUuid);
 				}
 				setFuseTicks(0);
-			} else if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
-				ignite(ownerUuid);
-				YearEchoSounds.ignite(server, this);
+			} else {
+				if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
+					ignite(ownerUuid);
+					YearEchoSounds.ignite(server, this);
+				}
 			}
 			if (isIgnited() && !isChainDetonationScheduled()) {
 				if (getFuseTicks() > 0) {

@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
-public final class BigRedPhysics {
+public class BigRedPhysics {
 	private static final double RADIUS = BigRedFirecracker.HEIGHT / 2;
 	private static final double GRAVITY = 0.045;
 	private static final double AIR_DRAG = 0.97;
@@ -138,10 +138,12 @@ public final class BigRedPhysics {
 			double dz = nearest(block.minZ - box.maxZ, block.maxZ - box.minZ);
 			if (Math.abs(dy) <= Math.min(Math.abs(dx), Math.abs(dz))) {
 				pos = pos.add(0, dy, 0);
-			} else if (Math.abs(dx) < Math.abs(dz)) {
-				pos = pos.add(dx, 0, 0);
 			} else {
-				pos = pos.add(0, 0, dz);
+				if (Math.abs(dx) < Math.abs(dz)) {
+					pos = pos.add(dx, 0, 0);
+				} else {
+					pos = pos.add(0, 0, dz);
+				}
 			}
 		}
 

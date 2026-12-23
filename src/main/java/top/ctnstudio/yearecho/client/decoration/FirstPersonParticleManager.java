@@ -24,13 +24,13 @@ import org.joml.Quaternionf;
 import org.mesdag.particlestorm.particle.MolangParticleManager;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
 import top.ctnstudio.yearecho.mixin.client.ParticleAccessor;
-import top.ctnstudio.yearecho.mixin.client.ParticleEngineInvoker;
+import top.ctnstudio.yearecho.mixin.client.ParticleEngineAccessor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public final class FirstPersonParticleManager {
+public class FirstPersonParticleManager {
 	static final MolangParticleManager MANAGER = new MolangParticleManager();
 	private static final List<FirstPersonParticleEmitter> ACTIVE = new ArrayList<>();
 	private static final long[] LAST_TIP = {-1, -1};
@@ -74,7 +74,7 @@ public final class FirstPersonParticleManager {
 			return;
 		}
 		// 只调用原版工厂，粒子由手部队列独立更新、绘制。
-		var factory = (ParticleEngineInvoker) minecraft.particleEngine;
+		var factory = (ParticleEngineAccessor) minecraft.particleEngine;
 		if (now % 6 == 0 && INCENSE.stream().filter(entry -> entry.arm == arm && entry.followPosition).count() < 2) {
 			incense(factory, arm, ParticleTypes.FLAME, true, worldTip, 0, 0.55F);
 		}
@@ -83,7 +83,7 @@ public final class FirstPersonParticleManager {
 		}
 	}
 
-	private static void incense(ParticleEngineInvoker factory, HumanoidArm arm, SimpleParticleType type,
+	private static void incense(ParticleEngineAccessor factory, HumanoidArm arm, SimpleParticleType type,
 			boolean followPosition, Vec3 position, double vy, float scale) {
 		var particle = factory.yearecho$makeParticle(type, position.x, position.y, position.z, 0, vy, 0);
 		if (particle != null) {
@@ -192,7 +192,7 @@ public final class FirstPersonParticleManager {
 		HeldEffects.clear();
 	}
 
-	private static final class IncenseParticle {
+	private static class IncenseParticle {
 		private final Particle particle;
 		private final HumanoidArm arm;
 		private final boolean followPosition;

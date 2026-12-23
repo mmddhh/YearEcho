@@ -11,7 +11,7 @@ import top.ctnstudio.yearecho.common.entity.firework.RocketChairEntity;
 import java.util.function.Consumer;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class PlayerInteractionEvents {
+public class PlayerInteractionEvents {
 	private static Consumer<PlayerInteractEvent.RightClickBlock> paperEditor;
 
 	public static void setPaperEditor(Consumer<PlayerInteractEvent.RightClickBlock> editor) {
@@ -33,9 +33,11 @@ public final class PlayerInteractionEvents {
 	public static void rightClickItem(PlayerInteractEvent.RightClickItem event) {
 		if (NianEvents.blocked(event)) {
 			event.setCanceled(true);
-		} else if (boost(event)) {
-			event.setCanceled(true);
-			event.setCancellationResult(InteractionResult.SUCCESS);
+		} else {
+			if (boost(event)) {
+				event.setCanceled(true);
+				event.setCancellationResult(InteractionResult.SUCCESS);
+			}
 		}
 	}
 
@@ -75,11 +77,13 @@ public final class PlayerInteractionEvents {
 	public static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
 		if (NianEvents.blocked(event)) {
 			event.setCanceled(true);
-		} else if (boost(event)) {
-			event.setCanceled(true);
-			event.setCancellationResult(InteractionResult.SUCCESS);
 		} else {
-			FirecrackerWorldEvents.entityInteractSpecific(event);
+			if (boost(event)) {
+				event.setCanceled(true);
+				event.setCancellationResult(InteractionResult.SUCCESS);
+			} else {
+				FirecrackerWorldEvents.entityInteractSpecific(event);
+			}
 		}
 	}
 }

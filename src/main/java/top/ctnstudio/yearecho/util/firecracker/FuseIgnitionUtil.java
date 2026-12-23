@@ -36,7 +36,7 @@ import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
 @SuppressWarnings("deprecation")
-public final class FuseIgnitionUtil {
+public class FuseIgnitionUtil {
 	public static boolean isInLavaHazard(ServerLevel server, Entity entity) {
 		if (entity.isInLava()) {
 			return true;
@@ -148,8 +148,10 @@ public final class FuseIgnitionUtil {
 		if (stack.isDamageableItem() && stack.is(YearEchoItemTags.IGNITERS)) {
 			EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 			stack.hurtAndBreak(1, player, slot);
-		} else if (stack.is(Items.FIRE_CHARGE)) {
-			stack.shrink(1);
+		} else {
+			if (stack.is(Items.FIRE_CHARGE)) {
+				stack.shrink(1);
+			}
 		}
 	}
 

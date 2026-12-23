@@ -2,11 +2,11 @@ package top.ctnstudio.yearecho.common.entity.physics;
 
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
 /** 分节体只以一个实体参与调度，接触点和冲量归属命中的节。 */
-public interface SegmentedBody extends PhysicsBody {
+public interface ISegmentedBody extends IPhysicsBody {
 	int size();
 
 	OrientedBox sectionBox(int index, float partial);

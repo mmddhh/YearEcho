@@ -15,7 +15,7 @@ import top.ctnstudio.yearecho.util.collision.OrientedBox;
 /**
  * 在常规反弹和分离处理之前，只选取最早发生的一次接触。
  */
-final class StickyContact {
+class StickyContact {
 	private static final double INSET = 1.0E-5;
 	private final OrientedBox box;
 	private final Vec3 travel;

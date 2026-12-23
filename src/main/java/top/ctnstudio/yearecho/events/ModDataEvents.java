@@ -7,7 +7,7 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.data.ModDataGenerators;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class ModDataEvents {
+public class ModDataEvents {
 	@SubscribeEvent
 	public static void gatherData(GatherDataEvent event) {
 		ModDataGenerators.gather(event);

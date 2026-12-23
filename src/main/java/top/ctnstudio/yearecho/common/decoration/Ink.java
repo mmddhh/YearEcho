@@ -8,7 +8,7 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
-public final class Ink {
+public class Ink {
 	public static final int SIZE = 64;
 	public static final int PIXELS = SIZE * SIZE;
 	public static final int MAX_LENGTH = 15;

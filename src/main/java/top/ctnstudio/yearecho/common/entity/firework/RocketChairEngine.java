@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-public final class RocketChairEngine<T> {
+public class RocketChairEngine<T> {
 	public static final double BASE_SPEED = 1.5;
 	public static final int SPIN_TICKS = 24;
 	public static final int CAPACITY_SECONDS = 30;
@@ -16,7 +16,7 @@ public final class RocketChairEngine<T> {
 	private int spin;
 	private boolean locked;
 
-	private static final class Pulse<T> {
+	private static class Pulse<T> {
 		int ticks;
 		final T star;
 
@@ -101,31 +101,33 @@ public final class RocketChairEngine<T> {
 		if (submerged) {
 			spin = 0;
 			heat = Math.max(0, heat - 4);
-		} else if (spin > 0) {
-			if (--spin == 0) {
-				fuel = 0;
-				rockets.clear();
-				return true;
-			}
 		} else {
-			float cooling = environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
-			if (!powered || fuel <= 0 || locked) {
-				heat = Math.max(0, heat - 0.65F * cooling);
-			} else {
-				// 无人升空仍会失控过热，正常驾驶只向巡航温度收敛。
-				float target = automatic ? 132 : CRUISE_HEAT;
-				float rate = automatic ? 0.0344F : (heat > target ? 0.012F : 0.018F);
-				float response = heat < target ? (bamboo ? 1 : 0.9F) * (nether ? 1.35F : 1) : cooling;
-				if (heat < 100) {
-					heat += (target - heat) * rate * response;
-					if (Math.abs(target - heat) < 0.01F) {
-						heat = target;
-					}
+			if (spin > 0) {
+				if (--spin == 0) {
+					fuel = 0;
+					rockets.clear();
+					return true;
 				}
-				if (heat >= 100) {
-					heat = 100;
-					spin = SPIN_TICKS;
-					locked = true;
+			} else {
+				float cooling = environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
+				if (!powered || fuel <= 0 || locked) {
+					heat = Math.max(0, heat - 0.65F * cooling);
+				} else {
+					// 无人升空仍会失控过热，正常驾驶只向巡航温度收敛。
+					float target = automatic ? 132 : CRUISE_HEAT;
+					float rate = automatic ? 0.0344F : (heat > target ? 0.012F : 0.018F);
+					float response = heat < target ? (bamboo ? 1 : 0.9F) * (nether ? 1.35F : 1) : cooling;
+					if (heat < 100) {
+						heat += (target - heat) * rate * response;
+						if (Math.abs(target - heat) < 0.01F) {
+							heat = target;
+						}
+					}
+					if (heat >= 100) {
+						heat = 100;
+						spin = SPIN_TICKS;
+						locked = true;
+					}
 				}
 			}
 		}

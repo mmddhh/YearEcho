@@ -15,7 +15,7 @@ import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class PaperItem extends BlockItem {
+public class PaperItem extends BlockItem {
 	public PaperItem(Block block, Properties properties) {
 		super(block, properties);
 	}

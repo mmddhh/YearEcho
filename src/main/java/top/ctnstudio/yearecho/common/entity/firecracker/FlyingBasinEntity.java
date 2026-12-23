@@ -265,10 +265,12 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			if (!canFollowTnt(tnt)) {
 				clearTntSupport();
 			}
-		} else if (tntRestoreGrace > 0) {
-			tntRestoreGrace--;
 		} else {
-			clearTntSupport();
+			if (tntRestoreGrace > 0) {
+				tntRestoreGrace--;
+			} else {
+				clearTntSupport();
+			}
 		}
 	}
 
@@ -475,10 +477,12 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		if (hitGround) {
 			playBounceClang(0.45F, 1.45F);
 			playGroundBlockFeedback(oldVel);
-		} else if (hitWall && !soundedWallContact && oldVel.subtract(newVel).length() >= CLANG_APPROACH_SPEED
-				&& hasBlockContactInDirection(oldVel)) {
-			soundedWallContact = true;
-			playBounceClang(0.45F, 1.45F);
+		} else {
+			if (hitWall && !soundedWallContact && oldVel.subtract(newVel).length() >= CLANG_APPROACH_SPEED
+					&& hasBlockContactInDirection(oldVel)) {
+				soundedWallContact = true;
+				playBounceClang(0.45F, 1.45F);
+			}
 		}
 	}
 

@@ -61,7 +61,7 @@ import java.util.List;
 import java.util.Set;
 
 @SuppressWarnings("deprecation")
-public final class PropPlacement {
+public class PropPlacement {
 	private static final Vec3 WORLD_UP = new Vec3(0, 1, 0);
 	private static final double SEPARATION = 0.0001;
 	private static final double SEARCH_STEP = 0.125;
@@ -94,9 +94,11 @@ public final class PropPlacement {
 			if (!attached) {
 				return InteractionResult.FAIL;
 			}
-		} else if (prop instanceof FlyingBasinEntity basin && contact.support instanceof PrimedTnt tnt
-				&& contact.normal.y > 0.99 && !basin.trySupportOnTnt(server, tnt)) {
-			return InteractionResult.FAIL;
+		} else {
+			if (prop instanceof FlyingBasinEntity basin && contact.support instanceof PrimedTnt tnt
+					&& contact.normal.y > 0.99 && !basin.trySupportOnTnt(server, tnt)) {
+				return InteractionResult.FAIL;
+			}
 		}
 		var activeFuse = FuseStackUtil.explosiveFuse(stack);
 		if (stack.has(YearEchoDataComponents.FUSE.get())) {
@@ -444,11 +446,15 @@ public final class PropPlacement {
 			Vec3 toPlayer = eye.subtract(contact.point);
 			up = toPlayer.lengthSqr() < 1.0E-10 ? normal : toPlayer.normalize();
 			front = Math.abs(up.y) < 0.99 ? WORLD_UP : heading;
-		} else if (hanging || player.isShiftKeyDown() && wall) {
-			up = WORLD_UP;
-			front = wall ? normal : heading;
-		} else if (player.isShiftKeyDown() && !loadedBasin(stack)) {
-			up = normal.scale(-1.0);
+		} else {
+			if (hanging || player.isShiftKeyDown() && wall) {
+				up = WORLD_UP;
+				front = wall ? normal : heading;
+			} else {
+			if (player.isShiftKeyDown() && !loadedBasin(stack)) {
+					up = normal.scale(-1.0);
+				}
+		}
 		}
 		front = front.subtract(up.scale(front.dot(up))).normalize();
 		return new Quaternionf().lookAlong(front.scale(-1.0).toVector3f(), up.toVector3f()).conjugate();
@@ -511,13 +517,15 @@ public final class PropPlacement {
 			firework.setIgnited(false);
 			firework.setFuseTicks(0);
 			carrier = firework;
-		} else if (stack.is(YearEchoItems.FIRECRACKER_TWO_STAGE.get())) {
-			TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), level);
-			cracker.setIgnited(false);
-			cracker.setFuseTicks(0);
-			carrier = cracker;
 		} else {
-			carrier = new LargeFireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), level);
+			if (stack.is(YearEchoItems.FIRECRACKER_TWO_STAGE.get())) {
+				TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), level);
+				cracker.setIgnited(false);
+				cracker.setFuseTicks(0);
+				carrier = cracker;
+			} else {
+				carrier = new LargeFireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), level);
+			}
 		}
 		carrier.setWaterproof(FirecrackerWaterproof.hasCoating(stack));
 		carrier.loadProgram(stack);

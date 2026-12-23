@@ -17,7 +17,7 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
-public final class BigRedModel {
+public class BigRedModel {
 	private static BigRedModel model;
 	private final FixtureMesh body = new FixtureMesh(ModGeoResources.texture("firecracker_normal"));
 	private final FixtureMesh fuse = new FixtureMesh(body.texture);

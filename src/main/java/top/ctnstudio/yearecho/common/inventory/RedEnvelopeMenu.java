@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
 import top.ctnstudio.yearecho.registry.EnvelopeMenus;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class RedEnvelopeMenu extends AbstractContainerMenu {
+public class RedEnvelopeMenu extends AbstractContainerMenu {
 	public static final int MAX_WISH = 64;
 	private final SimpleContainer gift = new SimpleContainer(1);
 	private final InteractionHand hand;
@@ -75,8 +75,10 @@ public final class RedEnvelopeMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, 1, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (!RedEnvelopeItem.accepts(stack) || !moveItemStackTo(stack, 0, 1, false)) {
-			return ItemStack.EMPTY;
+		} else {
+			if (!RedEnvelopeItem.accepts(stack) || !moveItemStackTo(stack, 0, 1, false)) {
+				return ItemStack.EMPTY;
+			}
 		}
 		if (stack.isEmpty()) {
 			source.set(ItemStack.EMPTY);

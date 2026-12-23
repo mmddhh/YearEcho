@@ -23,7 +23,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
-public final class BloomEffects {
+public class BloomEffects {
 	private static final Deque<BloomEffects> ACTIVE = new ArrayDeque<>();
 	private final Level world;
 	private final Vec3 center;

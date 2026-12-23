@@ -24,7 +24,7 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
-import top.ctnstudio.yearecho.api.firecracker.ChainIgnitable;
+import top.ctnstudio.yearecho.api.firecracker.IChainIgnitable;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
@@ -47,7 +47,7 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import java.util.ArrayList;
 import java.util.UUID;
 
-public final class FirecrackerChainEntity extends PhysicsPropEntity implements GeoEntity, ChainIgnitable {
+public class FirecrackerChainEntity extends PhysicsPropEntity implements GeoEntity, IChainIgnitable {
 	public static final int STRING_CRACKER_COUNT = FireworkLocators.BURSTS.size();
 	public static final int STRING_POP_INTERVAL_TICKS = 2;
 	public static final int SECTIONS = 6;

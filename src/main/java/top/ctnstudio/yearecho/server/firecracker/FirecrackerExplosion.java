@@ -104,7 +104,9 @@ public class FirecrackerExplosion {
 			scareNearby(level, pos, owner);
 			var field = new BlastField(level, pos, SNAP_POWER, 1.0F);
 			for (var red : BigRedFirecracker.near(level, new AABB(pos, pos).inflate(CHAIN_RADIUS))) {
-				if (red != source) red.applyBlastImpulse(field, CHAIN_RADIUS, 0.5F, 1);
+				if (red != source) {
+					red.applyBlastImpulse(field, CHAIN_RADIUS, 0.5F, 1);
+				}
 			}
 			for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(CHAIN_RADIUS),
 					entity -> canKnockback(entity, pos, CHAIN_RADIUS))) {
@@ -278,7 +280,7 @@ public class FirecrackerExplosion {
 		living.hurtMarked = true;
 	}
 
-	private static final class Burst extends Explosion {
+	private static class Burst extends Explosion {
 		private final BlastField field;
 
 		private Burst(ServerLevel level, @Nullable Entity directSource, DamageSource damageSource, Vec3 pos,

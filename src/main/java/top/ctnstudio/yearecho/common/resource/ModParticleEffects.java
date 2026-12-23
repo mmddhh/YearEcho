@@ -3,7 +3,7 @@ package top.ctnstudio.yearecho.common.resource;
 import net.minecraft.resources.ResourceLocation;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class ModParticleEffects {
+public class ModParticleEffects {
 	public static final ResourceLocation COMMON_FLASH = YearEcho.id("common/flash");
 	public static final ResourceLocation FIRECRACKER_BURST = YearEcho.id("firecracker/burst");
 	public static final ResourceLocation FIRECRACKER_CHAIN_BURST = YearEcho.id("firecracker/chain_burst");

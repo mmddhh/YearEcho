@@ -56,7 +56,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.physics.BlastField;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
 import top.ctnstudio.yearecho.common.decoration.HomeDecoration;
@@ -138,9 +138,11 @@ public class FirecrackerWorldEvents {
 			if (FirecrackerItem.isMatchCracker(ammo)) {
 				ammo.set(YearEchoDataComponents.FUSE.get(),
 						FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
-			} else if (EnchantmentHelper.getItemEnchantmentLevel(flame, event.getBow()) > 0) {
-				flameShot = ammo.is(YearEchoItems.FIRECRACKER_NORMAL.get());
-				ammo.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
+			} else {
+				if (EnchantmentHelper.getItemEnchantmentLevel(flame, event.getBow()) > 0) {
+					flameShot = ammo.is(YearEchoItems.FIRECRACKER_NORMAL.get());
+					ammo.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
+				}
 			}
 			if (ammo.has(YearEchoDataComponents.FUSE.get())) {
 				YearEchoSounds.ignite(server, player);
@@ -279,7 +281,7 @@ public class FirecrackerWorldEvents {
 
 		AABB area = new AABB(center, center).inflate(range);
 		List<Entity> bodies = server.getEntities((Entity) null, area,
-				entity -> entity instanceof PhysicsBody && !(entity instanceof BigRedFirecracker)
+				entity -> entity instanceof IPhysicsBody && !(entity instanceof BigRedFirecracker)
 						&& entity.isAlive() && entity.position().distanceToSqr(center) <= rangeSqr);
 		bodies.addAll(BigRedFirecracker.near(server, area));
 		event.getAffectedEntities().removeIf(entity -> entity instanceof BigRedFirecracker
@@ -306,7 +308,7 @@ public class FirecrackerWorldEvents {
 				basin.launchFromBlast(field, launcher);
 				continue;
 			}
-			if (body == explosion.getDirectSourceEntity() || !(body instanceof PhysicsBody prop)) {
+			if (body == explosion.getDirectSourceEntity() || !(body instanceof IPhysicsBody prop)) {
 				continue;
 			}
 			boolean pushed = prop.applyBlastImpulse(field, 1.0F, 1.2F);
@@ -346,8 +348,10 @@ public class FirecrackerWorldEvents {
 					BlockState state = server.getBlockState(cursor);
 					if (isChainCandidateBlock(server, cursor, state)) {
 						candidateBlocks.add(cursor.immutable());
-					} else if (state.hasBlockEntity() && FirecrackerContainerIndex.isSupported(server.getBlockEntity(cursor))) {
-						candidateContainers.add(cursor.immutable());
+					} else {
+						if (state.hasBlockEntity() && FirecrackerContainerIndex.isSupported(server.getBlockEntity(cursor))) {
+							candidateContainers.add(cursor.immutable());
+						}
 					}
 				}
 			}
@@ -357,7 +361,9 @@ public class FirecrackerWorldEvents {
 				entity -> entity.isAlive() && entity.position().distanceToSqr(center) <= chainRadiusSqr
 						&& !(entity instanceof BigRedFirecracker) && isChainCandidateEntity(entity));
 		for (var red : BigRedFirecracker.near(server, new AABB(center, center).inflate(chainRadius))) {
-			if (red != sourceEntity && red.within(center, chainRadiusSqr)) candidateEntities.add(red);
+			if (red != sourceEntity && red.within(center, chainRadiusSqr)) {
+				candidateEntities.add(red);
+			}
 		}
 
 		if (!candidateBlocks.isEmpty()) {
@@ -435,23 +441,35 @@ public class FirecrackerWorldEvents {
 				thrown.setItem(lit);
 				thrown.checkFuse(server);
 			}
-		} else if (entity instanceof ThrownSnapCracker snap) {
-			snap.armChainDetonation(server, owner);
-		} else if (entity instanceof FirecrackerChainEntity simple) {
-			simple.igniteForChain(server, owner);
-		} else if (entity instanceof FireworkTubeEntity festival) {
-			festival.igniteForChainDetonation(server, owner);
-		} else if (entity instanceof LargeFireworkTubeEntity rideable) {
-			rideable.igniteForChainDetonation(server, owner);
-		} else if (entity instanceof TwoStageFirecrackerEntity twoStage) {
-			twoStage.igniteForChainDetonation(server, owner);
-		} else if (entity instanceof ItemEntity drop) {
-			ItemStack stack = drop.getItem();
-			ItemStack lit = FuseStackUtil.igniteForChain(server, stack, owner);
-			if (lit != stack) {
-				drop.setItem(lit);
+		} else {
+			if (entity instanceof ThrownSnapCracker snap) {
+				snap.armChainDetonation(server, owner);
+			} else {
+			if (entity instanceof FirecrackerChainEntity simple) {
+					simple.igniteForChain(server, owner);
+				} else {
+				if (entity instanceof FireworkTubeEntity festival) {
+						festival.igniteForChainDetonation(server, owner);
+					} else {
+					if (entity instanceof LargeFireworkTubeEntity rideable) {
+							rideable.igniteForChainDetonation(server, owner);
+						} else {
+						if (entity instanceof TwoStageFirecrackerEntity twoStage) {
+								twoStage.igniteForChainDetonation(server, owner);
+							} else {
+							if (entity instanceof ItemEntity drop) {
+									ItemStack stack = drop.getItem();
+									ItemStack lit = FuseStackUtil.igniteForChain(server, stack, owner);
+									if (lit != stack) {
+										drop.setItem(lit);
+									}
+									FirecrackerScheduler.itemTicked(server, drop);
+								}
+						}
+					}
+				}
 			}
-			FirecrackerScheduler.itemTicked(server, drop);
+		}
 		}
 	}
 

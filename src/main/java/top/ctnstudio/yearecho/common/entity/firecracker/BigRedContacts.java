@@ -153,12 +153,18 @@ public class BigRedContacts {
 		double weight = 0.5;
 		if (a.pinned()) {
 			weight = 0;
-		} else if (b.pinned()) {
-			weight = 1;
-		} else if (y > 0 && b.grounded) {
-			weight = 0.85;
-		} else if (y < 0 && a.grounded) {
-			weight = 0.15;
+		} else {
+			if (b.pinned()) {
+				weight = 1;
+			} else {
+			if (y > 0 && b.grounded) {
+					weight = 0.85;
+				} else {
+				if (y < 0 && a.grounded) {
+						weight = 0.15;
+					}
+			}
+		}
 		}
 		Vec3 normal = correction.normalize();
 		if (!a.pinned()) {

@@ -21,12 +21,9 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF;
 
-public final class HomeDecoration {
+public class HomeDecoration {
 	private static final int WARD_RADIUS = 8;
 	private static final int WARD_INTERVAL = 10;
-
-	private HomeDecoration() {
-	}
 
 	public static boolean chestFront(BlockState state, Direction face) {
 		return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.FACING) == face;
@@ -46,23 +43,27 @@ public final class HomeDecoration {
 		}
 		if (DoorPrintBlock.onChest(state)) {
 			chestBlessing(level, pos, face);
-		} else if (state.getBlock() instanceof DoorPrintBlock) {
-			BlockPos lower = state.getValue(DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
-			if (activeWard(level, lower, face)) {
-				FestivalProgress.trigger(player, "door_god_ward");
-			}
-		} else if (state.is(YearEchoBlocks.FU.get()) || state.hasProperty(PaperBlock.PART)) {
-			Direction step = PaperBlock.along(state);
-			for (int index = 0; index < length; index++) {
-				BlockPos tile = pos.relative(step, index);
-				if (!paper(level, tile, state.getBlock(), face)) {
-					break;
+		} else {
+			if (state.getBlock() instanceof DoorPrintBlock) {
+				BlockPos lower = state.getValue(DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+				if (activeWard(level, lower, face)) {
+					FestivalProgress.trigger(player, "door_god_ward");
 				}
-				if (completesEntrance(level, tile, state, face)) {
-					FestivalProgress.trigger(player, "decorate_home");
-					return;
+			} else {
+			if (state.is(YearEchoBlocks.FU.get()) || state.hasProperty(PaperBlock.PART)) {
+					Direction step = PaperBlock.along(state);
+					for (int index = 0; index < length; index++) {
+						BlockPos tile = pos.relative(step, index);
+						if (!paper(level, tile, state.getBlock(), face)) {
+							break;
+						}
+						if (completesEntrance(level, tile, state, face)) {
+							FestivalProgress.trigger(player, "decorate_home");
+							return;
+						}
+					}
 				}
-			}
+		}
 		}
 	}
 
@@ -85,8 +86,10 @@ public final class HomeDecoration {
 				if (entrance(level, base, face)) {
 					return true;
 				}
-			} else if (entrance(level, base.relative(side), face) || entrance(level, base.relative(side.getOpposite()), face)) {
-				return true;
+			} else {
+				if (entrance(level, base.relative(side), face) || entrance(level, base.relative(side.getOpposite()), face)) {
+					return true;
+				}
 			}
 		}
 		return false;

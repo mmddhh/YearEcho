@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
-public final class BasinHeadLandingEvents {
+public class BasinHeadLandingEvents {
 	private static final Map<Level, Set<PhysicsPropEntity>> PROPS = new IdentityHashMap<>();
 	private static final Map<Level, Set<FlyingBasinEntity>> BASINS = new IdentityHashMap<>();
 	private static final Map<ServerLevel, LevelSample> SAMPLES = new IdentityHashMap<>();
@@ -173,12 +173,12 @@ public final class BasinHeadLandingEvents {
 		return ((ServerPlayerTeleportSequenceAccessor) player.connection).yearEcho$getTeleportSequence();
 	}
 
-	private static final class LevelSample {
+	private static class LevelSample {
 		private final List<Landing> landings = new ArrayList<>();
 		private final List<Runnable> carrierCatches = new ArrayList<>();
 	}
 
-	private static final class LivingMotion {
+	private static class LivingMotion {
 		private final LivingEntity target;
 		private final OrientedBox start;
 		private final OrientedBox end;
@@ -202,7 +202,7 @@ public final class BasinHeadLandingEvents {
 		}
 	}
 
-	private static final class Landing {
+	private static class Landing {
 		private final OrientedBox start;
 		private final OrientedBox end;
 		private final AABB bounds;

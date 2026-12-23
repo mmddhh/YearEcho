@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.registry.YearEchoRecipeSerializers;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 
-public final class StickyFirecrackerRecipe extends CustomRecipe {
+public class StickyFirecrackerRecipe extends CustomRecipe {
 	public StickyFirecrackerRecipe(CraftingBookCategory category) {
 		super(category);
 	}
@@ -28,10 +28,12 @@ public final class StickyFirecrackerRecipe extends CustomRecipe {
 			}
 			if (!hasSlime && stack.is(Tags.Items.SLIME_BALLS)) {
 				hasSlime = true;
-			} else if (target.isEmpty() && stack.is(YearEchoItemTags.STICKY_TARGETS) && !FirecrackerAdhesion.isSticky(stack)) {
-				target = stack;
 			} else {
-				return ItemStack.EMPTY;
+				if (target.isEmpty() && stack.is(YearEchoItemTags.STICKY_TARGETS) && !FirecrackerAdhesion.isSticky(stack)) {
+					target = stack;
+				} else {
+					return ItemStack.EMPTY;
+				}
 			}
 		}
 		return hasSlime ? target : ItemStack.EMPTY;

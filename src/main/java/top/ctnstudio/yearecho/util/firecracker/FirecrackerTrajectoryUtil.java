@@ -4,7 +4,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-public final class FirecrackerTrajectoryUtil {
+public class FirecrackerTrajectoryUtil {
 	public static final double SURFACE_OFFSET = 0.0625;
 	public static final double NORMAL_RESTITUTION = 0.15;
 	private static final int FULL_CHARGE_TICKS = 20;

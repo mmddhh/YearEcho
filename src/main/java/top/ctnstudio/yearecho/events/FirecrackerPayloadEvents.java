@@ -19,7 +19,7 @@ import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
 import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.DEDICATED_SERVER)
-public final class FirecrackerPayloadEvents {
+public class FirecrackerPayloadEvents {
 	public static void registerServerbound(RegisterPayloadHandlersEvent event) {
 		SealEnvelopePayload.register(event);
 		PaperPayload.register(event);

@@ -29,7 +29,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-public final class HeldEffects {
+public class HeldEffects {
 	private static final Map<Player, TubeMouth[]> TUBE_MOUTHS = new WeakHashMap<>();
 	private static final Map<Player, long[]> LAST_EMISSION = new WeakHashMap<>();
 	private static final Map<Player, long[]> LAST_RECOIL = new WeakHashMap<>();
@@ -102,10 +102,12 @@ public final class HeldEffects {
 		Vector3f tip;
 		if (stack.is(YearEchoItems.FIRECRACKER_LARGE.get())) {
 			tip = new Vector3f(0, 0.25F + 0.375F * 7 / 16, 0);
-		} else if (stack.getItem() instanceof FirecrackerItem) {
-			tip = new Vector3f(0.55F * 4.5F / 16, (3 + 0.55F * 6.5F) / 16, 1.0F / 16);
 		} else {
-			return false;
+			if (stack.getItem() instanceof FirecrackerItem) {
+				tip = new Vector3f(0.55F * 4.5F / 16, (3 + 0.55F * 6.5F) / 16, 1.0F / 16);
+			} else {
+				return false;
+			}
 		}
 		poses.last().pose().transformPosition(tip);
 		emit(player, arm, tip, Effect.CRACKER);
@@ -205,11 +207,13 @@ public final class HeldEffects {
 					smoke.scale(0.5F);
 				}
 			}
-		} else if (now % 2 == 0) {
-			if (effect == Effect.FIREWORK_SPARKLER) {
-				IgnitionSparks.emitSparkler(player.level(), position);
-			} else {
-				IgnitionSparks.emit(player.level(), position);
+		} else {
+			if (now % 2 == 0) {
+				if (effect == Effect.FIREWORK_SPARKLER) {
+					IgnitionSparks.emitSparkler(player.level(), position);
+				} else {
+					IgnitionSparks.emit(player.level(), position);
+				}
 			}
 		}
 	}

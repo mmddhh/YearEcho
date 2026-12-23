@@ -15,7 +15,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 import java.util.List;
 
-final class PaperScrap extends ToolParticle {
+class PaperScrap extends ToolParticle {
 	private static final int REST_LIFETIME = 60 * 20;
 	private static final int[] REDS = {0xe72c1e, 0xc41b18, 0xd92418, 0xfb4932, 0xa71412};
 	final int color;
@@ -134,8 +134,10 @@ final class PaperScrap extends ToolParticle {
 			wetness = 1;
 			resting = false;
 			velocity = velocity.lerp(fluid.getFlow(level, pos).scale(.12), .35).add(0, .017, 0);
-		} else if ((age + checkOffset) % 5 == 0) {
-			wetness = Math.clamp(wetness + (level.isRainingAt(pos) ? .085f : -.015f), 0f, 1f);
+		} else {
+			if ((age + checkOffset) % 5 == 0) {
+				wetness = Math.clamp(wetness + (level.isRainingAt(pos) ? .085f : -.015f), 0f, 1f);
+			}
 		}
 		if (fluid.is(FluidTags.LAVA) && position.y < pos.getY() + fluid.getHeight(level, pos)) {
 			retire();

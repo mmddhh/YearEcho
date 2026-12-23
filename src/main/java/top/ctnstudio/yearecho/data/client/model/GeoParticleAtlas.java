@@ -11,7 +11,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 
-public final class GeoParticleAtlas implements DataProvider {
+public class GeoParticleAtlas implements DataProvider {
 
 	private final Path atlas;
 

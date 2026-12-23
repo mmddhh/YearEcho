@@ -5,7 +5,7 @@ import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
-public final class FireworkFlightUtil {
+public class FireworkFlightUtil {
 	public static Quaternionf aim(Vec3 direction) {
 		Vec3 unit = direction.normalize();
 		return new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F, (float) unit.x, (float) unit.y, (float) unit.z);

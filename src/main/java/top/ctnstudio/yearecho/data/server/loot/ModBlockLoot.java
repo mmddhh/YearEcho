@@ -19,7 +19,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.Set;
 
-public final class ModBlockLoot extends BlockLootSubProvider {
+public class ModBlockLoot extends BlockLootSubProvider {
 	public ModBlockLoot(HolderLookup.Provider registries) {
 		super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);
 	}

@@ -9,7 +9,7 @@ import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class FestivalBook {
+public class FestivalBook {
 	public static void open(GuidePayload guide) {
 		int current = guide.page();
 		var names = FestivalGuideItem.PAGES;

@@ -69,10 +69,12 @@ public abstract class ShowRocketMixin {
 				lifetime = 120;
 				rocket.setDeltaMovement(movement.add(0.0, -0.05, 0.0));
 			}
-		} else if (shot.trigger() == FireworkProgram.Trigger.IMPACT) {
-			lifetime = 120;
-			if (life > 0) {
-				rocket.setDeltaMovement(rocket.getDeltaMovement().add(0.0, -0.04, 0.0));
+		} else {
+			if (shot.trigger() == FireworkProgram.Trigger.IMPACT) {
+				lifetime = 120;
+				if (life > 0) {
+					rocket.setDeltaMovement(rocket.getDeltaMovement().add(0.0, -0.04, 0.0));
+				}
 			}
 		}
 		if (!rocket.isShotAtAngle()) {

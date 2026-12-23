@@ -94,7 +94,7 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 		}
 	}
 
-	public static final class Display extends BlockEntity {
+	public static class Display extends BlockEntity {
 		public Display(BlockPos pos, BlockState state) {
 			super(YearEchoBlockEntityTypes.FESTIVAL_FIXTURE.get(), pos, state);
 		}
@@ -109,7 +109,7 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 		}
 	}
 
-	public static final class Lantern extends FestivalFixture {
+	public static class Lantern extends FestivalFixture {
 		private static final MapCodec<Lantern> CODEC = simpleCodec(Lantern::new);
 		private static final VoxelShape SHAPE = box(2, 0, 2, 14, 16, 14);
 
@@ -169,7 +169,7 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 		}
 	}
 
-	public static final class Burner extends FestivalFixture {
+	public static class Burner extends FestivalFixture {
 		private static final MapCodec<Burner> CODEC = simpleCodec(Burner::new);
 		private static final VoxelShape BODY = box(1, 0, 1, 15, 6, 15);
 		private static final VoxelShape WITH_STICKS = Shapes.or(BODY, box(5, 6, 6, 11, 17, 10));
@@ -205,7 +205,7 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 		}
 	}
 
-	public static final class Stick extends FestivalFixture {
+	public static class Stick extends FestivalFixture {
 		public static final double WALL_INSET = 1.0 / 16.0;
 		private static final MapCodec<Stick> CODEC = simpleCodec(Stick::new);
 		private static final VoxelShape UPRIGHT = box(6, 0, 6, 10, 13, 10);

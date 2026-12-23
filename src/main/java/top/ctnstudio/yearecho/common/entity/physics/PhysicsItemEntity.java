@@ -17,12 +17,12 @@ import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.api.physics.BlastField;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.collision.PropPoseUtil;
 
-public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
+public class PhysicsItemEntity extends ItemEntity implements IPhysicsBody {
 	private static final EntityDataAccessor<Quaternionf> ROTATION = SynchedEntityData.defineId(
 			PhysicsItemEntity.class, EntityDataSerializers.QUATERNION);
 	private final Quaternionf previousRotation = new Quaternionf();
@@ -75,7 +75,7 @@ public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 
 	@Override
 	public Quaternionf getPhysicsRotation(float partialTick) {
-		return PhysicsBody.interpolateRotation(previousRotation, rotation, partialTick);
+		return IPhysicsBody.interpolateRotation(previousRotation, rotation, partialTick);
 	}
 
 	@Override

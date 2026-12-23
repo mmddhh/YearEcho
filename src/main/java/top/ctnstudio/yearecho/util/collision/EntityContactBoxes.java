@@ -5,14 +5,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
-import top.ctnstudio.yearecho.common.entity.physics.SegmentedBody;
+import top.ctnstudio.yearecho.common.entity.physics.ISegmentedBody;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public final class EntityContactBoxes {
+public class EntityContactBoxes {
 	public static final double BROAD_PHASE_MARGIN = 1.0;
 	private static final double MODEL_UNIT = 1.0 / 16.0;
 	private static final double RIM_CENTER_Y = 5.4;
@@ -45,13 +45,15 @@ public final class EntityContactBoxes {
 		if (entity instanceof FlyingBasinEntity basin) {
 			return basinBox(basin, position, partialTick, true);
 		}
-		if (entity instanceof SegmentedBody segmented) {
+		if (entity instanceof ISegmentedBody segmented) {
 			Vec3 offset = position.subtract(entity.position());
 			var parts = new ArrayList<OrientedBox>(segmented.size());
-			for (int i = 0; i < segmented.size(); i++) parts.add(segmented.sectionBox(i, partialTick));
+			for (int i = 0; i < segmented.size(); i++) {
+				parts.add(segmented.sectionBox(i, partialTick));
+			}
 			return OrientedBox.fromAabb(entity.getBoundingBox()).withParts(parts).move(offset);
 		}
-		if (entity instanceof PhysicsBody prop) {
+		if (entity instanceof IPhysicsBody prop) {
 			AABB local = bodyBounds(prop);
 			if (local != null) {
 				Quaternionf rotation = rotation(prop, partialTick);
@@ -78,12 +80,12 @@ public final class EntityContactBoxes {
 		return body.withParts(parts);
 	}
 
-	public static Quaternionf rotation(PhysicsBody prop, float partialTick) {
+	public static Quaternionf rotation(IPhysicsBody prop, float partialTick) {
 		return prop.getPhysicsRotation(partialTick);
 	}
 
-	public static double pivotY(PhysicsBody prop) {
-		if (prop instanceof SegmentedBody) return 0;
+	public static double pivotY(IPhysicsBody prop) {
+		if (prop instanceof ISegmentedBody) return 0;
 		if (prop instanceof FlyingBasinEntity basin) {
 			return basinHeight(basin) * basinScale(basin) * MODEL_UNIT * 0.5;
 		}
@@ -201,11 +203,11 @@ public final class EntityContactBoxes {
 		parts.add(new OrientedBox(center.add(x.scale(offset)), side, x, y, z));
 	}
 
-	public static <Body extends Entity & PhysicsBody> Vec3 localToWorldPosition(Body prop, Vec3 local, float partialTick) {
+	public static <Body extends Entity & IPhysicsBody> Vec3 localToWorldPosition(Body prop, Vec3 local, float partialTick) {
 		return transformPosition(local, position(prop, partialTick), pivotY(prop), rotation(prop, partialTick));
 	}
 
-	public static Vec3 localToWorldVector(PhysicsBody prop, Vec3 local, float partialTick) {
+	public static Vec3 localToWorldVector(IPhysicsBody prop, Vec3 local, float partialTick) {
 		return axis(rotation(prop, partialTick), new Vector3f((float) local.x, (float) local.y, (float) local.z));
 	}
 
@@ -218,7 +220,7 @@ public final class EntityContactBoxes {
 		return new Vec3(entity.xo, entity.yo, entity.zo).lerp(entity.position(), partialTick);
 	}
 
-	private static AABB bodyBounds(PhysicsBody prop) {
+	private static AABB bodyBounds(IPhysicsBody prop) {
 		return switch (prop) {
 			case ThrownFirecracker thrown -> thrown.isLarge() ? YearEchoEntityTypes.BIG_FIRECRACKER_BOUNDS
 					: YearEchoEntityTypes.FIRECRACKER_NORMAL_BOUNDS;
@@ -243,7 +245,7 @@ public final class EntityContactBoxes {
 		return new Vec3(axis.x, axis.y, axis.z);
 	}
 
-	public static final class ContactRayHit {
+	public static class ContactRayHit {
 		private final Vec3 position;
 		private final Vec3 normal;
 

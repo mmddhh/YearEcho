@@ -17,7 +17,7 @@ import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 /**
  * 实际绽放时重新核对点火时记录的条件，延迟连发也遵循这一规则。
  */
-final class LaunchSite {
+class LaunchSite {
 	private final Vec3 origin;
 	private final boolean open;
 	private final boolean clear;

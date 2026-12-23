@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 
 import java.util.Objects;
 
-public final class YearEchoDataComponents {
+public class YearEchoDataComponents {
 	public static final DeferredRegister.DataComponents COMPONENTS =
 			DeferredRegister.createDataComponents(Objects.requireNonNull(Registries.DATA_COMPONENT_TYPE), YearEcho.MOD_ID);
 

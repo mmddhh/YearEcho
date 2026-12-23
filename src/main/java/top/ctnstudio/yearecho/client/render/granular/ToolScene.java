@@ -40,7 +40,7 @@ import static top.ctnstudio.yearecho.client.render.granular.GrainEnvironment.VES
 /**
  * 工具外观、容器壁和换手时使用的开口位置取自同一姿态。
  */
-final class ToolScene {
+class ToolScene {
 	static final int STORE = 1, RESTORE = 2, PROTECT = 4;
 	final List<Box> boxes = new ArrayList<>();
 	final List<Change> changes = new ArrayList<>();

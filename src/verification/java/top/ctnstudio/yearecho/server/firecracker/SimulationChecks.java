@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-public final class SimulationChecks {
+public class SimulationChecks {
 	public static void main(String[] args) throws IOException {
 		MixinChecks.run();
 		CreativeChecks.run();
@@ -139,7 +139,9 @@ public final class SimulationChecks {
 	}
 	private static void checkBigRed() {
 		var nodes = new ArrayList<Section>();
-		for (int i = 0; i < 200; i++) nodes.add(new Section(new Vec3(12000000 + i * 0.249, 0.1, -9000000 + i * 0.02)));
+		for (int i = 0; i < 200; i++) {
+			nodes.add(new Section(new Vec3(12000000 + i * 0.249, 0.1, -9000000 + i * 0.02)));
+		}
 		var packet = BigRedPhysics.encode(nodes);
 		var points = BigRedPhysics.decode(packet);
 		check(points.length == 200 && packet.getByteArray("D").length == 598, "Big Red position payload");
@@ -150,8 +152,12 @@ public final class SimulationChecks {
 		var pillar = Shapes.create(new AABB(0, 0, 0, 1, 2, 1));
 		BigRedPhysics.Terrain terrain = area -> List.of(floor, pillar);
 		nodes.clear();
-		for (int i = 0; i < 10; i++) nodes.add(new Section(new Vec3(-0.3, 0.6, 1.45 - i * 0.25)));
-		for (int i = 0; i < 30; i++) BigRedPhysics.advance(nodes, terrain, null);
+		for (int i = 0; i < 10; i++) {
+			nodes.add(new Section(new Vec3(-0.3, 0.6, 1.45 - i * 0.25)));
+		}
+		for (int i = 0; i < 30; i++) {
+			BigRedPhysics.advance(nodes, terrain, null);
+		}
 		check(BigRedPhysics.advance(nodes, terrain, null) < 1E-6, "Big Red cannot sleep");
 		Vec3 start = nodes.getFirst().position(1);
 		nodes.getFirst().impulse(new Vec3(0.1, 0.15, 0));

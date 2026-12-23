@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-public final class FuseStackUtil {
+public class FuseStackUtil {
 	public static @Nullable FuseState explosiveFuse(ItemStack stack) {
 		return FirecrackerContainerIndex.isExplosiveStack(stack) ? stack.get(YearEchoDataComponents.FUSE.get()) : null;
 	}
@@ -35,15 +35,17 @@ public final class FuseStackUtil {
 				return stack;
 			}
 			next = existing;
-		} else if (existing != null) {
-			next = existing.owner() == null && owner != null
-					? new FuseState(existing.id(), existing.duration(), now + blastDuration, owner)
-					: existing.withRemaining(now, blastDuration);
 		} else {
-			int duration = FirecrackerItem.isMatchCracker(stack)
-					? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
-			next = FuseState.igniteFromBlast(now, owner, duration);
-			PyroProgress.fuseLit(level, next);
+			if (existing != null) {
+				next = existing.owner() == null && owner != null
+						? new FuseState(existing.id(), existing.duration(), now + blastDuration, owner)
+						: existing.withRemaining(now, blastDuration);
+			} else {
+				int duration = FirecrackerItem.isMatchCracker(stack)
+						? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
+				next = FuseState.igniteFromBlast(now, owner, duration);
+				PyroProgress.fuseLit(level, next);
+			}
 		}
 		ItemStack lit = stack.copy();
 		lit.set(YearEchoDataComponents.FUSE.get(), next.withEnvironmentExposed(true));

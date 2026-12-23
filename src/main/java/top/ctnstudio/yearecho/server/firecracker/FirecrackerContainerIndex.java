@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.api.firecracker.ChainIgnitable;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.firecracker.IChainIgnitable;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.api.tick.StackTicker;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
@@ -134,22 +134,30 @@ public class FirecrackerContainerIndex {
 			int count, @Nullable UUID owner) {
 		if (stack.is(YearEchoItems.FIRECRACKER_LARGE.get())) {
 			FirecrackerExplosion.burstLargeCracker(level, center, null, owner);
-		} else if (stack.getItem() instanceof FirecrackerItem) {
-			Style style = FirecrackerItem.isMatchCracker(stack) ? Style.MATCH
-					: FirecrackerExplosion.ordinaryStyle(FuseStackUtil.explosiveFuse(stack));
-			detonateStackBurst(level, center, count, style, owner);
-		} else if (stack.getItem() instanceof SnapCrackerItem) {
-			int pops = Math.min(4, 1 + Math.max(0, count - 1) / 4);
-			for (int i = 0; i < pops; i++) {
-				FirecrackerExplosion.burstLight(level, center, null, owner, Style.SNAP);
-			}
-		} else if (stack.is(YearEchoItems.FIRECRACKER_CHAIN.get())
-				|| stack.is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
-			FirecrackerChainEntity.trigger(level, center, owner, FirecrackerChainEntity.popped(stack));
-		} else if (stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) {
-			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK, Style.FIREWORK);
 		} else {
-			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_HEAVY, Style.FIREWORK);
+			if (stack.getItem() instanceof FirecrackerItem) {
+				Style style = FirecrackerItem.isMatchCracker(stack) ? Style.MATCH
+						: FirecrackerExplosion.ordinaryStyle(FuseStackUtil.explosiveFuse(stack));
+				detonateStackBurst(level, center, count, style, owner);
+			} else {
+			if (stack.getItem() instanceof SnapCrackerItem) {
+					int pops = Math.min(4, 1 + Math.max(0, count - 1) / 4);
+					for (int i = 0; i < pops; i++) {
+						FirecrackerExplosion.burstLight(level, center, null, owner, Style.SNAP);
+					}
+				} else {
+				if (stack.is(YearEchoItems.FIRECRACKER_CHAIN.get())
+							|| stack.is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
+						FirecrackerChainEntity.trigger(level, center, owner, FirecrackerChainEntity.popped(stack));
+					} else {
+					if (stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) {
+							FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK, Style.FIREWORK);
+						} else {
+							FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_HEAVY, Style.FIREWORK);
+						}
+				}
+			}
+		}
 		}
 	}
 
@@ -282,7 +290,7 @@ public class FirecrackerContainerIndex {
 		}
 		entity.setPos(origin.x, origin.y, origin.z);
 		entity.setOldPosAndRot();
-		if (entity instanceof PhysicsBody body) {
+		if (entity instanceof IPhysicsBody body) {
 			body.launchWithSpin(velocity, random, 26.0F);
 		} else {
 			entity.setDeltaMovement(velocity);
@@ -292,10 +300,12 @@ public class FirecrackerContainerIndex {
 		}
 		if (entity instanceof ThrownFirecracker cracker) {
 			cracker.checkFuse(level);
-		} else if (entity instanceof ChainIgnitable ignitable) {
-			FuseState fuse = FuseStackUtil.explosiveFuse(single);
-			if (fuse != null) {
-				ignitable.armChainFuse(level, fuse.owner(), fuse.deadline());
+		} else {
+			if (entity instanceof IChainIgnitable ignitable) {
+				FuseState fuse = FuseStackUtil.explosiveFuse(single);
+				if (fuse != null) {
+					ignitable.armChainFuse(level, fuse.owner(), fuse.deadline());
+				}
 			}
 		}
 		return true;

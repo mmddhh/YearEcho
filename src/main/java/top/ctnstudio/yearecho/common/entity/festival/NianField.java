@@ -21,7 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-final class NianField {
+class NianField {
 	private static final int RADIUS = 8;
 	private static final int SNOW_TICKS = 200;
 	private static final int[] SURFACE_HEIGHTS = {1, 0, -1, -2, -3, -4, -5, 2, 3, 4};
@@ -60,8 +60,10 @@ final class NianField {
 			var block = level.getBlockEntity(pos);
 			if (block instanceof AbstractFurnaceBlockEntity furnace) {
 				AbstractFurnaceBlockEntity.serverTick(level, pos, state, furnace);
-			} else if (block instanceof CampfireBlockEntity fire) {
-				CampfireBlockEntity.cookTick(level, pos, state, fire);
+			} else {
+				if (block instanceof CampfireBlockEntity fire) {
+					CampfireBlockEntity.cookTick(level, pos, state, fire);
+				}
 			}
 		}
 	}
@@ -125,16 +127,20 @@ final class NianField {
 				if (age < NetherWartBlock.MAX_AGE && level.getRandom().nextInt(4) == 0) {
 					level.setBlockAndUpdate(pos, state.setValue(NetherWartBlock.AGE, age + 1));
 				}
-			} else if (state.getBlock() instanceof BonemealableBlock crop && (state.is(BlockTags.CROPS) || crop instanceof CropBlock)) {
-				if (level.getRandom().nextInt(4) == 0 && crop.isValidBonemealTarget(level, pos, state)) {
-					crop.performBonemeal(level, level.getRandom(), pos, state);
-				}
-			} else if (placed.getOrDefault(pos, 0) >= 8) {
-				if (matches(state, placed.get(pos))) {
-					accumulate(level, pos.above());
-				}
 			} else {
-				accumulate(level, pos);
+				if (state.getBlock() instanceof BonemealableBlock crop && (state.is(BlockTags.CROPS) || crop instanceof CropBlock)) {
+					if (level.getRandom().nextInt(4) == 0 && crop.isValidBonemealTarget(level, pos, state)) {
+						crop.performBonemeal(level, level.getRandom(), pos, state);
+					}
+				} else {
+				if (placed.getOrDefault(pos, 0) >= 8) {
+						if (matches(state, placed.get(pos))) {
+							accumulate(level, pos.above());
+						}
+					} else {
+						accumulate(level, pos);
+					}
+			}
 			}
 		}
 	}

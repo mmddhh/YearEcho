@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
+public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
 	public ModEntityTypeTagsProvider(
 			PackOutput output,
 			CompletableFuture<HolderLookup.Provider> registries,

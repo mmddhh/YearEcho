@@ -7,7 +7,7 @@ import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
-final class FreeMotion {
+class FreeMotion {
 	private static final int MAX_STEPS = 24;
 	private static final int CONTACT_PASSES = 5;
 	private static final double SKIN = 1.0E-5;
@@ -144,12 +144,14 @@ final class FreeMotion {
 		torque(moment.x, moment.y, moment.z);
 		if (normal.y > 0.99999) {
 			land(closing, restitution);
-		} else if (normal.y < -0.99999) {
-			ceiling();
 		} else {
-			wall(normal);
-			if (normal.y > 0.5 && closing <= PhysicsPropEntity.SETTLE_SPEED_Y) {
-				supported = true;
+			if (normal.y < -0.99999) {
+				ceiling();
+			} else {
+				wall(normal);
+				if (normal.y > 0.5 && closing <= PhysicsPropEntity.SETTLE_SPEED_Y) {
+					supported = true;
+				}
 			}
 		}
 	}

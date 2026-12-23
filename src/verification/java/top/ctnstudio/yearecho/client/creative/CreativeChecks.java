@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-public final class CreativeChecks {
+public class CreativeChecks {
 	public static void run() throws IOException {
 		checkBanners();
 		checkModels();

@@ -11,7 +11,7 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.item.firecracker.IronBasinItem;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class BasinEquipmentEvents {
+public class BasinEquipmentEvents {
 	private static final AttributeModifier HEAD_ARMOR = new AttributeModifier(
 			YearEcho.id("basin_head_armor"), 1, AttributeModifier.Operation.ADD_VALUE);
 

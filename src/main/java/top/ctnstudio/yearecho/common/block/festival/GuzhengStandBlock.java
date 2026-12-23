@@ -21,7 +21,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import top.ctnstudio.yearecho.common.gameplay.festival.GuzhengMenu;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class GuzhengStandBlock extends HorizontalDirectionalBlock {
+public class GuzhengStandBlock extends HorizontalDirectionalBlock {
 	public static final MapCodec<GuzhengStandBlock> CODEC = simpleCodec(GuzhengStandBlock::new);
 	public static final BooleanProperty HAS_GUZHENG = BooleanProperty.create("has_guzheng");
 
@@ -73,22 +73,26 @@ public final class GuzhengStandBlock extends HorizontalDirectionalBlock {
 					held.shrink(1);
 				}
 			}
-		} else if (player.isShiftKeyDown() && held.isEmpty() && player.mayBuild()) {
-			if (!level.isClientSide()) {
-				if (!level.setBlockAndUpdate(pos, state.setValue(HAS_GUZHENG, false))) {
-					return InteractionResult.FAIL;
-				}
-				ItemStack instrument = new ItemStack(YearEchoItems.GUZHENG.get());
-				if (!player.addItem(instrument)) {
-					player.drop(instrument, false);
-				}
-			}
-		} else if (held.isEmpty() || held.is(YearEchoItems.SHEET_MUSIC.get())) {
-			if (player instanceof ServerPlayer server) {
-				GuzhengMenu.open(server, pos, held);
-			}
 		} else {
-			return InteractionResult.PASS;
+			if (player.isShiftKeyDown() && held.isEmpty() && player.mayBuild()) {
+				if (!level.isClientSide()) {
+					if (!level.setBlockAndUpdate(pos, state.setValue(HAS_GUZHENG, false))) {
+						return InteractionResult.FAIL;
+					}
+					ItemStack instrument = new ItemStack(YearEchoItems.GUZHENG.get());
+					if (!player.addItem(instrument)) {
+						player.drop(instrument, false);
+					}
+				}
+			} else {
+			if (held.isEmpty() || held.is(YearEchoItems.SHEET_MUSIC.get())) {
+					if (player instanceof ServerPlayer server) {
+						GuzhengMenu.open(server, pos, held);
+					}
+				} else {
+					return InteractionResult.PASS;
+				}
+		}
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -130,7 +130,9 @@ public class FirecrackerClientEvents {
 		FirecrackerEffects.tickSparks(event.getEntity());
 		IgnitionSparks.tick(event.getEntity());
 		FireworkEffects.tickFlightEffects(event.getEntity());
-		if (event.getEntity() instanceof RocketChairEntity chair) RocketChairExhaust.tick(chair);
+		if (event.getEntity() instanceof RocketChairEntity chair) {
+			RocketChairExhaust.tick(chair);
+		}
 	}
 
 	@SubscribeEvent

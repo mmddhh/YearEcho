@@ -13,7 +13,7 @@ import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.Map;
 
-public final class PyroVisuals {
+public class PyroVisuals {
 	private static Map<String, Settings> profiles;
 	private static int generation;
 	public static final Frame OFF = new Frame(0, 0, 0, 0, 0, 0);

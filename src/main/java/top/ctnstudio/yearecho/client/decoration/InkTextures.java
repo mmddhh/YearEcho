@@ -10,7 +10,7 @@ import top.ctnstudio.yearecho.common.decoration.Ink;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-final class InkTextures {
+class InkTextures {
 	private static final int SIZE = Ink.SIZE;
 	private static final int CAPACITY = 128;
 	private static final int MAX_VISIBLE = 1024;
@@ -33,8 +33,10 @@ final class InkTextures {
 				var oldest = CACHE.entrySet().iterator().next();
 				if (frame - oldest.getValue().lastUsed > 1) {
 					slot = CACHE.remove(oldest.getKey());
-				} else if (CACHE.size() >= MAX_VISIBLE) {
-					return null;
+				} else {
+					if (CACHE.size() >= MAX_VISIBLE) {
+						return null;
+					}
 				}
 			}
 			if (slot == null) {
@@ -57,7 +59,7 @@ final class InkTextures {
 		texture.upload();
 	}
 
-	private static final class Slot {
+	private static class Slot {
 		private final ResourceLocation id;
 		private final DynamicTexture texture = new DynamicTexture(SIZE, SIZE, true);
 		private long lastUsed;
@@ -68,7 +70,7 @@ final class InkTextures {
 		}
 	}
 
-	static final class Preview {
+	static class Preview {
 		private final ResourceLocation id;
 		private DynamicTexture texture;
 		private byte[] previous;

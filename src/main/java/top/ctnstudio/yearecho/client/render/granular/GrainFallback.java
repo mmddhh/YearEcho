@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * 图形后端无法运行计算着色器时，使用低密度的独立颗粒模拟。
  */
-final class GrainFallback {
+class GrainFallback {
 	private final List<Particle> particles = new ArrayList<>();
 	private final Long2ObjectOpenHashMap<Particle> nearby = new Long2ObjectOpenHashMap<>();
 	private final List<GrainEnvironment.Box> blasts = new ArrayList<>();
@@ -112,9 +112,11 @@ final class GrainFallback {
 					Vec3 jitter = Vec3.ZERO.offsetRandom(level.random, .24f);
 					p.position = p.previous = spawn.origin().add(jitter.subtract(normal.scale(normal.dot(jitter))));
 					p.velocity = spawn.velocity();
-				} else if (spawn.restored()) {
-					p.position = p.previous = spawn.origin().offsetRandom(level.random, .11f);
-					p.velocity = Vec3.ZERO;
+				} else {
+					if (spawn.restored()) {
+						p.position = p.previous = spawn.origin().offsetRandom(level.random, .11f);
+						p.velocity = Vec3.ZERO;
+					}
 				}
 				particles.add(p);
 			}
@@ -165,7 +167,7 @@ final class GrainFallback {
 		}
 	}
 
-	private static final class Particle extends ToolParticle {
+	private static class Particle extends ToolParticle {
 		final BlockState state;
 		final boolean snow;
 		final Quaternionf rotation;

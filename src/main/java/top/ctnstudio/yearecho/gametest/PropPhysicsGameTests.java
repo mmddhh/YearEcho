@@ -49,7 +49,7 @@ import java.util.List;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class PropPhysicsGameTests {
+public class PropPhysicsGameTests {
 	private static final String EMPTY_TEMPLATE = "bastion/mobs/empty";
 	private static final String BATCH = "yearecho_prop_physics";
 	private static final double CHAIN_HEIGHT = YearEchoEntityTypes.FIRECRACKER_CHAIN_BOUNDS.getYsize();
@@ -506,8 +506,10 @@ public final class PropPhysicsGameTests {
 					if (window == 0) {
 						peaks[index] = Math.max(peaks[index], Math.abs(position.x - before.get(index).x));
 						squaredTravel[0] += travel;
-					} else if (window == 2) {
-						squaredTravel[1] += travel;
+					} else {
+						if (window == 2) {
+							squaredTravel[1] += travel;
+						}
 					}
 				}
 			});

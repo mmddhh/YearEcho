@@ -7,7 +7,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
-public final class LighterModel {
+public class LighterModel {
 	private static FixtureMesh body;
 	private static FixtureMesh lid;
 	private static Vector3f lidPivot;

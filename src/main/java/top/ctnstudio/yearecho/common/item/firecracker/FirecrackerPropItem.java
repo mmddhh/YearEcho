@@ -41,7 +41,7 @@ public class FirecrackerPropItem extends Item {
 	}
 
 	@Override
-	public final @NotNull InteractionResult useOn(UseOnContext context) {
+	public @NotNull InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
 		if (player == null || player.isShiftKeyDown() || player.getOffhandItem().is(Tags.Items.SLIME_BALLS)) {
 			return InteractionResult.PASS;

@@ -25,7 +25,7 @@ import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.common.entity.firework.RocketChairEngine;
 
-public final class RocketChairClient {
+public class RocketChairClient {
 	private static final ResourceLocation OAK = YearEcho.id("textures/gui/rocket_chair_oak.png");
 	private static final ResourceLocation BAMBOO = YearEcho.id("textures/gui/rocket_chair_bamboo.png");
 	private static RocketChairEntity mounted;
@@ -148,8 +148,10 @@ public final class RocketChairClient {
 		if (packet.star().isEmpty()) {
 			BloomEffects.start(level, center, new Shot(Shape.STAR, FireworkProgram.GOLD, FireworkProgram.RED, FireworkProgram.GOLD,
 					true, true, 2, 10, 20, 140, 40, shot.trigger(), shot.action(), shot.pattern()));
-		} else if (large) {
-			FireworkEffects.stars(level, center, Vec3.ZERO, ShowItems.inherited(packet.star()).explosions());
+		} else {
+			if (large) {
+				FireworkEffects.stars(level, center, Vec3.ZERO, ShowItems.inherited(packet.star()).explosions());
+			}
 		}
 		if (!large) {
 			level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),

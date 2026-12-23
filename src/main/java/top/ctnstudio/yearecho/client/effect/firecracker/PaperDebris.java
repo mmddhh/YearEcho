@@ -20,16 +20,13 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 
-public final class PaperDebris {
+public class PaperDebris {
 	private static final int MAX_SCRAPS = 4096;
 	private static final int MAX_FLYING = 512;
 	private static final int RANGE = 32;
 	private static final int AIR_RANGE = 96;
 	private static final List<PaperScrap> SCRAPS = new ArrayList<>();
 	private static Level world;
-
-	private PaperDebris() {
-	}
 
 	public static void clear() {
 		SCRAPS.clear();
@@ -134,8 +131,10 @@ public final class PaperDebris {
 			}
 			if (!scrap.resting) {
 				blast(scrap, origin, blast);
-			} else if (slots > 0 && !scrap.retiring()) {
-				resting.add(scrap);
+			} else {
+				if (slots > 0 && !scrap.retiring()) {
+					resting.add(scrap);
+				}
 			}
 		}
 		if (resting.size() > slots) {

@@ -95,9 +95,11 @@ public class FirecrackerTrajectoryPreview {
 		if (trajectory.landingPoint != null && trajectory.landingNormal != null) {
 			renderSurfaceRing(vertices, pose, camera, trajectory.landingPoint, trajectory.landingNormal,
 					red, green, blue);
-		} else if (trajectory.airburst) {
-			Vec3 endPoint = trajectory.points.getLast();
-			renderAirburstMarker(vertices, pose, camera, endPoint, red, green, blue);
+		} else {
+			if (trajectory.airburst) {
+				Vec3 endPoint = trajectory.points.getLast();
+				renderAirburstMarker(vertices, pose, camera, endPoint, red, green, blue);
+			}
 		}
 		buffers.endBatch(renderType);
 	}

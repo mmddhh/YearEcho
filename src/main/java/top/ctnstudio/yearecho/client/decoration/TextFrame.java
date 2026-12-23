@@ -2,7 +2,7 @@ package top.ctnstudio.yearecho.client.decoration;
 
 import top.ctnstudio.yearecho.common.decoration.Ink;
 
-final class TextFrame {
+class TextFrame {
 	private static final int HANDLE_REACH = 6;
 	final double centerX;
 	final double centerY;

@@ -13,7 +13,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-public final class LargeFirecrackerItem extends Item {
+public class LargeFirecrackerItem extends Item {
 	public LargeFirecrackerItem(Properties properties) {
 		super(properties);
 	}

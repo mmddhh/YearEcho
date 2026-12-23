@@ -21,7 +21,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
-public final class CreativeTabLayout {
+public class CreativeTabLayout {
 	public static final ResourceLocation UNGROUPED = YearEcho.id("ungrouped");
 	public static final String ALL_TITLE_KEY = "creative.yearecho.all";
 	public static final String OTHER_TITLE_KEY = "creative.yearecho.other";
@@ -95,7 +95,7 @@ public final class CreativeTabLayout {
 		return filters;
 	}
 
-	public static final class Builder {
+	public static class Builder {
 		private final List<Category> categories = new ArrayList<>();
 		private final List<Group> groups = new ArrayList<>();
 		private final List<Filter> filters = new ArrayList<>();
@@ -103,9 +103,8 @@ public final class CreativeTabLayout {
 		private final HashSet<ResourceLocation> groupIds = new HashSet<>();
 		private boolean toggleFilters;
 
-		@SafeVarargs
-		public final Builder category(ResourceLocation id, Component title, Predicate<ItemStack>... members) {
-			Category category = new Category(id, title, anyOf(List.of(members)));
+		public Builder category(ResourceLocation id, Component title, List<Predicate<ItemStack>> members) {
+			Category category = new Category(id, title, anyOf(List.copyOf(members)));
 			if (!categoryIds.add(id)) {
 				throw new IllegalArgumentException("Duplicate creative tab category: " + id);
 			}
@@ -113,18 +112,17 @@ public final class CreativeTabLayout {
 			return this;
 		}
 
-		@SafeVarargs
-		public final Builder group(
+		public Builder group(
 				ResourceLocation id,
 				Component title,
 				int priority,
 				@Nullable ResourceLocation sprite,
 				boolean defaultExpanded,
-				Predicate<ItemStack>... members) {
+				List<Predicate<ItemStack>> members) {
 			if (UNGROUPED.equals(id)) {
 				throw new IllegalArgumentException("Reserved creative tab group ID: " + id);
 			}
-			Group group = new Group(id, title, priority, sprite, defaultExpanded, anyOf(List.of(members)));
+			Group group = new Group(id, title, priority, sprite, defaultExpanded, anyOf(List.copyOf(members)));
 			if (!groupIds.add(id)) {
 				throw new IllegalArgumentException("Duplicate creative tab group: " + id);
 			}
@@ -137,7 +135,7 @@ public final class CreativeTabLayout {
 			if (!groupIds.contains(parent)) {
 				throw new IllegalArgumentException("Missing parent group " + parent);
 			}
-			group(id, title, priority, null, expanded, matcher);
+			group(id, title, priority, null, expanded, List.of(matcher));
 			groups.get(groups.size() - 1).parent = parent;
 			return this;
 		}
@@ -157,7 +155,7 @@ public final class CreativeTabLayout {
 		}
 	}
 
-	public static final class Filter {
+	public static class Filter {
 		private final Component label;
 		private final Component title;
 		private final Predicate<ItemStack> matcher;
@@ -181,7 +179,7 @@ public final class CreativeTabLayout {
 		}
 	}
 
-	public static final class Category {
+	public static class Category {
 		private final ResourceLocation id;
 		private final Component title;
 		private final Predicate<ItemStack> matcher;
@@ -205,7 +203,7 @@ public final class CreativeTabLayout {
 		}
 	}
 
-	public static final class Group {
+	public static class Group {
 		private final ResourceLocation id;
 		private final Component title;
 		private final int priority;

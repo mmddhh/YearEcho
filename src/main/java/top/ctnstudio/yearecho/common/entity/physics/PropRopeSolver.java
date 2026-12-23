@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-public final class PropRopeSolver {
+public class PropRopeSolver {
 	public static final double MAX_SPEED = 16.0;
 	private static final int SHORT_CHAIN_SUBSTEPS = 4;
 	private static final int LONG_CHAIN_SUBSTEPS = 8;
@@ -279,13 +279,17 @@ public final class PropRopeSolver {
 				child.linkSleepComponent(parent);
 				if (bearing) {
 					supports.add(parent, child);
-				} else if (rope.multiplier > 0.0 && lift.y < -EPSILON) {
-					supports.add(child, parent);
+				} else {
+					if (rope.multiplier > 0.0 && lift.y < -EPSILON) {
+						supports.add(child, parent);
+					}
 				}
-			} else if (rope.parent == null && rope.anchorPoint.distanceToSqr(rope.previousAnchorPoint) <= EPSILON * EPSILON) {
-				child.supported |= bearing;
 			} else {
-				child.blocked = true;
+				if (rope.parent == null && rope.anchorPoint.distanceToSqr(rope.previousAnchorPoint) <= EPSILON * EPSILON) {
+					child.supported |= bearing;
+				} else {
+					child.blocked = true;
+				}
 			}
 		}
 		for (Contact contact : contacts.ordered) {
@@ -298,13 +302,17 @@ public final class PropRopeSolver {
 				first.linkSleepComponent(second);
 				if (contact.normal.y > 0.65) {
 					supports.add(second, first);
-				} else if (contact.normal.y < -0.65) {
-					supports.add(first, second);
+				} else {
+					if (contact.normal.y < -0.65) {
+						supports.add(first, second);
+					}
 				}
-			} else if (contact.external == null && contact.second == null) {
-				first.supported |= contact.normal.y > 0.65;
 			} else {
-				first.blocked = true;
+				if (contact.external == null && contact.second == null) {
+					first.supported |= contact.normal.y > 0.65;
+				} else {
+					first.blocked = true;
+				}
 			}
 		}
 		ArrayDeque<Body> queue = new ArrayDeque<>();
@@ -590,7 +598,7 @@ public final class PropRopeSolver {
 		}
 	}
 
-	private static final class SupportEdges {
+	private static class SupportEdges {
 		private final Body[] targets;
 		private final int[] next;
 		private int size;
@@ -607,7 +615,7 @@ public final class PropRopeSolver {
 		}
 	}
 
-	private static final class Body {
+	private static class Body {
 		private final PhysicsPropEntity prop;
 		private final List<OrientedBox> blocks = new ArrayList<>();
 		private final Map<PhysicsPropEntity, Double> sideContacts = new LinkedHashMap<>();
@@ -849,7 +857,7 @@ public final class PropRopeSolver {
 	private record MotionSample(long tick, Vec3 velocity, Vec3 spin) {
 	}
 
-	private static final class Rope {
+	private static class Rope {
 		private final Body child;
 		@Nullable
 		private final Body parent;
@@ -959,7 +967,7 @@ public final class PropRopeSolver {
 		}
 	}
 
-	private static final class ContactGrid {
+	private static class ContactGrid {
 		private final List<Body> bodies;
 		private final boolean[] enabled;
 		private final CellRange[] ranges;
@@ -1055,7 +1063,7 @@ public final class PropRopeSolver {
 		}
 	}
 
-	private static final class CellRange {
+	private static class CellRange {
 		private int minX = 1;
 		private int minY = 1;
 		private int minZ = 1;
@@ -1064,7 +1072,7 @@ public final class PropRopeSolver {
 		private int maxZ;
 	}
 
-	private static final class ContactSet {
+	private static class ContactSet {
 		private static final double POINT_TOLERANCE_SQUARED = 0.025 * 0.025;
 		private static final double MIN_NORMAL_DOT = 0.98;
 		private final Map<ContactKey, Contact> byFeature = new HashMap<>();
@@ -1105,7 +1113,7 @@ public final class PropRopeSolver {
 		}
 	}
 
-	private static final class ContactKey {
+	private static class ContactKey {
 		private Body first;
 		private Object target;
 		private int ownPart;
@@ -1135,7 +1143,7 @@ public final class PropRopeSolver {
 		}
 	}
 
-	private static final class Contact {
+	private static class Contact {
 		private final Body first;
 		@Nullable
 		private final Body second;

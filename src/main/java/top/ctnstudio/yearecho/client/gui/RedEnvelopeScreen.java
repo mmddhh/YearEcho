@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.inventory.RedEnvelopeMenu;
 import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 
-public final class RedEnvelopeScreen extends AbstractContainerScreen<RedEnvelopeMenu> {
+public class RedEnvelopeScreen extends AbstractContainerScreen<RedEnvelopeMenu> {
 	private EditBox wish;
 	private Button seal;
 

@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
-public final class PaperSurface {
+public class PaperSurface {
 	public final BlockState state;
 	public final Direction normal;
 	public final Vec3 center;
@@ -69,11 +69,13 @@ public final class PaperSurface {
 			closed = panel.getValue(DoorBlock.FACING);
 			opened = panel.getValue(DoorBlock.HINGE) == DoorHingeSide.RIGHT
 					? closed.getCounterClockWise() : closed.getClockWise();
-		} else if (panel.getBlock() instanceof TrapDoorBlock) {
-			closed = panel.getValue(TrapDoorBlock.HALF) == Half.BOTTOM ? Direction.UP : Direction.DOWN;
-			opened = panel.getValue(TrapDoorBlock.FACING);
 		} else {
-			return new PaperSurface(state, face, center.subtract(axis.scale(0.495)));
+			if (panel.getBlock() instanceof TrapDoorBlock) {
+				closed = panel.getValue(TrapDoorBlock.HALF) == Half.BOTTOM ? Direction.UP : Direction.DOWN;
+				opened = panel.getValue(TrapDoorBlock.FACING);
+			} else {
+				return new PaperSurface(state, face, center.subtract(axis.scale(0.495)));
+			}
 		}
 		boolean open = panel.getValue(DoorBlock.OPEN);
 		Direction active = open ? opened : closed;

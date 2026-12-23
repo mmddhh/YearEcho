@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 
-public final class FirecrackerChainItem extends FirecrackerPropItem {
+public class FirecrackerChainItem extends FirecrackerPropItem {
 	public FirecrackerChainItem(Properties properties) {
 		super(properties);
 	}

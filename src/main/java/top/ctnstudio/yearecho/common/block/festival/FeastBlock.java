@@ -23,7 +23,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
-public final class FeastBlock extends TablewareBlock {
+public class FeastBlock extends TablewareBlock {
 	public static final IntegerProperty SERVINGS = IntegerProperty.create("servings", 1, 4);
 	private static final MapCodec<FeastBlock> CODEC = simpleCodec(FeastBlock::new);
 	private static final VoxelShape FISH = box(2, 0, 2, 14, 3, 14);
@@ -65,10 +65,12 @@ public final class FeastBlock extends TablewareBlock {
 		BlockState replacement;
 		if (remaining > 0) {
 			replacement = state.setValue(SERVINGS, remaining);
-		} else if (state.is(YearEchoBlocks.WHOLE_FISH.get())) {
-			replacement = YearEchoBlocks.PORCELAIN_PLATE.get().defaultBlockState();
 		} else {
-			replacement = Blocks.AIR.defaultBlockState();
+			if (state.is(YearEchoBlocks.WHOLE_FISH.get())) {
+				replacement = YearEchoBlocks.PORCELAIN_PLATE.get().defaultBlockState();
+			} else {
+				replacement = Blocks.AIR.defaultBlockState();
+			}
 		}
 		if (!level.setBlockAndUpdate(pos, replacement)) {
 			return InteractionResult.PASS;
