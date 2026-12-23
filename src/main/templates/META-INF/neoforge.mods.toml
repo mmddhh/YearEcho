@@ -9,7 +9,6 @@ modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
 displayURL = "https://github.com/CTNStudio/YearEcho"
-logoFile = "logo.png"
 authors = "CTNStudio"
 
 description = '''
@@ -36,6 +35,13 @@ side = "BOTH"
 [[dependencies.${ mod_id }]]
 modId = "particlestorm"
 type = "required"
-versionRange = "[1.8.0,2)"
+versionRange = "[${particlestorm_version},2)"
 ordering = "NONE"
 side = "CLIENT"
+
+[[dependencies.${ mod_id }]]
+modId = "geckolib"
+type = "required"
+versionRange = "[${geckolib_version},5)"
+ordering = "NONE"
+side = "BOTH"

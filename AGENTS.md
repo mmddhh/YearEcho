@@ -17,7 +17,7 @@
 
 ## Java 1.21.1 发布打包约定
 
-- Minecraft Java 1.21.1 的 NeoForge 发布包先运行 `.\gradlew.bat build releaseMod --no-daemon`，正式 JAR 取自 `build/release`。
+- Minecraft Java 1.21.1 的 NeoForge 发布包先运行 `.\gradlew.bat build releaseMod --no-daemon`，同一任务输出同名 JAR 和 ZIP 到 `build/release`。发布前可单独跑 `verifyReleaseDependencies` 核对运行依赖，不生成发布包。
 - 发布 ZIP 采用前置 JAR 加主模组 JAR 的格式。ZIP 根目录只放 `mods/` 目录，不加入 README、许可证、源码、构建缓存或其他说明文件。
 - `mods/` 内固定包含主模组 JAR、`ParticleStorm-neoforge-1.21.1-版本.jar` 和 `geckolib-neoforge-1.21.1-4.9.6.jar`，共 3 个 JAR。
 - ZIP 使用 `1.21.1-NeoForge-<mod_version>-<yyyyMMdd-HHmmss>.zip` 命名，主模组 JAR 使用同一时间戳。Minecraft 本体和 NeoForge 加载器不放入 ZIP。

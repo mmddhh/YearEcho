@@ -3,6 +3,7 @@ package top.ctnstudio.yearecho.server.firecracker;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -65,26 +66,39 @@ class MixinChecks {
 				System.out.println("Optional mixin target not on verification classpath: " + name);
 				continue;
 			}
-			ClassNode target = readClass(name);
-			for (MethodNode handler : mixin.methods) {
-				if (handler.visibleAnnotations == null) {
-					continue;
-				}
+			checkHandlers(mixin, readClass(name));
+		}
+	}
 
-				for (AnnotationNode annotation : handler.visibleAnnotations) {
-					if (annotation.desc.endsWith("/Accessor;")) {
-						Object field = value(annotation, "value");
-						if (field != null && target.fields.stream().noneMatch(candidate -> candidate.name.equals(field))) {
-							failures.add(name + " missing field " + field);
-						}
-					}
-					for (Object selector : list(value(annotation, "method"))) {
-						checkSelector(target, handler, selector.toString(), annotation);
-					}
+	private void checkHandlers(ClassNode mixin, ClassNode target) {
+		for (MethodNode handler : mixin.methods) {
+			if (handler.visibleAnnotations == null) continue;
+
+			for (AnnotationNode annotation : handler.visibleAnnotations) {
+				checkBridge(target, handler, annotation);
+				for (Object selector : list(value(annotation, "method"))) {
+					checkSelector(target, handler, selector.toString(), annotation);
 				}
 			}
 		}
 	}
+
+	private void checkBridge(ClassNode target, MethodNode handler, AnnotationNode annotation) {
+		boolean accessor = annotation.desc.endsWith("/Accessor;");
+		if (!accessor && !annotation.desc.endsWith("/Invoker;")) return;
+
+		Object member = value(annotation, "value");
+		boolean valid = accessor
+				? target.fields.stream().anyMatch(field -> field.name.equals(member)
+						&& ((field.access ^ handler.access) & Opcodes.ACC_STATIC) == 0
+						&& (handler.desc.equals("()" + field.desc) || handler.desc.equals("(" + field.desc + ")V")))
+				: target.methods.stream().anyMatch(method -> method.name.equals(member)
+						&& ((method.access ^ handler.access) & Opcodes.ACC_STATIC) == 0 && method.desc.equals(handler.desc));
+		if (!valid) {
+			failures.add(target.name + "." + member + " incompatible with " + handler.name + handler.desc);
+		}
+	}
+
 	private void checkSelector(ClassNode target, MethodNode handler, String selector, AnnotationNode injection) {
 		String label = target.name + "." + selector + " -> " + handler.name;
 		List<MethodNode> matches = target.methods.stream()
@@ -105,19 +119,21 @@ class MixinChecks {
 			}
 
 			Object expected = value(at, "target");
-			boolean found = false;
-			for (MethodNode method : matches) {
-				for (var instruction : method.instructions) {
-					if (instruction instanceof MethodInsnNode call && ("L" + call.owner + ";" + call.name + call.desc).equals(expected)) {
-						found = true;
-					}
-				}
-			}
-			if (!found) {
+			if (matches.stream().noneMatch(method -> calls(method, expected))) {
 				failures.add(label + ": missing invocation " + expected);
 			}
 		}
 	}
+
+	private static boolean calls(MethodNode method, Object expected) {
+		for (var instruction : method.instructions) {
+			if (instruction instanceof MethodInsnNode call && ("L" + call.owner + ";" + call.name + call.desc).equals(expected)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static List<?> list(Object value) {
 		if (value == null) {
 			return List.of();

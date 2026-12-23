@@ -1,7 +1,7 @@
 {
   "release": [
     "mods/{stem}\\.jar",
-    "mods/ParticleStorm-neoforge-1\\.21\\.1-[^/]+\\.jar",
+    "mods/ParticleStorm-neoforge-1\\.21\\.1-1\\.8\\.0\\.jar",
     "mods/geckolib-neoforge-1\\.21\\.1-4\\.9\\.6\\.jar"
   ],
   "filename": "1\\.21\\.1-NeoForge-{mod_version}-\\d{8}-\\d{6}"

@@ -64,9 +64,8 @@ def export(assets, check=False):
     content = json.dumps(data, indent=2) + '\n'
     if not target.exists() or target.read_text(encoding='utf-8') != content:
         if check:
-            print('Locator data needs to be refreshed')
-        else:
-            target.write_text(content, encoding='utf-8', newline='\n')
+            raise SystemExit('Locator data needs to be refreshed')
+        target.write_text(content, encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

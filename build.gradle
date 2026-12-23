@@ -1,3 +1,9 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
+
 plugins {
     id 'java-library'
     id 'maven-publish'
@@ -15,15 +21,6 @@ tasks.named('jar', Jar) {
     exclude 'assets.zip'
 }
 
-tasks.register('releaseMod', Copy) {
-    group = 'build'
-    def stamp = providers.gradleProperty('buildTimestamp').getOrElse(new Date().format('yyyyMMdd-HHmmss'))
-    def filename = "${minecraft_version}-NeoForge-${mod_version}-${stamp}.jar"
-    inputs.property('releaseFilename', filename)
-    from tasks.named('jar', Jar).flatMap { it.archiveFile }
-    into layout.buildDirectory.dir('release')
-    rename { filename }
-}
 group = mod_group_id
 
 sourceSets.main.resources {
@@ -38,10 +35,63 @@ sourceSets.create('verification') {
     runtimeClasspath += compileClasspath
 }
 
+def releaseDependencies = configurations.runtimeClasspath.incoming.artifactView {
+    componentFilter { component ->
+        component instanceof ModuleComponentIdentifier && (
+            (component.group == 'org.mesdag' && component.module == "ParticleStorm-neoforge-${minecraft_version}") ||
+            (component.group == 'software.bernie.geckolib' && component.module == "geckolib-neoforge-${minecraft_version}")
+        )
+    }
+}.files
+
+def verifyReleaseDependencies = tasks.register('verifyReleaseDependencies', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'top.ctnstudio.yearecho.data.ReleaseChecks'
+    def metadata = layout.buildDirectory.file('generated/sources/modMetadata/META-INF/neoforge.mods.toml')
+    inputs.file(metadata)
+    inputs.files(releaseDependencies)
+    args metadata.get().asFile, mod_id, particlestorm_version, geckolib_version
+    args releaseDependencies.files.toList()
+}
+
+abstract class ReleaseTimestamp implements ValueSource<String, ValueSourceParameters.None> {
+    @Override
+    String obtain() {
+        return new Date().format('yyyyMMdd-HHmmss')
+    }
+}
+
+tasks.register('releaseMod', Zip) {
+    group = 'build'
+    dependsOn verifyReleaseDependencies
+    def stamp = providers.gradleProperty('buildTimestamp').orElse(providers.of(ReleaseTimestamp) {}).get()
+    def stem = "${minecraft_version}-NeoForge-${mod_version}-${stamp}"
+    def mainJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    def releaseJar = layout.buildDirectory.file("release/${stem}.jar")
+    outputs.file(releaseJar)
+    destinationDirectory = layout.buildDirectory.dir('release')
+    archiveFileName = "${stem}.zip"
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    into('mods') {
+        from(mainJar) { rename { "${stem}.jar" } }
+        from releaseDependencies
+    }
+    doLast {
+        Files.copy(mainJar.get().asFile.toPath(), releaseJar.get().asFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
 def verifySimulation = tasks.register('verifySimulation', JavaExec) {
     group = 'verification'
     workingDir = layout.buildDirectory.get().asFile
     classpath = sourceSets.verification.runtimeClasspath
+    classpath += configurations.runtimeClasspath.incoming.artifactView {
+        componentFilter { component ->
+            component instanceof ModuleComponentIdentifier && component.group == 'maven.modrinth' && component.module == 'sodium'
+        }
+    }.files
     mainClass = 'top.ctnstudio.yearecho.server.firecracker.SimulationChecks'
 }
 
@@ -144,6 +194,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            particlestorm_version  : particlestorm_version,
+            geckolib_version       : geckolib_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
