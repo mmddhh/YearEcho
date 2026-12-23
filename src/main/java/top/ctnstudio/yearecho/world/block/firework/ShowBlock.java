@@ -34,12 +34,12 @@ public class ShowBlock extends Block {
 	private static final VoxelShape RACK = box(1, 0, 1, 15, 10, 15);
 	private static BiConsumer<BlockPos, ItemStack> workbenchOpener;
 
-	public static void setWorkbenchOpener(BiConsumer<BlockPos, ItemStack> opener) {
-		workbenchOpener = opener;
-	}
-
 	public ShowBlock(Properties properties) {
 		super(properties);
+	}
+
+	public static void setWorkbenchOpener(BiConsumer<BlockPos, ItemStack> opener) {
+		workbenchOpener = opener;
 	}
 
 	public static boolean interact(Level level, BlockPos pos, Player player, InteractionHand hand) {

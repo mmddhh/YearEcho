@@ -74,6 +74,12 @@ public class PyroVisuals {
 				profile.breath.rgb(profile.flash, urgency, intensity));
 	}
 
+	private static float number(JsonObject data, String key) {
+		float value = data.get(key).getAsFloat();
+		if (!Float.isFinite(value) || value < 0) throw new IllegalArgumentException(key);
+		return value;
+	}
+
 	public record Frame(float jitterPos, float jitterRot, float swell, float intensity, int rgb, int additive) {
 		public int color() {
 			return Math.round(intensity * 255) << 24 | rgb;
@@ -95,12 +101,6 @@ public class PyroVisuals {
 					number(data, "hand_recoil_decay"), number(data, "hand_recoil_speed"));
 			if (window == 0 || recoil == 0 || idle > 1) throw new IllegalArgumentException("Invalid pyro timing or motion");
 		}
-	}
-
-	private static float number(JsonObject data, String key) {
-		float value = data.get(key).getAsFloat();
-		if (!Float.isFinite(value) || value < 0) throw new IllegalArgumentException(key);
-		return value;
 	}
 
 	private record Phase(float speed, float min, float max, float[] color) {

@@ -652,8 +652,6 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		return span.lengthSqr() < 1E-8 ? new Vec3(0, 0, 1) : span.normalize();
 	}
 
-	public record Hit(int index, Vec3 point) {}
-
 	public @Nullable Hit hitSectionIndex(Vec3 start, Vec3 end) {
 		Hit hit = null;
 		double best = Double.POSITIVE_INFINITY;
@@ -896,4 +894,6 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 	private static Vec3 readPoint(ListTag list) {
 		return new Vec3(list.getDouble(0), list.getDouble(1), list.getDouble(2));
 	}
+
+	public record Hit(int index, Vec3 point) {}
 }

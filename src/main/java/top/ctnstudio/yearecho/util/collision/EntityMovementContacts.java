@@ -365,14 +365,14 @@ public class EntityMovementContacts {
 		return prop instanceof ThrownFirecracker || prop instanceof FirecrackerChainEntity || prop instanceof FireworkCarrierEntity;
 	}
 
-	public static boolean canCollide(Entity mover, Entity target) {
-		return canCollide(mover, target, false);
-	}
-
 	public static boolean canWakeSleepingProp(Entity mover, PhysicsPropEntity target) {
 		return !target.isGluedTo(mover)
 				&& (!(mover instanceof PhysicsPropEntity prop) || !prop.isGluedTo(target))
 				&& canCollide(mover, target, true);
+	}
+
+	public static boolean canCollide(Entity mover, Entity target) {
+		return canCollide(mover, target, false);
 	}
 
 	private static boolean canCollide(Entity mover, Entity target, boolean sleepingContact) {

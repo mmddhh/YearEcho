@@ -58,17 +58,17 @@ public class ShowItems {
 		return capacity > 1 ? Math.min(capacity, fired) : 0;
 	}
 
-	public static boolean isSpentTube(ItemStack stack) {
-		int fired = progress(stack);
-		return fired > 0 && fired == count(stack);
-	}
-
 	public static void progress(ItemStack stack, int index) {
 		if (index == 0) {
 			stack.remove(YearEchoDataComponents.FIREWORK_SALVO_INDEX.get());
 		} else {
 			stack.set(YearEchoDataComponents.FIREWORK_SALVO_INDEX.get(), index);
 		}
+	}
+
+	public static boolean isSpentTube(ItemStack stack) {
+		int fired = progress(stack);
+		return fired > 0 && fired == count(stack);
 	}
 
 	public static void write(ItemStack stack, String data) {

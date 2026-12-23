@@ -315,29 +315,7 @@ public class FixtureChecks {
 			throw new AssertionError("Held chain retained momentum across a teleport");
 		}
 	}
-	private static class ChainVertices implements VertexConsumer {
-		private final List<Vector3f> centres = new ArrayList<>();
-		private final Vector3f sum = new Vector3f();
-		private int count;
 
-		boolean hasFaceAt(Vector3f point) {
-			return centres.stream().anyMatch(centre -> centre.distance(point) < 1.0E-5F);
-		}
-		@Override
-		public VertexConsumer addVertex(float x, float y, float z) {
-			sum.add(x, y, z);
-			if (++count % 4 == 0) {
-				centres.add(new Vector3f(sum).mul(0.25F));
-				sum.zero();
-			}
-			return this;
-		}
-		@Override public VertexConsumer setColor(int red, int green, int blue, int alpha) { return this; }
-		@Override public VertexConsumer setUv(float u, float v) { return this; }
-		@Override public VertexConsumer setUv1(int u, int v) { return this; }
-		@Override public VertexConsumer setUv2(int u, int v) { return this; }
-		@Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
-	}
 	private static void checkBrush() throws IOException {
 		var item = read("models/item/writing_brush");
 		var tool = read("models/item/tool/writing_brush_handheld");
@@ -534,5 +512,29 @@ public class FixtureChecks {
 
 			return JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
 		}
+	}
+
+	private static class ChainVertices implements VertexConsumer {
+		private final List<Vector3f> centres = new ArrayList<>();
+		private final Vector3f sum = new Vector3f();
+		private int count;
+
+		boolean hasFaceAt(Vector3f point) {
+			return centres.stream().anyMatch(centre -> centre.distance(point) < 1.0E-5F);
+		}
+		@Override
+		public VertexConsumer addVertex(float x, float y, float z) {
+			sum.add(x, y, z);
+			if (++count % 4 == 0) {
+				centres.add(new Vector3f(sum).mul(0.25F));
+				sum.zero();
+			}
+			return this;
+		}
+		@Override public VertexConsumer setColor(int red, int green, int blue, int alpha) { return this; }
+		@Override public VertexConsumer setUv(float u, float v) { return this; }
+		@Override public VertexConsumer setUv1(int u, int v) { return this; }
+		@Override public VertexConsumer setUv2(int u, int v) { return this; }
+		@Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
 	}
 }

@@ -16,16 +16,6 @@ public class RocketChairEngine<T> {
 	private int spin;
 	private boolean locked;
 
-	private static class Pulse<T> {
-		int ticks;
-		final T star;
-
-		Pulse(int ticks, T star) {
-			this.ticks = ticks;
-			this.star = star;
-		}
-	}
-
 	public void restore(double fuel, float heat, int spin, boolean locked) {
 		this.fuel = Math.clamp(fuel, 0, 100);
 		this.heat = heat;
@@ -135,5 +125,15 @@ public class RocketChairEngine<T> {
 			locked = false;
 		}
 		return false;
+	}
+
+	private static class Pulse<T> {
+		int ticks;
+		final T star;
+
+		Pulse(int ticks, T star) {
+			this.ticks = ticks;
+			this.star = star;
+		}
 	}
 }

@@ -23,13 +23,6 @@ public class BigRedContacts {
 	private final List<Entry> entries = new ArrayList<>();
 	private final List<BigRedFirecracker> chains = new ArrayList<>();
 
-	private static class Entry {
-		BigRedFirecracker chain;
-		int index;
-		Entry next;
-		boolean touched;
-	}
-
 	public void resolve(ServerLevel server, Set<Entity> segments) {
 		for (Entity entity : segments) {
 			if (entity instanceof BigRedFirecracker red && red.isAlive() && !red.isPhysicsSleeping()) {
@@ -186,5 +179,12 @@ public class BigRedContacts {
 		if (approach * weight < 0) {
 			node.prevPos = node.prevPos.add(normal.scale(approach));
 		}
+	}
+
+	private static class Entry {
+		BigRedFirecracker chain;
+		int index;
+		Entry next;
+		boolean touched;
 	}
 }

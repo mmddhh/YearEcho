@@ -60,30 +60,6 @@ import java.util.UUID;
 public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements IChainIgnitable, IPyroAnimatable {
 	private long lastShot = Long.MIN_VALUE;
 
-	@Override
-	public boolean isPyroActive() {
-		return isIgnited() && !shouldHideFuse();
-	}
-
-	@Override
-	public float remainingFuseTicks(float partialTick) {
-		return isPyroActive() ? Math.max(0, getFuseTicks() - partialTick) : 0;
-	}
-
-	@Override
-	public long lastShotTime() {
-		return lastShot;
-	}
-
-	@Override
-	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
-		super.onSyncedDataUpdated(key);
-		if (key == FIRED && level().isClientSide && tickCount > 0 && entityData.get(FIRED) > 0) {
-			lastShot = level().getGameTime();
-			triggerAnim("recoil", "shot");
-		}
-	}
-
 	private static final EntityDataAccessor<Boolean> RACKED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Integer> FIRED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.INT);
@@ -108,6 +84,30 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	protected FireworkCarrierEntity(EntityType<? extends FireworkCarrierEntity> type, Level level) {
 		super(type, level);
+	}
+
+	@Override
+	public boolean isPyroActive() {
+		return isIgnited() && !shouldHideFuse();
+	}
+
+	@Override
+	public float remainingFuseTicks(float partialTick) {
+		return isPyroActive() ? Math.max(0, getFuseTicks() - partialTick) : 0;
+	}
+
+	@Override
+	public long lastShotTime() {
+		return lastShot;
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+		super.onSyncedDataUpdated(key);
+		if (key == FIRED && level().isClientSide && tickCount > 0 && entityData.get(FIRED) > 0) {
+			lastShot = level().getGameTime();
+			triggerAnim("recoil", "shot");
+		}
 	}
 
 	private static Vec3 mouthCenter(OrientedBox carrier) {

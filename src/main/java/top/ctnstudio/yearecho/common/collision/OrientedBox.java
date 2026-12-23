@@ -271,25 +271,6 @@ public class OrientedBox {
 		return radiusSum - Math.abs(centerDelta.dot(unitAxis));
 	}
 
-	public double sweep(OrientedBox target, Vec3 relativeDisplacement) {
-		if (!isFinite(relativeDisplacement)) {
-			throw new IllegalArgumentException("Expected finite relative displacement");
-		}
-		if (isHollow() || target.isHollow()) {
-			double earliest = Double.POSITIVE_INFINITY;
-			for (OrientedBox part : parts()) {
-				for (OrientedBox targetPart : target.parts()) {
-					earliest = Math.min(earliest, part.sweep(targetPart, relativeDisplacement));
-					if (earliest == 0.0) {
-						return 0.0;
-					}
-				}
-			}
-			return earliest;
-		}
-		return sweepInterval(target, relativeDisplacement, new double[]{0.0, 1.0});
-	}
-
 	public @Nullable Impact firstImpact(OrientedBox target, Vec3 travel) {
 		Impact best = null;
 		double[] interval = new double[5];
@@ -330,6 +311,25 @@ public class OrientedBox {
 			}
 		}
 		return overlapTime[0];
+	}
+
+	public double sweep(OrientedBox target, Vec3 relativeDisplacement) {
+		if (!isFinite(relativeDisplacement)) {
+			throw new IllegalArgumentException("Expected finite relative displacement");
+		}
+		if (isHollow() || target.isHollow()) {
+			double earliest = Double.POSITIVE_INFINITY;
+			for (OrientedBox part : parts()) {
+				for (OrientedBox targetPart : target.parts()) {
+					earliest = Math.min(earliest, part.sweep(targetPart, relativeDisplacement));
+					if (earliest == 0.0) {
+						return 0.0;
+					}
+				}
+			}
+			return earliest;
+		}
+		return sweepInterval(target, relativeDisplacement, new double[]{0.0, 1.0});
 	}
 
 	public double sweep(OrientedBox end, OrientedBox targetStart, OrientedBox targetEnd) {

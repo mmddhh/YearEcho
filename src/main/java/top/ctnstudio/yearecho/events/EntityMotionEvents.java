@@ -546,6 +546,10 @@ public class EntityMotionEvents {
 		return step.movement;
 	}
 
+	private static int teleportSequence(ServerPlayer player) {
+		return ((ServerPlayerTeleportSequenceAccessor) player.connection).yearEcho$getTeleportSequence();
+	}
+
 	private static class PlayerStep {
 		private int tick;
 		private int teleport;
@@ -564,10 +568,6 @@ public class EntityMotionEvents {
 			teleport = sequence;
 			tick = now;
 		}
-	}
-
-	private static int teleportSequence(ServerPlayer player) {
-		return ((ServerPlayerTeleportSequenceAccessor) player.connection).yearEcho$getTeleportSequence();
 	}
 
 	private static class Frame {

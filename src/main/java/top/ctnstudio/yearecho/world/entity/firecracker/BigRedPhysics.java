@@ -25,6 +25,115 @@ public class BigRedPhysics {
 	private static final double STATIC_FRICTION = 0.012;
 	private static final int PASSES = 4;
 
+	static Vec3 feedPoint(Level level, Vec3 from, Vec3 target) {
+		var node = new Section(from);
+		Vec3 delta = target.subtract(from).normalize().scale(BigRedFirecracker.SECTION_STEP);
+		node.move(new Grid(area -> level.getBlockCollisions(null, area)), delta);
+		return node.pos;
+	}
+
+	public static double advance(List<Section> nodes, Terrain terrain, @Nullable Vec3 hand) {
+		Grid grid = new Grid(terrain);
+		for (var node : nodes) {
+			node.start = node.pos;
+			if (node.pinned()) {
+				continue;
+			}
+			Vec3 velocity = node.pos.subtract(node.prevPos).scale(AIR_DRAG).add(0, -GRAVITY, 0);
+			if (velocity.lengthSqr() > 0.25) {
+				velocity = velocity.normalize().scale(0.5);
+			}
+			node.prevPos = node.pos;
+			node.grounded = false;
+			for (AABB block : grid.query(node.pos, Vec3.ZERO)) {
+				node.separate(block);
+			}
+			node.move(grid, velocity);
+		}
+		for (int pass = 0; pass < PASSES; pass++) {
+			var tail = nodes.getLast();
+			if (hand != null && !tail.pinned()) {
+				Vec3 pull = hand.subtract(tail.pos);
+				double length = pull.length();
+				if (length > BigRedFirecracker.SECTION_STEP) {
+					tail.move(grid, pull.scale(Math.min(0.08, length - BigRedFirecracker.SECTION_STEP) / length));
+				}
+			}
+			for (int j = 1; j < nodes.size(); j++) {
+				int i = pass % 2 == 0 ? nodes.size() - j : j;
+				Section a = nodes.get(i - 1), b = nodes.get(i);
+				Vec3 span = b.pos.subtract(a.pos);
+				double length = span.length();
+				Vec3 correction = length < 1E-7 ? new Vec3(-BigRedFirecracker.SECTION_STEP, 0, 0)
+						: span.scale((length - BigRedFirecracker.SECTION_STEP) / length);
+				if (correction.lengthSqr() < 1E-10) {
+					continue;
+				}
+				if (!a.pinned()) {
+					a.move(grid, correction.scale(b.pinned() ? 1 : 0.5));
+				}
+				if (!b.pinned()) {
+					b.move(grid, correction.scale(a.pinned() ? -1 : -0.5));
+				}
+			}
+		}
+		// 最后一轮节距约束后收回松弛量，避免手不动时重力反复拉出新节。
+		Section end = nodes.getLast();
+		if (hand != null && !end.pinned()) {
+			Vec3 delta = hand.subtract(end.pos);
+			double distance = delta.length();
+			if (distance > BigRedFirecracker.SECTION_STEP) {
+				end.move(grid, delta.scale((distance - BigRedFirecracker.SECTION_STEP) / distance));
+			}
+		}
+		double motion = 0;
+		for (var node : nodes) {
+			Vec3 moved = node.pos.subtract(node.prevPos);
+			motion += moved.lengthSqr();
+			if (node.grounded) {
+				double drag = moved.horizontalDistance() < STATIC_FRICTION ? 0 : GROUND_DRAG;
+				node.prevPos = node.pos.subtract(moved.multiply(drag, 1, drag));
+			}
+		}
+		return motion;
+	}
+
+	// 对绝对坐标取整再差分，避免长串累计量化误差。常规每节三个字节。
+	public static CompoundTag encode(List<Section> nodes) {
+		var tag = new CompoundTag();
+		Vec3 origin = nodes.getFirst().pos;
+		tag.putDouble("X", origin.x);
+		tag.putDouble("Y", origin.y);
+		tag.putDouble("Z", origin.z);
+		var bytes = ByteBuffer.allocate(1 + (nodes.size() - 1) * 7);
+		bytes.put((byte) nodes.size());
+		int x = 0, y = 0, z = 0;
+		for (int i = 1; i < nodes.size(); i++) {
+			Vec3 p = nodes.get(i).pos.subtract(origin).scale(256);
+			int nx = (int) Math.round(p.x), ny = (int) Math.round(p.y), nz = (int) Math.round(p.z);
+			int dx = nx - x, dy = ny - y, dz = nz - z;
+			if (Math.max(Math.max(Math.abs(dx), Math.abs(dy)), Math.abs(dz)) < 128) {
+				bytes.put((byte) dx).put((byte) dy).put((byte) dz);
+			} else {
+				bytes.put(Byte.MIN_VALUE).putShort((short) dx).putShort((short) dy).putShort((short) dz);
+			}
+			x = nx;
+			y = ny;
+			z = nz;
+		}
+		tag.putByteArray("D", Arrays.copyOf(bytes.array(), bytes.position()));
+		return tag;
+	}
+
+	public static Vec3[] decode(CompoundTag tag) {
+		var stream = new Positions(tag);
+		var points = new Vec3[stream.count];
+		for (int i = 0; i < points.length; i++) {
+			points[i] = stream.next();
+		}
+		return points;
+	}
+
 	public static class Section {
 		Vec3 pos;
 		Vec3 prevPos;
@@ -194,106 +303,6 @@ public class BigRedPhysics {
 		}
 	}
 
-	static Vec3 feedPoint(Level level, Vec3 from, Vec3 target) {
-		var node = new Section(from);
-		Vec3 delta = target.subtract(from).normalize().scale(BigRedFirecracker.SECTION_STEP);
-		node.move(new Grid(area -> level.getBlockCollisions(null, area)), delta);
-		return node.pos;
-	}
-
-	public static double advance(List<Section> nodes, Terrain terrain, @Nullable Vec3 hand) {
-		Grid grid = new Grid(terrain);
-		for (var node : nodes) {
-			node.start = node.pos;
-			if (node.pinned()) {
-				continue;
-			}
-			Vec3 velocity = node.pos.subtract(node.prevPos).scale(AIR_DRAG).add(0, -GRAVITY, 0);
-			if (velocity.lengthSqr() > 0.25) {
-				velocity = velocity.normalize().scale(0.5);
-			}
-			node.prevPos = node.pos;
-			node.grounded = false;
-			for (AABB block : grid.query(node.pos, Vec3.ZERO)) {
-				node.separate(block);
-			}
-			node.move(grid, velocity);
-		}
-		for (int pass = 0; pass < PASSES; pass++) {
-			var tail = nodes.getLast();
-			if (hand != null && !tail.pinned()) {
-				Vec3 pull = hand.subtract(tail.pos);
-				double length = pull.length();
-				if (length > BigRedFirecracker.SECTION_STEP) {
-					tail.move(grid, pull.scale(Math.min(0.08, length - BigRedFirecracker.SECTION_STEP) / length));
-				}
-			}
-			for (int j = 1; j < nodes.size(); j++) {
-				int i = pass % 2 == 0 ? nodes.size() - j : j;
-				Section a = nodes.get(i - 1), b = nodes.get(i);
-				Vec3 span = b.pos.subtract(a.pos);
-				double length = span.length();
-				Vec3 correction = length < 1E-7 ? new Vec3(-BigRedFirecracker.SECTION_STEP, 0, 0)
-						: span.scale((length - BigRedFirecracker.SECTION_STEP) / length);
-				if (correction.lengthSqr() < 1E-10) {
-					continue;
-				}
-				if (!a.pinned()) {
-					a.move(grid, correction.scale(b.pinned() ? 1 : 0.5));
-				}
-				if (!b.pinned()) {
-					b.move(grid, correction.scale(a.pinned() ? -1 : -0.5));
-				}
-			}
-		}
-		// 最后一轮节距约束后收回松弛量，避免手不动时重力反复拉出新节。
-		Section end = nodes.getLast();
-		if (hand != null && !end.pinned()) {
-			Vec3 delta = hand.subtract(end.pos);
-			double distance = delta.length();
-			if (distance > BigRedFirecracker.SECTION_STEP) {
-				end.move(grid, delta.scale((distance - BigRedFirecracker.SECTION_STEP) / distance));
-			}
-		}
-		double motion = 0;
-		for (var node : nodes) {
-			Vec3 moved = node.pos.subtract(node.prevPos);
-			motion += moved.lengthSqr();
-			if (node.grounded) {
-				double drag = moved.horizontalDistance() < STATIC_FRICTION ? 0 : GROUND_DRAG;
-				node.prevPos = node.pos.subtract(moved.multiply(drag, 1, drag));
-			}
-		}
-		return motion;
-	}
-
-	// 对绝对坐标取整再差分，避免长串累计量化误差。常规每节三个字节。
-	public static CompoundTag encode(List<Section> nodes) {
-		var tag = new CompoundTag();
-		Vec3 origin = nodes.getFirst().pos;
-		tag.putDouble("X", origin.x);
-		tag.putDouble("Y", origin.y);
-		tag.putDouble("Z", origin.z);
-		var bytes = ByteBuffer.allocate(1 + (nodes.size() - 1) * 7);
-		bytes.put((byte) nodes.size());
-		int x = 0, y = 0, z = 0;
-		for (int i = 1; i < nodes.size(); i++) {
-			Vec3 p = nodes.get(i).pos.subtract(origin).scale(256);
-			int nx = (int) Math.round(p.x), ny = (int) Math.round(p.y), nz = (int) Math.round(p.z);
-			int dx = nx - x, dy = ny - y, dz = nz - z;
-			if (Math.max(Math.max(Math.abs(dx), Math.abs(dy)), Math.abs(dz)) < 128) {
-				bytes.put((byte) dx).put((byte) dy).put((byte) dz);
-			} else {
-				bytes.put(Byte.MIN_VALUE).putShort((short) dx).putShort((short) dy).putShort((short) dz);
-			}
-			x = nx;
-			y = ny;
-			z = nz;
-		}
-		tag.putByteArray("D", Arrays.copyOf(bytes.array(), bytes.position()));
-		return tag;
-	}
-
 	static class Positions {
 		private final ByteBuffer bytes;
 		private double x, y, z;
@@ -318,14 +327,5 @@ public class BigRedPhysics {
 			}
 			return new Vec3(x, y, z);
 		}
-	}
-
-	public static Vec3[] decode(CompoundTag tag) {
-		var stream = new Positions(tag);
-		var points = new Vec3[stream.count];
-		for (int i = 0; i < points.length; i++) {
-			points[i] = stream.next();
-		}
-		return points;
 	}
 }

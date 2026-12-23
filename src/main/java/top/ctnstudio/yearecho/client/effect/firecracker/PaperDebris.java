@@ -47,16 +47,16 @@ public class PaperDebris {
 		return Math.max(0, slots);
 	}
 
+	static void rocketBurst(Level level, Vec3 origin) {
+		burst(level, origin, 20, AIR_RANGE, Blast.DEFAULT);
+	}
+
 	public static void burst(Level level, Vec3 origin, int count) {
 		burst(level, origin, count, RANGE, Blast.DEFAULT);
 	}
 
 	static void burst(Level level, Vec3 origin, int count, Blast blast) {
 		burst(level, origin, count, RANGE, blast);
-	}
-
-	static void rocketBurst(Level level, Vec3 origin) {
-		burst(level, origin, 20, AIR_RANGE, Blast.DEFAULT);
 	}
 
 	private static void burst(Level level, Vec3 origin, int count, int range, Blast blast) {

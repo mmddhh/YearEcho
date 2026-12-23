@@ -1,10 +1,7 @@
 package top.ctnstudio.yearecho.client.firework;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +10,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
-import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
@@ -23,11 +19,8 @@ import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
 import top.ctnstudio.yearecho.network.serverbound.RocketChairInputPayload;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
-import top.ctnstudio.yearecho.world.entity.firework.RocketChairEngine;
 
 public class RocketChairClient {
-	private static final ResourceLocation OAK = YearEcho.id("textures/gui/rocket_chair_oak.png");
-	private static final ResourceLocation BAMBOO = YearEcho.id("textures/gui/rocket_chair_bamboo.png");
 	private static RocketChairEntity mounted;
 	private static float fov, oldFov;
 
@@ -94,46 +87,6 @@ public class RocketChairClient {
 		model.leftArm.zRot = -0.24F;
 		model.rightArm.xRot = -0.5F + 1.6F * g;
 		model.rightArm.zRot = 0.15F + g * 0.65F;
-	}
-
-	public static void hud(GuiGraphics graphics, DeltaTracker delta) {
-		var mc = Minecraft.getInstance();
-		if (mc.options.hideGui || mc.player == null || !(mc.player.getVehicle() instanceof RocketChairEntity chair)) return;
-		var texture = chair.bamboo() ? BAMBOO : OAK;
-		int cx = graphics.guiWidth() / 2;
-		int top = graphics.guiHeight() - 68;
-		int right = cx + 97 + (chair.heat() >= 80 ? (chair.tickCount % 2 == 0 ? 1 : -1) : 0);
-		boolean flash = (chair.tickCount & 2) == 0;
-		gauge(graphics, texture, cx - 115, top, chair.fuel(), false, flash);
-		gauge(graphics, texture, right, top, chair.heat(), true, flash);
-		graphics.drawCenteredString(mc.font, "+" + Math.round(chair.boost() * 100) + "%", right + 9, top - 10, 0xfff5c5);
-	}
-
-	private static void gauge(GuiGraphics g, ResourceLocation texture, int x, int y, float percent, boolean heat, boolean flash) {
-		boolean warning = heat ? percent >= 80 : percent <= 10;
-		if (warning && flash) {
-			g.setColor(1, 0.26F, 0.26F, 1);
-		}
-		g.blit(texture, x, y, heat ? 18 : 0, 0, 18, 64, 64, 64);
-		int barX = x + 4;
-		int bottom = y + 58;
-		int width = 10;
-		int height = 52;
-		if (heat) {
-			int limitY = bottom - Math.round(height * RocketChairEngine.CRUISE_HEAT / 100F);
-			g.blit(texture, x + 3, limitY - 3, 36, 52, 12, 6, 64, 64);
-		}
-		int filled = Math.round(height * percent / 100);
-		if (filled > 0) {
-			int rows = Math.min(51, filled);
-			g.blit(texture, barX, bottom - filled, width, filled, heat ? 46F : 36F, 51F - rows, width, rows, 64, 64);
-		}
-		if (warning && flash) {
-			g.setColor(1, 1, 1, 1);
-		}
-		if (warning) {
-			g.blit(texture, x + 5, y + 9, 56, heat ? 8 : 0, 8, 8, 64, 64);
-		}
 	}
 
 	public static void bloom(RocketChairBloomPayload packet) {

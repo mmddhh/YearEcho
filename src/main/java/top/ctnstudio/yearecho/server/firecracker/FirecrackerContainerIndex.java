@@ -161,6 +161,18 @@ public class FirecrackerContainerIndex {
 		}
 	}
 
+	public static void scrambleAndEjectPlayer(ServerLevel level, Player player, int stackCount) {
+		if (player.level() != level || !player.isAlive() || player.isSpectator()) {
+			return;
+		}
+		Inventory inventory = player.getInventory();
+		int mainSize = inventory.items.size();
+		int bonus = Math.max(0, stackCount - 1) / 6;
+		scrambleAndEject(level, inventory, mainSize, player.position().add(0.0, 1.0, 0.0),
+				player.getUUID(), bonus, 0.62, 0.38);
+		player.containerMenu.broadcastChanges();
+	}
+
 	private static void scrambleAndEject(
 			ServerLevel level,
 			RandomizableContainerBlockEntity container,
@@ -177,18 +189,6 @@ public class FirecrackerContainerIndex {
 				YearEchoCriteriaTriggers.CHEST_PRANK.get().trigger(ownerPlayer);
 			}
 		}
-	}
-
-	public static void scrambleAndEjectPlayer(ServerLevel level, Player player, int stackCount) {
-		if (player.level() != level || !player.isAlive() || player.isSpectator()) {
-			return;
-		}
-		Inventory inventory = player.getInventory();
-		int mainSize = inventory.items.size();
-		int bonus = Math.max(0, stackCount - 1) / 6;
-		scrambleAndEject(level, inventory, mainSize, player.position().add(0.0, 1.0, 0.0),
-				player.getUUID(), bonus, 0.62, 0.38);
-		player.containerMenu.broadcastChanges();
 	}
 
 	private static void scrambleAndEject(ServerLevel level, Container inventory, int size, Vec3 origin,

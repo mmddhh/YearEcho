@@ -52,6 +52,21 @@ import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import java.util.UUID;
 
 public class ThrownFirecracker extends PhysicsPropEntity implements IPyroAnimatable {
+	private static final String ITEM_TAG = "Item";
+	private static final String OWNER_TAG = "Owner";
+	private static final EntityDataAccessor<Integer> LAUNCHER = SynchedEntityData.defineId(
+			ThrownFirecracker.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(
+			ThrownFirecracker.class, EntityDataSerializers.ITEM_STACK);
+	private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
+	@Nullable
+	private UUID ownerUuid;
+	private boolean queued;
+
+	public ThrownFirecracker(EntityType<? extends ThrownFirecracker> type, Level level) {
+		super(type, level);
+	}
+
 	@Override
 	public String pyroVisualKey() {
 		return isMatchCracker() ? "firecracker_match" : IPyroAnimatable.super.pyroVisualKey();
@@ -66,21 +81,6 @@ public class ThrownFirecracker extends PhysicsPropEntity implements IPyroAnimata
 	public float remainingFuseTicks(float partialTick) {
 		var fuse = getItem().get(YearEchoDataComponents.FUSE.get());
 		return fuse == null ? 0 : Math.max(0, fuse.deadline() - level().getGameTime() - partialTick);
-	}
-
-	private static final String ITEM_TAG = "Item";
-	private static final String OWNER_TAG = "Owner";
-	private static final EntityDataAccessor<Integer> LAUNCHER = SynchedEntityData.defineId(
-			ThrownFirecracker.class, EntityDataSerializers.INT);
-	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(
-			ThrownFirecracker.class, EntityDataSerializers.ITEM_STACK);
-	private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
-	@Nullable
-	private UUID ownerUuid;
-	private boolean queued;
-
-	public ThrownFirecracker(EntityType<? extends ThrownFirecracker> type, Level level) {
-		super(type, level);
 	}
 
 	@Override

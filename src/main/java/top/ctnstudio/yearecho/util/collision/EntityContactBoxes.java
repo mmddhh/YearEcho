@@ -26,20 +26,20 @@ public class EntityContactBoxes {
 	private static final double MODEL_UNIT = 1.0 / 16.0;
 	private static final double RIM_CENTER_Y = 5.4;
 
-	public static OrientedBox at(Entity entity) {
-		return at(entity, entity.position(), 1.0F);
-	}
-
 	public static OrientedBox previous(Entity entity) {
 		return at(entity, 0.0F);
 	}
 
-	public static OrientedBox at(Entity entity, float partialTick) {
-		return at(entity, position(entity, partialTick), partialTick);
-	}
-
 	public static OrientedBox atOffset(Entity entity, Vec3 offset) {
 		return at(entity, entity.position().add(offset), 1.0F);
+	}
+
+	public static OrientedBox at(Entity entity) {
+		return at(entity, entity.position(), 1.0F);
+	}
+
+	public static OrientedBox at(Entity entity, float partialTick) {
+		return at(entity, position(entity, partialTick), partialTick);
 	}
 
 	public static OrientedBox at(Entity entity, Vec3 position, float partialTick) {

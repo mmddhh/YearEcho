@@ -66,6 +66,7 @@ import top.ctnstudio.yearecho.client.render.entity.TwoStageFirecrackerRenderer;
 import top.ctnstudio.yearecho.client.render.geo.CaishenRenderer;
 import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import top.ctnstudio.yearecho.client.gui.hud.BasinOverlay;
+import top.ctnstudio.yearecho.client.gui.hud.RocketChairHud;
 import top.ctnstudio.yearecho.client.render.item.FirecrackerFuseBar;
 import top.ctnstudio.yearecho.client.render.item.RocketChairItemRenderer;
 import top.ctnstudio.yearecho.client.render.placement.PropPlacementPreview;
@@ -279,7 +280,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerGuiLayers(RegisterGuiLayersEvent event) {
-		event.registerAbove(VanillaGuiLayers.HOTBAR, YearEcho.id("rocket_chair_hud"), RocketChairClient::hud);
+		event.registerAbove(VanillaGuiLayers.HOTBAR, YearEcho.id("rocket_chair_hud"), RocketChairHud::render);
 		event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS,
 				YearEcho.id("basin_overlay"),
 				BasinOverlay::render);

@@ -77,24 +77,6 @@ public class FirecrackerExplosion {
 		}
 	}
 
-	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
-		burst(level, pos, source, owner, DAMAGE_STANDARD, Style.STANDARD);
-	}
-
-	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
-		burst(level, pos, source, owner, DAMAGE_STANDARD, style);
-	}
-
-	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, float maxDamage) {
-		burst(level, pos, source, owner, maxDamage, Style.STANDARD);
-	}
-
-	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner,
-	                         float maxDamage, Style style) {
-		burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
-				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage, style, 1.0F);
-	}
-
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
 		burstLight(level, pos, source, owner, Style.MATCH);
 	}
@@ -132,6 +114,24 @@ public class FirecrackerExplosion {
 	public static void burstLargeCracker(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
 		burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
 				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, DAMAGE_LARGE_CRACKER, Style.LARGE, 2.0F);
+	}
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
+		burst(level, pos, source, owner, DAMAGE_STANDARD, Style.STANDARD);
+	}
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
+		burst(level, pos, source, owner, DAMAGE_STANDARD, style);
+	}
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, float maxDamage) {
+		burst(level, pos, source, owner, maxDamage, Style.STANDARD);
+	}
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner,
+	                         float maxDamage, Style style) {
+		burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
+				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage, style, 1.0F);
 	}
 
 	private static void burst(
