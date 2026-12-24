@@ -38,6 +38,9 @@ import java.util.function.Function;
 public class GrainToolContacts {
 	private static final Map<Player, GrainToolContacts> ACTIVE = new WeakHashMap<>();
 	private final Map<InteractionHand, Pan> pans = new EnumMap<>(InteractionHand.class);
+
+	private final List<Vec3> patch = new ArrayList<>();
+	private final List<Vec3> scratch = new ArrayList<>();
 	private final ResourceKey<Level> dimension;
 	private long lastTick = Long.MIN_VALUE;
 	private int strokeAge;
@@ -59,8 +62,7 @@ public class GrainToolContacts {
 			return;
 		}
 		var state = ACTIVE.computeIfAbsent(player, GrainToolContacts::new);
-		if (!player.isAlive() || player.isSpectator() || !player.mayBuild() || state.dimension != level.dimension()
-				|| EntityMotion.isDiscontinuous(level, player)) {
+		if (!state.canInteract(level, player)) {
 			ACTIVE.remove(player);
 			return;
 		}
@@ -79,20 +81,30 @@ public class GrainToolContacts {
 			ACTIVE.remove(player);
 			return;
 		}
+		state.sweepTools(level, player);
+	}
+
+	private boolean canInteract(ServerLevel level, Player player) {
+		if (!player.isAlive() || player.isSpectator() || !player.mayBuild()) return false;
+
+		return dimension == level.dimension() && !EntityMotion.isDiscontinuous(level, player);
+	}
+
+	private void sweepTools(ServerLevel level, Player player) {
 		List<Surface> surfaces = new ArrayList<>();
-		if (state.stroke != null) {
-			brush(level, state.stroke, state.strokeAge++, surfaces);
+		if (stroke != null) {
+			brush(level, stroke, strokeAge++, surfaces);
 		}
 		for (InteractionHand hand : InteractionHand.values()) {
-			Pan old = state.pans.remove(hand);
+			Pan old = pans.remove(hand);
 			if (!player.getItemInHand(hand).is(YearEchoItems.DUSTPAN.get())) {
 				continue;
 			}
-			Pan current = state.pan(player, hand);
+			Pan current = pan(player, hand);
 			if (current == null) {
 				continue;
 			}
-			state.pans.put(hand, current);
+			pans.put(hand, current);
 			if (old != null) {
 				current.sweep(old, surfaces);
 			}
@@ -100,9 +112,13 @@ public class GrainToolContacts {
 		if (surfaces.isEmpty()) {
 			return;
 		}
+		pushNearby(level, player, surfaces);
+	}
+
+	private void pushNearby(ServerLevel level, Player player, List<Surface> surfaces) {
 		AABB bounds = surfaces.getFirst().box.bounds();
-		for (Surface part : surfaces) {
-			bounds = bounds.minmax(part.box.bounds());
+		for (int i = 1; i < surfaces.size(); i++) {
+			bounds = bounds.minmax(surfaces.get(i).box.bounds());
 		}
 		for (Entity body : level.getEntities(player, bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
 				entity -> entity instanceof PhysicsPropEntity || entity instanceof PhysicsItemEntity)) {
@@ -143,43 +159,34 @@ public class GrainToolContacts {
 		return new Vec3(axis.x, axis.y, axis.z);
 	}
 
-	private static void push(ServerLevel level, Player player, Entity body, List<Surface> surfaces) {
+	private void push(ServerLevel level, Player player, Entity body, List<Surface> surfaces) {
 		OrientedBox shape = EntityContactBoxes.at(body);
-		BodyMass mass = body instanceof PhysicsPropEntity prop ? new BodyMass(shape, prop.physicsMaterial()) : new BodyMass(shape);
+		BodyMass mass = null;
+		List<OrientedBox> parts = shape.parts();
 		Vec3 impulse = Vec3.ZERO;
 		Vec3 contact = Vec3.ZERO;
 		for (Surface surface : surfaces) {
 			if (!surface.box.bounds().intersects(shape.bounds())) {
 				continue;
 			}
-			for (OrientedBox part : shape.parts()) {
+			for (OrientedBox part : parts) {
 				Vec3 overlap = part.minimumTranslationVector(surface.box);
 				if (overlap == null) {
 					continue;
 				}
 				Vec3 normal = overlap.normalize();
-				var patch = ContactManifold.points(part, surface.box, normal);
-				Vec3 point = Vec3.ZERO;
-				for (Vec3 p : patch) {
-					point = point.add(p);
-				}
-				point = point.scale(1. / patch.size());
+				ContactManifold.collect(part, surface.box, normal, patch, scratch);
+				Vec3 point = ContactManifold.centroid(patch);
 				Vec3 drive = surface.velocityAt.apply(point);
 				double speed = Math.min(.24, drive.length());
 				if (speed < .001 || drive.dot(normal) <= 0) {
 					continue;
 				}
-				Vec3 arm = point.subtract(mass.center);
-				Vec3 motion = body instanceof PhysicsPropEntity prop ? prop.velocityAt(point) : ((PhysicsItemEntity) body).velocityAtOffset(arm);
-				Vec3 direction = drive.normalize();
-				double closing = Math.min(speed, speed - motion.dot(direction));
-				if (closing <= .001) {
-					continue;
+				if (mass == null) {
+					mass = massOf(body, shape);
 				}
-				Vec3 torque = arm.cross(direction);
-				double response = mass.inverseMass + torque.dot(mass.angularResponse(shape, torque));
-				// 手部质量有限，接触点也会产生转动，两者共同限制重物或擦边命中时的加速度。
-				double strength = closing * direction.dot(normal) / (response + 1.5);
+				Vec3 direction = drive.normalize();
+				double strength = pushStrength(body, shape, mass, point, direction, normal, speed);
 				if (strength * strength <= impulse.lengthSqr()) {
 					continue;
 				}
@@ -200,6 +207,22 @@ public class GrainToolContacts {
 		} else {
 			((PhysicsItemEntity) body).applyContactImpulse(shape, mass, contact.subtract(mass.center), impulse);
 		}
+	}
+
+	private static BodyMass massOf(Entity body, OrientedBox shape) {
+		return body instanceof PhysicsPropEntity prop ? new BodyMass(shape, prop.physicsMaterial()) : new BodyMass(shape);
+	}
+
+	private static double pushStrength(Entity body, OrientedBox shape, BodyMass mass, Vec3 point,
+									   Vec3 direction, Vec3 normal, double speed) {
+		Vec3 arm = point.subtract(mass.center);
+		Vec3 motion = body instanceof PhysicsPropEntity prop ? prop.velocityAt(point)
+				: ((PhysicsItemEntity) body).velocityAtOffset(arm);
+		double closing = Math.min(speed, speed - motion.dot(direction));
+		if (closing <= .001) return 0;
+
+		// 手部质量有限，接触点也会产生转动，两者共同限制重物或擦边命中时的加速度。
+		return closing * direction.dot(normal) / (mass.inverseEffectiveMass(shape, arm, direction) + 1.5);
 	}
 
 	private @Nullable Pan pan(Player player, InteractionHand hand) {

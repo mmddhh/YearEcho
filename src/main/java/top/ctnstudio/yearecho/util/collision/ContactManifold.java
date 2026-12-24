@@ -11,60 +11,83 @@ import top.ctnstudio.yearecho.common.collision.OrientedBox;
  */
 public class ContactManifold {
 	private static final double EPSILON = 1.0E-6;
+	private static final double SUPPORT_TOLERANCE = 0.002;
 
 	public static List<Vec3> points(OrientedBox first, OrientedBox second, Vec3 normal) {
+		List<Vec3> result = new ArrayList<>();
+		collect(first, second, normal, result, new ArrayList<>());
+		return result;
+	}
+
+	/** 由求解批次持有两个独立的工作列表，每次覆盖上一次的接触点。 */
+	public static void collect(OrientedBox first, OrientedBox second, Vec3 normal,
+							   List<Vec3> vertices, List<Vec3> scratch) {
+		vertices.clear();
 		int a = alignedAxis(first, normal);
 		int b = alignedAxis(second, normal);
 		double alignmentA = Math.abs(axis(first, a).dot(normal));
 		double alignmentB = Math.abs(axis(second, b).dot(normal));
 		if (Math.max(alignmentA, alignmentB) < 1.0 - EPSILON) {
-			return List.of(edgeContact(first, second, normal));
+			vertices.add(edgeContact(first, second, normal));
+			return;
 		}
 		if (alignmentA >= alignmentB) {
-			return clipFace(first, a, second, b, normal.scale(-1));
+			clipFace(first, a, second, b, normal.scale(-1), vertices, scratch);
+		} else {
+			clipFace(second, b, first, a, normal, vertices, scratch);
 		}
-		return clipFace(second, b, first, a, normal);
 	}
 
-	private static List<Vec3> clipFace(OrientedBox reference, int face, OrientedBox incident, int incoming, Vec3 outward) {
+	public static Vec3 centroid(List<Vec3> vertices) {
+		if (vertices.size() == 1) return vertices.getFirst();
+
+		double x = 0, y = 0, z = 0;
+		for (int i = 0; i < vertices.size(); i++) {
+			Vec3 point = vertices.get(i);
+			x += point.x;
+			y += point.y;
+			z += point.z;
+		}
+		double scale = 1.0 / vertices.size();
+		return new Vec3(x * scale, y * scale, z * scale);
+	}
+
+	private static void clipFace(OrientedBox reference, int face, OrientedBox incident, int incoming, Vec3 outward,
+								 List<Vec3> vertices, List<Vec3> scratch) {
 		Vec3 center = faceCenter(incident, incoming, outward.scale(-1));
 		Vec3 u = extent(incident, (incoming + 1) % 3);
 		Vec3 v = extent(incident, (incoming + 2) % 3);
-		List<Vec3> polygon = List.of(center.add(u).add(v), center.subtract(u).add(v),
-				center.subtract(u).subtract(v), center.add(u).subtract(v));
+		Vec3 plus = center.add(u);
+		Vec3 minus = center.subtract(u);
+		vertices.add(plus.add(v));
+		vertices.add(minus.add(v));
+		vertices.add(minus.subtract(v));
+		vertices.add(plus.subtract(v));
+
 		for (int i = 0; i < 3; i++) {
-			if (i == face) {
-				continue;
-			}
+			if (i == face) continue;
+
 			Vec3 side = axis(reference, i);
 			double half = half(reference, i);
-			polygon = clip(polygon, reference.center(), side, half);
-			polygon = clip(polygon, reference.center(), side.scale(-1), half);
+			clip(vertices, scratch, reference.center(), side, half);
+			clip(scratch, vertices, reference.center(), side.scale(-1), half);
+			if (vertices.isEmpty()) break;
 		}
-		Vec3 plane = faceCenter(reference, face, outward);
-		List<Vec3> points = new ArrayList<>(polygon.size());
-		for (Vec3 vertex : polygon) {
-			double depth = plane.subtract(vertex).dot(outward);
-			// 解算迭代中倾角发生微小变化时，保留已有的支撑多边形。
-			if (depth >= -0.002) {
-				points.add(vertex.add(outward.scale(depth * 0.5)));
-			}
+		projectFace(vertices, faceCenter(reference, face, outward), outward);
+		if (vertices.isEmpty()) {
+			vertices.add(incident.sharedContactPoint(reference, outward));
 		}
-		if (points.isEmpty()) {
-			return List.of(incident.sharedContactPoint(reference, outward));
-		}
-		return points;
 	}
 
-	private static List<Vec3> clip(List<Vec3> polygon, Vec3 origin, Vec3 axis, double distance) {
-		if (polygon.isEmpty()) {
-			return polygon;
-		}
-		List<Vec3> result = new ArrayList<>(polygon.size() + 1);
-		Vec3 previous = polygon.get(polygon.size() - 1);
-		double from = previous.subtract(origin).dot(axis) - distance;
-		for (Vec3 point : polygon) {
-			double to = point.subtract(origin).dot(axis) - distance;
+	private static void clip(List<Vec3> polygon, List<Vec3> result, Vec3 origin, Vec3 axis, double distance) {
+		result.clear();
+		if (polygon.isEmpty()) return;
+
+		Vec3 previous = polygon.getLast();
+		double from = projection(previous, origin, axis) - distance;
+		for (int i = 0; i < polygon.size(); i++) {
+			Vec3 point = polygon.get(i);
+			double to = projection(point, origin, axis) - distance;
 			if ((from < 0 && to > 0) || (from > 0 && to < 0)) {
 				result.add(previous.lerp(point, from / (from - to)));
 			}
@@ -74,7 +97,25 @@ public class ContactManifold {
 			previous = point;
 			from = to;
 		}
-		return result;
+	}
+
+	private static void projectFace(List<Vec3> vertices, Vec3 plane, Vec3 outward) {
+		int kept = 0;
+		for (int i = 0; i < vertices.size(); i++) {
+			Vec3 vertex = vertices.get(i);
+			double depth = projection(plane, vertex, outward);
+			// 微小倾角变化时保留支撑多边形，维持原有顶点顺序。
+			if (depth >= -SUPPORT_TOLERANCE) {
+				vertices.set(kept++, vertex.add(outward.scale(depth * 0.5)));
+			}
+		}
+		while (vertices.size() > kept) {
+			vertices.removeLast();
+		}
+	}
+
+	private static double projection(Vec3 point, Vec3 origin, Vec3 axis) {
+		return (point.x - origin.x) * axis.x + (point.y - origin.y) * axis.y + (point.z - origin.z) * axis.z;
 	}
 
 	private static Vec3 edgeContact(OrientedBox first, OrientedBox second, Vec3 normal) {
