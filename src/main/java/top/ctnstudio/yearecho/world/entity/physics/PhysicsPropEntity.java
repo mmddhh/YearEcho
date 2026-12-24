@@ -436,7 +436,6 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 			syncContactRotation();
 		}
 		setPos(position);
-		refreshContactBoundingBox();
 		setDeltaMovement(Vec3.ZERO);
 		setAngularVelocity(0, 0, 0);
 		setAirborne(false);
@@ -705,7 +704,6 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		boolean rotationChanged = !rotation.equals(orientation);
 		rotation.set(orientation);
 		setPos(position.x, position.y, position.z);
-		refreshContactBoundingBox();
 		boolean velocityChanged = getDeltaMovement().distanceToSqr(velocity) > 1.0E-8;
 		setDeltaMovement(velocity);
 		setAngularVelocity((float) angularDegrees.x, (float) angularDegrees.y, (float) angularDegrees.z);
@@ -988,69 +986,77 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 
 	private void tickPhysics() {
 		previousRotation.set(rotation);
-
 		if (level().isClientSide) {
-			tickClientRotation();
-			if (lerpSteps > 0) {
-				Vec3 prevPos = position();
-				OrientedBox prevObb = supportsPropTop() ? EntityContactBoxes.at(this) : null;
-				double nextX = getX() + (lerpX - getX()) / lerpSteps;
-				double nextY = getY() + (lerpY - getY()) / lerpSteps;
-				double nextZ = getZ() + (lerpZ - getZ()) / lerpSteps;
-				lerpSteps--;
-				setPos(nextX, nextY, nextZ);
-				refreshContactBoundingBox();
-				if (prevObb != null) {
-					Vec3 delta = position().subtract(prevPos);
-					if (delta.lengthSqr() > 1.0E-10) {
-						carryTopEntities(prevObb, delta);
-					}
-				}
-			} else {
-				refreshContactBoundingBox();
-			}
+			tickClientMotion();
 			return;
 		}
-		if (level() instanceof ServerLevel server) {
-			if (!respondsToPhysics()) {
-				force = torque = Vec3.ZERO;
-			}
-			if (entityGlue != null) {
-				resolveRopeAnchor(server);
-			} else {
-				if (glueBlock != null && (isPassenger() || (level().hasChunkAt(glueBlock)
-						&& !hasGlueSurface(level(), glueBlock, glueHitPoint, glueFace)))) {
-					detachGlue();
-				}
-			}
-			if (isRigidlyAttached()) {
-				followFixedAnchor();
-				if (entityGlue != null) {
-					PropTicks.deferFixed(server, this);
-				}
-				return;
-			}
-			if (usesRopeSolver() || shouldJoinIsland()) {
-				if (ropeMovable()) {
-					if (isGlued()) {
-						setTopSupport(null);
-					}
-					PropTicks.defer(server, this);
-				} else {
-					wakePhysics();
-				}
-				return;
-			}
-			if (validatePhysicsSleep()) {
-				skippedFreeTick = server.getGameTime();
-				return;
-			}
-		}
+		if (level() instanceof ServerLevel server && deferServerMotion(server)) return;
+
 		tickFreePhysics();
 		if (!rotation.equals(previousRotation) || hasSpin(getAngVelX(), getAngVelY(), getAngVelZ())) {
 			syncContactRotation();
 		}
 		refreshContactBoundingBox();
+	}
+
+	private void tickClientMotion() {
+		tickClientRotation();
+		if (lerpSteps <= 0) {
+			refreshContactBoundingBox();
+			return;
+		}
+
+		Vec3 start = position();
+		OrientedBox support = supportsPropTop() ? EntityContactBoxes.at(this) : null;
+		double x = getX() + (lerpX - getX()) / lerpSteps;
+		double y = getY() + (lerpY - getY()) / lerpSteps;
+		double z = getZ() + (lerpZ - getZ()) / lerpSteps;
+		lerpSteps--;
+		setPos(x, y, z);
+		if (support != null) {
+			carryAfterMove(support, start);
+		}
+	}
+
+	private boolean deferServerMotion(ServerLevel server) {
+		if (!respondsToPhysics()) {
+			force = torque = Vec3.ZERO;
+		}
+		updateAnchor(server);
+		if (isRigidlyAttached()) {
+			followFixedAnchor();
+			if (entityGlue != null) {
+				PropTicks.deferFixed(server, this);
+			}
+			return true;
+		}
+		if (usesRopeSolver() || shouldJoinIsland()) {
+			if (!ropeMovable()) {
+				wakePhysics();
+				return true;
+			}
+			if (isGlued()) {
+				setTopSupport(null);
+			}
+			PropTicks.defer(server, this);
+			return true;
+		}
+		if (!validatePhysicsSleep()) return false;
+
+		skippedFreeTick = server.getGameTime();
+		return true;
+	}
+
+	private void updateAnchor(ServerLevel server) {
+		if (entityGlue != null) {
+			resolveRopeAnchor(server);
+			return;
+		}
+		if (glueBlock == null) return;
+
+		if (isPassenger() || server.hasChunkAt(glueBlock) && !hasGlueSurface(server, glueBlock, glueHitPoint, glueFace)) {
+			detachGlue();
+		}
 	}
 
 	@Override
@@ -1111,7 +1117,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		}
 		double bottom = getBoundingBox().minY;
 		double fall = Math.min(0.0, getDeltaMovement().y - getPhysicsGravity());
-		return !Double.isFinite(fluidSurface(bottom)) && !Double.isFinite(fluidSurface(bottom + fall));
+		return !Double.isFinite(fluidSurface(bottom)) && (fall == 0.0 || !Double.isFinite(fluidSurface(bottom + fall)));
 	}
 
 	private boolean respondsToPhysics() {
@@ -1177,26 +1183,9 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		OrientedBox currentObb = EntityContactBoxes.at(this);
 		double currentBottom = currentObb.bounds().minY;
 		double currentFluidSurface = fluidSurface(currentBottom);
-		boolean inFloatingFluid = Double.isFinite(currentFluidSurface);
+		if (!sticky && !Double.isFinite(currentFluidSurface) && !hasSpin(angX, angY, angZ)
+				&& restOnSupport(currentObb)) return;
 
-		Entity support = findSupportEntity();
-		boolean supported = onGround() || support != null;
-		if (!sticky && !inFloatingFluid
-				&& !isAirborne()
-				&& supported
-				&& getDeltaMovement().lengthSqr() < 1.0E-4
-				&& !hasSpin(angX, angY, angZ)
-				&& isInStaticEquilibrium(currentObb)) {
-			if (support != topSupport) {
-				setTopSupport(support);
-			}
-			if (support != null || hasBlockSupport()) {
-				if (canSleepAfterMotion(true, 0.0)) {
-					sleepPhysics();
-				}
-				return;
-			}
-		}
 		Vec3 prevPos = position();
 		Vec3 prevVel = getDeltaMovement();
 		double drag = getAirDrag();
@@ -1204,7 +1193,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		double vy = prevVel.y - (isNoGravity() ? 0.0 : getPhysicsGravity());
 		double vz = prevVel.z * drag;
 
-		double surface = Math.max(currentFluidSurface, fluidSurface(currentBottom + Math.min(0.0, vy)));
+		double surface = vy < 0 ? Math.max(currentFluidSurface, fluidSurface(currentBottom + vy)) : currentFluidSurface;
 		if (Double.isFinite(surface)) {
 			double targetBottom = surface + getFloatingWaveOffset();
 			if (currentBottom + vy <= targetBottom || (currentBottom <= surface + 0.12 && vy <= 0.12)) {
@@ -1213,10 +1202,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 				vz *= 0.8;
 				stepFloatingPhysics(vx, floatMoveY, vz, angX, angY, angZ);
 				if (supportsPropTop()) {
-					Vec3 delta = position().subtract(prevPos);
-					if (delta.lengthSqr() > 1.0E-10) {
-						carryTopEntities(currentObb, delta);
-					}
+					carryAfterMove(currentObb, prevPos);
 				}
 				return;
 			}
@@ -1230,26 +1216,25 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		resolveFreeMotion(motion, currentObb, prevPos, prevVel);
 	}
 
-	private void resolveFreeMotion(FreeMotion motion, OrientedBox currentObb, Vec3 prevPos, Vec3 prevVel) {
-		boolean grounded = motion.supported && hasBlockSupport();
-		if (grounded) {
-			setTopSupport(null);
-		} else {
-			if (motion.velocity.y <= 0.0) {
-				Entity supportEntity = landOnEntity(prevPos.y);
-				if (supportEntity != null) {
-					double closing = Math.max(0.0, supportEntity.getDeltaMovement().y - motion.velocity.y);
-					Vec3 torque = computeContactTorqueDeg(EntityContactBoxes.at(this), new Vec3(0.0, 1.0, 0.0),
-							getPhysicsGravity() + closing * IMPACT_IMPULSE_FACTOR);
-					motion.torque(torque.x, torque.y, torque.z);
-					motion.land(closing, supportEntity instanceof PhysicsPropEntity ? PROP_RESTITUTION : getBounceRestitution());
-					grounded = motion.supported;
-					if (!grounded) {
-						setTopSupport(null);
-					}
-				}
-			}
+	private boolean restOnSupport(OrientedBox box) {
+		if (isAirborne() || getDeltaMovement().lengthSqr() >= 1.0E-4 || !isInStaticEquilibrium(box)) return false;
+
+		Entity support = findSupportEntity();
+		if (!onGround() && support == null) return false;
+
+		if (support != topSupport) {
+			setTopSupport(support);
 		}
+		if (support == null && !hasBlockSupport(box)) return false;
+
+		if (canSleepAfterMotion(true, 0.0)) {
+			sleepPhysics();
+		}
+		return true;
+	}
+
+	private void resolveFreeMotion(FreeMotion motion, OrientedBox currentObb, Vec3 prevPos, Vec3 prevVel) {
+		boolean grounded = resolveLanding(motion, prevPos.y);
 		horizontalCollision = motion.hitWall;
 		verticalCollision = grounded || motion.hitCeiling;
 		setOnGround(grounded);
@@ -1264,15 +1249,40 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		setDeltaMovement(motion.velocity);
 		setAngularVelocity((float) motion.spin.x, (float) motion.spin.y, (float) motion.spin.z);
 		if (supportsPropTop()) {
-			Vec3 delta = position().subtract(prevPos);
-			if (delta.lengthSqr() > 1.0E-10) {
-				carryTopEntities(currentObb, delta);
-			}
+			carryAfterMove(currentObb, prevPos);
 		}
 		if (motion.hitGround || motion.hitWall) {
 			syncContactRotation();
 			hurtMarked = true;
 			onPhysicsImpact(prevVel, getDeltaMovement(), motion.hitGround, motion.hitWall);
+		}
+	}
+
+	private boolean resolveLanding(FreeMotion motion, double startY) {
+		if (motion.supported && hasBlockSupport(EntityContactBoxes.at(this))) {
+			setTopSupport(null);
+			return true;
+		}
+		if (motion.velocity.y > 0.0) return false;
+
+		Entity support = landOnEntity(startY);
+		if (support == null) return false;
+
+		double closing = Math.max(0.0, support.getDeltaMovement().y - motion.velocity.y);
+		Vec3 torque = computeContactTorqueDeg(EntityContactBoxes.at(this), new Vec3(0.0, 1.0, 0.0),
+				getPhysicsGravity() + closing * IMPACT_IMPULSE_FACTOR);
+		motion.torque(torque.x, torque.y, torque.z);
+		motion.land(closing, support instanceof PhysicsPropEntity ? PROP_RESTITUTION : getBounceRestitution());
+		if (!motion.supported) {
+			setTopSupport(null);
+		}
+		return motion.supported;
+	}
+
+	private void carryAfterMove(OrientedBox previous, Vec3 start) {
+		Vec3 delta = position().subtract(start);
+		if (delta.lengthSqr() > 1.0E-10) {
+			carryTopEntities(previous, delta);
 		}
 	}
 
@@ -1617,7 +1627,6 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 			return null;
 		}
 		setPos(getX(), getY() + contact.lift, getZ());
-		refreshContactBoundingBox();
 		setTopSupport(contact.entity);
 		return contact.entity;
 	}
@@ -1632,8 +1641,8 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		return true;
 	}
 
-	private boolean hasBlockSupport() {
-		var support = FreeMotion.sweep(this, new Vec3(0.0, -0.05, 0.0));
+	private boolean hasBlockSupport(OrientedBox box) {
+		var support = FreeMotion.sweep(this, box, new Vec3(0.0, -0.05, 0.0));
 		return support != null && support.normal().y > UPWARD_NORMAL_RATIO;
 	}
 

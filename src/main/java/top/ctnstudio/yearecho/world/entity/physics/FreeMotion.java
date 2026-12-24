@@ -32,8 +32,7 @@ class FreeMotion {
 		this.friction = friction;
 	}
 
-	static @Nullable OrientedBox.Impact sweep(PhysicsPropEntity body, Vec3 travel) {
-		OrientedBox box = EntityContactBoxes.at(body);
+	static @Nullable OrientedBox.Impact sweep(PhysicsPropEntity body, OrientedBox box, Vec3 travel) {
 		var bounds = box.bounds().expandTowards(travel).inflate(SKIN);
 		OrientedBox.Impact first = null;
 		for (var shape : body.level().getBlockCollisions(body, bounds)) {
@@ -51,17 +50,13 @@ class FreeMotion {
 	}
 
 	static void separate(PhysicsPropEntity body, @Nullable FreeMotion motion) {
+		separate(body, EntityContactBoxes.at(body), motion);
+	}
+
+	private static void separate(PhysicsPropEntity body, OrientedBox initial, @Nullable FreeMotion motion) {
 		for (int pass = 0; pass < CONTACT_PASSES; pass++) {
-			OrientedBox box = EntityContactBoxes.at(body);
-			Vec3 correction = Vec3.ZERO;
-			for (var shape : body.level().getBlockCollisions(body, box.bounds())) {
-				for (var obstacle : shape.toAabbs()) {
-					Vec3 delta = box.minimumTranslationVector(OrientedBox.fromAabb(obstacle));
-					if (delta != null && delta.lengthSqr() > correction.lengthSqr()) {
-						correction = delta;
-					}
-				}
-			}
+			OrientedBox box = pass == 0 ? initial : EntityContactBoxes.at(body);
+			Vec3 correction = deepestPenetration(body, box);
 			if (correction.lengthSqr() < 1.0E-14) {
 				return;
 			}
@@ -70,6 +65,19 @@ class FreeMotion {
 				motion.resolve(body, correction.normalize());
 			}
 		}
+	}
+
+	private static Vec3 deepestPenetration(PhysicsPropEntity body, OrientedBox box) {
+		Vec3 correction = Vec3.ZERO;
+		for (var shape : body.level().getBlockCollisions(body, box.bounds())) {
+			for (var obstacle : shape.toAabbs()) {
+				Vec3 delta = box.minimumTranslationVector(OrientedBox.fromAabb(obstacle));
+				if (delta != null && delta.lengthSqr() > correction.lengthSqr()) {
+					correction = delta;
+				}
+			}
+		}
+		return correction;
 	}
 
 	private static double adjust(double current, double change) {
@@ -86,7 +94,7 @@ class FreeMotion {
 		double fraction = 1.0 / steps;
 		boolean sticky = body.sticksOnContact();
 		if (!sticky) {
-			separate(body, this);
+			separate(body, initial, this);
 		}
 		for (int step = 0; step < steps; step++) {
 			if (sticky && StickyContact.attach(body, velocity.scale(fraction))) {
@@ -119,7 +127,7 @@ class FreeMotion {
 			if (!travel.equals(desired)) {
 				velocity = travel.scale(1.0 / remaining);
 			}
-			OrientedBox.Impact impact = sweep(body, travel);
+			OrientedBox.Impact impact = sweep(body, EntityContactBoxes.at(body), travel);
 			if (impact == null) {
 				body.setPos(body.position().add(travel));
 				return;
