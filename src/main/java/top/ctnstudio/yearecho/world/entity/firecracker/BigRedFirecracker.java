@@ -522,7 +522,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		double radiusSqr = radius * radius;
 		for (var node : sections) {
 			if (node.pos.distanceToSqr(field.origin()) <= radiusSqr) {
-				light(server, node, owner, INITIAL_DELAY);
+				light(server, node, owner, POP_INTERVAL);
 			}
 		}
 	}
