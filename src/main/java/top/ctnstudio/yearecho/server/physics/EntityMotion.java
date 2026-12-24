@@ -25,6 +25,7 @@ import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.world.entity.physics.SegmentContacts;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -272,18 +273,19 @@ public class EntityMotion {
 
 	private static void finishWakeSamples(ServerLevel server) {
 		WakeState state = WAKE_STATES.get(server);
-		if (state == null) {
-			return;
-		}
-		List<Entity> landings = List.copyOf(state.landings);
-		state.landings.clear();
-		for (Entity entity : landings) {
-			sampleWakeMotion(server, state, entity, false);
-		}
-		List<Entity> passengers = List.copyOf(state.passengers);
-		state.passengers.clear();
-		for (Entity entity : passengers) {
-			sampleWakeMotion(server, state, entity, true);
+		if (state == null) return;
+
+		drainWakeSamples(server, state, state.landings, false);
+		drainWakeSamples(server, state, state.passengers, true);
+	}
+
+	private static void drainWakeSamples(ServerLevel server, WakeState state, Set<Entity> queued, boolean allowSweep) {
+		if (queued.isEmpty()) return;
+
+		var pending = new ArrayList<>(queued);
+		queued.clear();
+		for (Entity entity : pending) {
+			sampleWakeMotion(server, state, entity, allowSweep);
 		}
 	}
 
@@ -312,7 +314,7 @@ public class EntityMotion {
 		AABB bounds = previous != null ? current.sweptBounds(previous) : current.bounds;
 		bounds = bounds.inflate(CONTACT_EPSILON);
 		SectionRange range = new SectionRange(bounds);
-		Set<Entity> candidates = state.candidates(range);
+		var candidates = state.candidates(range);
 		if (candidates.isEmpty()) {
 			return;
 		}
@@ -327,15 +329,14 @@ public class EntityMotion {
 				end = EntityContactBoxes.at(entity);
 				start = previous != null ? previous.restoreBox(entity, current, end) : null;
 			}
-			boolean sideOnly = sleeper instanceof PhysicsPropEntity prop && !(entity instanceof PhysicsPropEntity)
-					&& EntityMovementContacts.yieldsToOrdinaryEntities(prop) && !EntityMovementContacts.canCollide(prop, entity);
-			if (!wakeContact(start, end, target, sideOnly)) continue;
+			if (!wakeContact(start, end, target, sideContactOnly(entity, sleeper))) continue;
+
 			if (sleeper instanceof PhysicsPropEntity prop) {
 				prop.wakePhysics();
-			} else {
-				if (sleeper instanceof ISegmentedBody body) {
-					body.wakePhysics();
-				}
+				continue;
+			}
+			if (sleeper instanceof ISegmentedBody body) {
+				body.wakePhysics();
 			}
 		}
 	}
@@ -345,11 +346,17 @@ public class EntityMotion {
 	}
 
 	private static boolean canWake(ServerLevel server, Entity entity, Entity sleeper, @Nullable OrientedBox target, AABB bounds) {
-		if (target == null || !activeIn(server, sleeper) || !bounds.intersects(target.bounds())) return false;
+		if (target == null || !bounds.intersects(target.bounds()) || !activeIn(server, sleeper)) return false;
 
 		if (sleeper instanceof PhysicsPropEntity prop && !EntityMovementContacts.canWakeSleepingProp(entity, prop)) return false;
 
 		return !(sleeper instanceof ISegmentedBody) || entity instanceof LivingEntity || entity instanceof IPhysicsBody;
+	}
+
+	private static boolean sideContactOnly(Entity mover, Entity sleeper) {
+		if (!(sleeper instanceof PhysicsPropEntity prop) || mover instanceof PhysicsPropEntity) return false;
+
+		return EntityMovementContacts.yieldsToOrdinaryEntities(prop) && !EntityMovementContacts.canCollide(prop, mover);
 	}
 
 	private static boolean wakeContact(
@@ -360,16 +367,20 @@ public class EntityMotion {
 		if (sideOnly ? hasSideContact(end, target) : Double.isFinite(end.sweep(target, Vec3.ZERO))) {
 			return true;
 		}
-		if (start == null || start.parts().size() != end.parts().size()) {
-			return false;
-		}
-		for (int index = 0; index < start.parts().size(); index++) {
-			OrientedBox first = start.parts().get(index);
-			OrientedBox last = end.parts().get(index);
+		if (start == null) return false;
+
+		var from = start.parts();
+		var to = end.parts();
+		if (from.size() != to.size()) return false;
+
+		var obstacles = target.parts();
+		for (int index = 0; index < from.size(); index++) {
+			OrientedBox first = from.get(index);
+			OrientedBox last = to.get(index);
 			if (first.halfExtents().distanceToSqr(last.halfExtents()) > 1.0E-14) {
 				continue;
 			}
-			for (OrientedBox part : target.parts()) {
+			for (OrientedBox part : obstacles) {
 				double hit = first.sweep(last, part, part);
 				if (Double.isFinite(hit) && (!sideOnly
 						|| hasSideContact(first.move(last.center().subtract(first.center()).scale(hit)), part))) {
@@ -658,10 +669,16 @@ public class EntityMotion {
 		private final Set<PhysicsPropEntity> freeWakes = new LinkedHashSet<>();
 		private Sample scratch = new Sample();
 
-		private Set<Entity> candidates(SectionRange range) {
+		private Collection<Entity> candidates(SectionRange range) {
 			if (!range.isBounded()) {
-				return new LinkedHashSet<>(sleepers.keySet());
+				return new ArrayList<>(sleepers.keySet());
 			}
+			// 唤醒会移除同组成员，遍历前保留快照。单区段内的实体已经去重。
+			if (large.isEmpty() && range.isSingle()) {
+				Set<Entity> occupants = sections.get(SectionPos.asLong(range.minX, range.minY, range.minZ));
+				return occupants == null ? List.of() : new ArrayList<>(occupants);
+			}
+
 			Set<Entity> result = null;
 			for (int x = range.minX; x <= range.maxX; x++) {
 				for (int y = range.minY; y <= range.maxY; y++) {
@@ -670,7 +687,7 @@ public class EntityMotion {
 			}
 			if (result != null) return result;
 
-			return large.isEmpty() ? Set.of() : new LinkedHashSet<>(large);
+			return large.isEmpty() ? List.of() : new ArrayList<>(large);
 		}
 
 		private @Nullable Set<Entity> collectRow(SectionRange range, int x, int y, @Nullable Set<Entity> result) {
@@ -718,6 +735,10 @@ public class EntityMotion {
 			maxX = SectionPos.blockToSectionCoord(bounds.maxX);
 			maxY = SectionPos.blockToSectionCoord(bounds.maxY);
 			maxZ = SectionPos.blockToSectionCoord(bounds.maxZ);
+		}
+
+		private boolean isSingle() {
+			return minX == maxX && minY == maxY && minZ == maxZ;
 		}
 
 		private boolean isBounded() {

@@ -65,18 +65,16 @@ public class PropTicks {
 	public static void wakeSleepingGroup(PhysicsPropEntity prop) {
 		//noinspection SuspiciousMethodCalls
 		Participants participants = LEVELS.get(prop.level());
-		if (participants == null) {
-			return;
-		}
+		if (participants == null) return;
+
 		SleepingGroup group = participants.sleeping.get(prop);
-		if (group != null) {
-			for (PhysicsPropEntity member : group.members) {
-				participants.sleeping.remove(member);
-			}
-			for (PhysicsPropEntity member : group.members) {
-				if (member != prop && !member.isRemoved() && member.level() == prop.level()) {
-					member.wakePhysics();
-				}
+		if (group == null) return;
+
+		// 先解除整组关系，避免成员在 wakePhysics 中递归唤醒同一组。
+		participants.unregisterGroup(group);
+		for (PhysicsPropEntity member : group.members) {
+			if (member != prop && !member.isRemoved() && member.level() == prop.level()) {
+				member.wakePhysics();
 			}
 		}
 	}
@@ -86,10 +84,7 @@ public class PropTicks {
 		if (participants == null) {
 			return;
 		}
-		SleepingGroup group = new SleepingGroup(members);
-		for (PhysicsPropEntity member : members) {
-			participants.sleeping.put(member, group);
-		}
+		participants.registerGroup(new SleepingGroup(members));
 		for (PhysicsPropEntity member : members) {
 			member.sleepPhysics();
 			PropRopeSolver.forgetMotion(member);
@@ -196,10 +191,7 @@ public class PropTicks {
 	}
 
 	private static void validateSleepingGroups(ServerLevel level, Participants participants) {
-		if (participants.sleeping.isEmpty()) {
-			return;
-		}
-		for (PhysicsPropEntity member : List.copyOf(participants.sleeping.keySet())) {
+		for (PhysicsPropEntity member : participants.sleepingMembers()) {
 			if (!participants.sleeping.containsKey(member)) {
 				continue;
 			}
@@ -237,5 +229,29 @@ public class PropTicks {
 		final Map<PhysicsPropEntity, Runnable> afterMotion = new IdentityHashMap<>();
 		final Map<UUID, Set<UUID>> children = new HashMap<>();
 		final Map<PhysicsPropEntity, SleepingGroup> sleeping = new IdentityHashMap<>();
+
+		private List<PhysicsPropEntity> sleepSnapshot = List.of();
+
+		private void registerGroup(SleepingGroup group) {
+			for (PhysicsPropEntity member : group.members) {
+				sleeping.put(member, group);
+			}
+			sleepSnapshot = List.of();
+		}
+
+		private void unregisterGroup(SleepingGroup group) {
+			for (PhysicsPropEntity member : group.members) {
+				sleeping.remove(member);
+			}
+			sleepSnapshot = List.of();
+		}
+
+		// 校验过程中可能整组唤醒。成员不变时跨刻复用原快照。
+		private List<PhysicsPropEntity> sleepingMembers() {
+			if (sleepSnapshot.isEmpty() && !sleeping.isEmpty()) {
+				sleepSnapshot = List.copyOf(sleeping.keySet());
+			}
+			return sleepSnapshot;
+		}
 	}
 }

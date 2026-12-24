@@ -588,12 +588,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 	}
 
 	public boolean canSleepAfterMotion(boolean supported, double ropeExcess) {
-		if (!supported
-				|| ropeExcess > PropRestState.TOLERANCE
-				|| !respondsToPhysics()
-				|| getDeltaMovement().lengthSqr() > PropRestState.TOLERANCE * PropRestState.TOLERANCE
-				|| spinSpeedSqr(getAngVelX(), getAngVelY(), getAngVelZ()) > SLEEP_SPIN_SQR
-				|| Double.isFinite(fluidSurface(getBoundingBox().minY))) {
+		if (!supported || ropeExcess > PropRestState.TOLERANCE || !respondsToPhysics() || !quietForSleep()) {
 			rest = null;
 			return false;
 		}
@@ -606,7 +601,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		Vec3 anchorPoint = anchor == null ? null : ropeAnchorPoint(anchor);
 		Vec3 supportPoint = supportSample();
 		if (rest == null || !rest.continuous(tick)
-				|| rest.matches(position(), rotation, rotationRadius(), anchorPoint, supportPoint)) {
+				|| rest.hasDrifted(position(), rotation, rotationRadius(), anchorPoint, supportPoint)) {
 			rest = new PropRestState(position(), rotation, anchorPoint, supportPoint, tick);
 		}
 		if (!rest.ready(tick)) {
@@ -617,6 +612,13 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 			return false;
 		}
 		return true;
+	}
+
+	private boolean quietForSleep() {
+		if (getDeltaMovement().lengthSqr() > PropRestState.TOLERANCE * PropRestState.TOLERANCE) return false;
+		if (spinSpeedSqr(getAngVelX(), getAngVelY(), getAngVelZ()) > SLEEP_SPIN_SQR) return false;
+
+		return !Double.isFinite(fluidSurface(getBoundingBox().minY));
 	}
 
 	private double rotationRadius() {
@@ -657,18 +659,20 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		if (anchor != null && !(anchor instanceof PhysicsPropEntity prop && prop.isPhysicsSleeping())) {
 			previousRopeAnchorPoint(anchor);
 		}
-		if (rest == null
-				|| !respondsToPhysics()
-				|| (entityGlue != null
-				&& (anchor == null || !anchor.isAlive()))
-				|| (topSupport != null
-				&& (!canStandOn(topSupport)
-				|| !sameSupportSize(topSupport.getBoundingBox())))
-				|| rest.matches(position(), rotation, rotationRadius(), anchor == null ? null : ropeAnchorPoint(anchor),
-				supportSample()) || !rest.blocksUnchanged(level())) {
+		if (!sleepStillValid(anchor)) {
 			wakePhysics();
 		}
 		return physicsSleeping;
+	}
+
+	private boolean sleepStillValid(@Nullable Entity anchor) {
+		if (rest == null || !respondsToPhysics()) return false;
+		if (entityGlue != null && (anchor == null || !anchor.isAlive())) return false;
+		if (topSupport != null && (!canStandOn(topSupport) || !sameSupportSize(topSupport.getBoundingBox()))) return false;
+
+		Vec3 anchorPoint = anchor == null ? null : ropeAnchorPoint(anchor);
+		return !rest.hasDrifted(position(), rotation, rotationRadius(), anchorPoint, supportSample())
+				&& rest.blocksUnchanged(level());
 	}
 
 	private boolean sameSupportSize(AABB current) {

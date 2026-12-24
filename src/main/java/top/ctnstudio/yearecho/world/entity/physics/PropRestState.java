@@ -31,11 +31,11 @@ class PropRestState {
 		this.lastTick = tick;
 	}
 
-	private static boolean near(@Nullable Vec3 first, @Nullable Vec3 second) {
+	private static boolean pointMoved(@Nullable Vec3 first, @Nullable Vec3 second) {
 		return first == null || second == null ? first != second : !(first.distanceToSqr(second) <= TOLERANCE * TOLERANCE);
 	}
 
-	boolean matches(
+	boolean hasDrifted(
 			Vec3 current,
 			Quaternionf rotation,
 			double radius,
@@ -44,7 +44,7 @@ class PropRestState {
 		double dot = Math.clamp(Math.abs(orientation.dot(rotation)), 0.0, 1.0);
 		double rimTravel = 2.0 * radius * Math.sqrt(1.0 - dot * dot);
 		return !(current.distanceTo(position) + rimTravel <= TOLERANCE)
-				|| near(anchor, anchorPoint) || near(support, supportPoint);
+				|| pointMoved(anchor, anchorPoint) || pointMoved(support, supportPoint);
 	}
 
 	boolean continuous(long tick) {
@@ -73,14 +73,13 @@ class PropRestState {
 		int maxX = Mth.floor(bounds.maxX + TOLERANCE);
 		int maxY = Mth.floor(bounds.maxY + TOLERANCE);
 		int maxZ = Mth.floor(bounds.maxZ + TOLERANCE);
+		if (!level.hasChunksAt(minX, minZ, maxX, maxZ)) return false;
+
 		int count = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
 		watchedPositions = new BlockPos[count];
 		watchedStates = new BlockState[count];
 		int index = 0;
 		for (BlockPos cursor : BlockPos.betweenClosed(minX, minY, minZ, maxX, maxY, maxZ)) {
-			if (!level.hasChunkAt(cursor)) {
-				return false;
-			}
 			BlockState state = level.getBlockState(cursor);
 			if (state.getBlock().hasDynamicShape() || state.hasBlockEntity()) {
 				return false;
@@ -92,11 +91,12 @@ class PropRestState {
 	}
 
 	boolean blocksUnchanged(Level level) {
-		for (int index = 0; index < watchedPositions.length; index++) {
-			BlockPos pos = watchedPositions[index];
-			if (!level.hasChunkAt(pos) || level.getBlockState(pos) != watchedStates[index]) {
-				return false;
-			}
+		BlockPos min = watchedPositions[0];
+		BlockPos max = watchedPositions[watchedPositions.length - 1];
+		if (!level.hasChunksAt(min.getX(), min.getZ(), max.getX(), max.getZ())) return false;
+
+		for (int i = 0; i < watchedPositions.length; i++) {
+			if (level.getBlockState(watchedPositions[i]) != watchedStates[i]) return false;
 		}
 		return true;
 	}
