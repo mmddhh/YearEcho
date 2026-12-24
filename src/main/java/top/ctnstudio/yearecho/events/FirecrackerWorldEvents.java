@@ -339,8 +339,7 @@ public class FirecrackerWorldEvents {
 	public static void applyBigRedBlast(ServerLevel server, BigRedFirecracker source, BlastField field,
 			double radius, @Nullable UUID owner) {
 		Vec3 center = field.origin();
-		pushFromBigRed(source, field, radius);
-		source.igniteNearestUnlit(server, owner, center, radius);
+		source.applyStringBlast(server, owner, field, radius);
 		for (Entity entity : chainEntities(server, source, center, radius)) {
 			if (entity instanceof FireworkTubeEntity || entity instanceof LargeFireworkTubeEntity) continue;
 			if (entity instanceof ItemEntity drop) {
@@ -348,16 +347,16 @@ public class FirecrackerWorldEvents {
 				if (stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()) || stack.is(YearEchoItems.FIREWORK_TUBE_NORMAL.get())
 						|| stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) continue;
 			}
-			pushFromBigRed(entity, field, radius);
+			if (entity instanceof BigRedFirecracker red) {
+				red.applyStringBlast(server, owner, field, radius);
+				continue;
+			}
+			pushFromBigRed(entity, field);
 			igniteChainEntity(server, entity, owner, center);
 		}
 	}
 
-	private static void pushFromBigRed(Entity entity, BlastField field, double radius) {
-		if (entity instanceof BigRedFirecracker red) {
-			red.applyBlastImpulse(field, radius, 0.5F, 1);
-			return;
-		}
+	private static void pushFromBigRed(Entity entity, BlastField field) {
 		if (entity instanceof IPhysicsBody body) {
 			body.applyBlastImpulse(field, 0.5F, 1);
 			return;
