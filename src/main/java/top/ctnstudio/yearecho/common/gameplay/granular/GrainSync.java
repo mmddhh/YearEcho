@@ -127,27 +127,25 @@ public record GrainSync(int kind, ResourceLocation dimension, UUID namespace, lo
 		}
 		var ledger = RegionLedger.get(level);
 		var entry = ledger.find(key, now);
-		boolean accepted = false;
-		if (kind == UPDATE) {
-			if (player.isSpectator() || !namespace.equals(ledger.namespace()) || !snapshot.valid(false)) {
-				return null;
-			}
-			if (!writer(player, chunk)) {
-				return null;
-			}
-			for (var bin : snapshot.bins()) {
-				int y = ((bin.cell() >>> 12) & 16383) / 4 - 2048;
-				if (level.isOutsideBuildHeight(y)) {
-					return null;
-				}
-			}
-			accepted = version == (entry == null ? 0 : entry.version());
-			if (accepted) {
-				entry = ledger.update(key, now, version, snapshot);
-			}
+		if (kind == UPDATE && !canUpdate(player, chunk, ledger)) return null;
+
+		boolean accepted = kind == UPDATE && version == (entry == null ? 0 : entry.version());
+		if (accepted) {
+			entry = ledger.update(key, now, version, snapshot);
 		}
 		return new GrainSync(accepted ? ACK : DATA, dimension, ledger.namespace(), key, entry == null ? 0 : entry.version(),
 				entry == null ? now : entry.tick(), accepted || entry == null ? GrainSnapshot.EMPTY : entry.snapshot());
+	}
+
+	private boolean canUpdate(ServerPlayer player, ChunkPos chunk, RegionLedger ledger) {
+		if (player.isSpectator() || !namespace.equals(ledger.namespace())) return false;
+		if (!writer(player, chunk) || !snapshot.valid(false)) return false;
+
+		for (var bin : snapshot.bins()) {
+			int y = ((bin.cell() >>> 12) & 16383) / 4 - 2048;
+			if (player.serverLevel().isOutsideBuildHeight(y)) return false;
+		}
+		return true;
 	}
 
 	private void storeVessel(ServerPlayer player) {

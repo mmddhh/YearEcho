@@ -77,40 +77,45 @@ public record GrainSnapshot(List<Bin> bins) {
 	}
 
 	public GrainSnapshot withoutPaper() {
-		if (bins.stream().noneMatch(Bin::paper)) {
-			return this;
+		for (int i = 0; i < bins.size(); i++) {
+			if (!bins.get(i).paper()) continue;
+
+			var material = new ArrayList<Bin>(bins.size() - 1);
+			material.addAll(bins.subList(0, i));
+			for (int j = i + 1; j < bins.size(); j++) {
+				Bin bin = bins.get(j);
+				if (!bin.paper()) {
+					material.add(bin);
+				}
+			}
+			return material.isEmpty() ? EMPTY : new GrainSnapshot(material);
 		}
-		return new GrainSnapshot(bins.stream().filter(bin -> !bin.paper()).toList());
+		return this;
 	}
 
 	public boolean valid(boolean vessel) {
-		if (bins.size() > (vessel ? 128 : MAX_BINS)) {
-			return false;
-		}
+		if (bins.size() > (vessel ? 128 : MAX_BINS)) return false;
+
+		int maxAmount = vessel ? CAPACITY : MAX_TOTAL;
+		int maxPaper = vessel ? PAPER_LIMIT : 4096;
 		int total = 0, paper = 0;
 		for (Bin bin : bins) {
-			if (bin.remaining < 0 || bin.remaining > RegionLedger.LIFETIME || vessel && bin.remaining != 0) {
-				return false;
-			}
-			if (bin.amount <= 0 || bin.amount > CAPACITY) {
-				return false;
-			}
-			if (vessel && (bin.cell < 0 || bin.cell >= 4)) {
-				return false;
-			}
-			if (!vessel && !bin.paper() && (bin.cell >>> 26) > (GrainTool.isSnow(bin.state) ? 4 : 0)) {
-				return false;
-			}
+			if (bin.amount <= 0 || bin.amount > CAPACITY) return false;
+			if (bin.remaining < 0 || bin.remaining > (vessel ? 0 : RegionLedger.LIFETIME)) return false;
+			if (vessel && (bin.cell < 0 || bin.cell >= 4)) return false;
+
+			total += bin.amount;
+			if (total > maxAmount) return false;
+
 			if (bin.paper()) {
 				paper += bin.amount;
-			} else {
-				if (!GrainTool.isPowder(bin.state) || bin.state != bin.state.getBlock().defaultBlockState()) {
-					return false;
-				}
+				if (paper > maxPaper) return false;
+				continue;
 			}
-			total += bin.amount;
+			if (!GrainTool.isPowder(bin.state) || bin.state != bin.state.getBlock().defaultBlockState()) return false;
+			if (!vessel && (bin.cell >>> 26) > (GrainTool.isSnow(bin.state) ? 4 : 0)) return false;
 		}
-		return total <= (vessel ? CAPACITY : MAX_TOTAL) && paper <= (vessel ? PAPER_LIMIT : 4096);
+		return true;
 	}
 
 	public long fingerprint() {

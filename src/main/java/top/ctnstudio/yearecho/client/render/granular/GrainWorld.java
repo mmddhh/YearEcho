@@ -288,12 +288,33 @@ class GrainWorld {
 	}
 
 	private void retire(GrainBatch batch, long now, int demand) {
+		boolean protect = !tools.vessels.isEmpty() || !tools.changes.isEmpty();
+		int retiring = releaseExpired(batch, now, protect);
+		int excess = live - retiring + demand - budget;
+		if (excess <= 0 && pages.size() < MAX_PAGES && slots + pending.size() * 3 < batch.pageLimit()) return;
+
+		// 保持创建顺序，优先淘汰最早的可回收批次。
+		for (Page page : pages) {
+			if (page.retiring >= 0 || page.carried || page.expire) continue;
+
+			if (protect) {
+				page.expire = true;
+			} else {
+				page.retiring = now;
+			}
+			excess -= page.start.count;
+			if (excess <= 0) break;
+		}
+	}
+
+	private int releaseExpired(GrainBatch batch, long now, boolean protect) {
 		int retiring = 0;
-		var it = pages.iterator();
-		while (it.hasNext()) {
-			var page = it.next();
+		int kept = 0;
+		// 原地压紧存活页，避免批量到期时每删除一页都搬移后续元素。
+		for (int i = 0; i < pages.size(); i++) {
+			Page page = pages.get(i);
 			if (page.expires - now <= RETIRE_TICKS && page.retiring < 0) {
-				if (page.carried || !tools.vessels.isEmpty() || !tools.changes.isEmpty()) {
+				if (page.carried || protect) {
 					page.expire = true;
 					page.expires = now + RegionLedger.LIFETIME;
 				} else {
@@ -301,37 +322,24 @@ class GrainWorld {
 				}
 			}
 			if (page.dead || page.retiring >= 0 && now - page.retiring >= RETIRE_TICKS) {
-				it.remove();
 				live -= page.start.count;
 				slots -= (page.start.count + 127) / 128;
 				batch.release(page.id);
-			} else {
-				if (page.retiring >= 0) {
-					retiring += page.start.count;
-				}
-			}
-		}
-		int excess = live - retiring + demand - budget;
-		if (excess <= 0 && pages.size() < MAX_PAGES && slots + pending.size() * 3 < batch.pageLimit()) {
-			return;
-		}
-		// 分配顺序就是创建顺序，按顺序淘汰旧批次可省去每帧排序。
-		for (Page page : pages) {
-			if (page.retiring >= 0 || page.carried || page.expire) {
 				continue;
 			}
-			if (tools.vessels.isEmpty() && tools.changes.isEmpty()) {
-				page.retiring = now;
-			} else {
-				if (!page.expire) {
-					page.expire = true;
-				}
+
+			if (page.retiring >= 0) {
+				retiring += page.start.count;
 			}
-			excess -= page.start.count;
-			if (excess <= 0) {
-				break;
+			if (kept != i) {
+				pages.set(kept, page);
 			}
+			kept++;
 		}
+		if (kept < pages.size()) {
+			pages.subList(kept, pages.size()).clear();
+		}
+		return retiring;
 	}
 
 	float submit(GrainBatch batch, Vec3 eye, GrainOptions options, float partial, float seconds, Matrix4f view) {
@@ -363,15 +371,7 @@ class GrainWorld {
 			occupied.clear();
 			return 0;
 		}
-		boolean filtering = false;
-		for (var page : pages) {
-			filtering |= page.clear || page.expire;
-		}
-		if (filtering) {
-			for (var v : tools.vessels.values()) {
-				tools.changes.add(new ToolScene.Change(v, ToolScene.PROTECT));
-			}
-		}
+		boolean filtering = protectVessels();
 		// 地形视锥会扩展到包含相机所在区块，颗粒可见性应按实际投影判断。
 		boolean sameView = measuredEye != null && measuredEye.distanceToSqr(eye) < .0025 && measuredView.equals(view, .002f);
 		visible = changed || bounds == null || bounds.distanceToSqr(eye) < (distance + 8.) * (distance + 8.)
@@ -380,6 +380,27 @@ class GrainWorld {
 		if (!visible && idle && lastStep == now) {
 			return 0;
 		}
+		prepareTerrain(eye, partial, distance);
+		seconds = simulationStep(now, seconds, changed || filtering);
+		terrain.upload(batch, eye, tools, seconds, distance);
+		submitPages(batch, eye, now, partial, detail, distance);
+		requestObservation(batch, now, eye, view);
+		return seconds;
+	}
+
+	private boolean protectVessels() {
+		for (Page page : pages) {
+			if (!page.clear && !page.expire) continue;
+
+			for (var vessel : tools.vessels.values()) {
+				tools.changes.add(new ToolScene.Change(vessel, ToolScene.PROTECT));
+			}
+			return true;
+		}
+		return false;
+	}
+
+	private void prepareTerrain(Vec3 eye, float partial, int distance) {
 		for (var page : pages) {
 			if (!page.sampled) {
 				terrain.request(page.start.origin, 1.5);
@@ -395,28 +416,19 @@ class GrainWorld {
 			}
 		}
 		terrain.prepare(eye, partial, distance, tools);
-		// 时间步长为零时仍更新视图并绘制缓存姿态。每个游戏刻至少重新检查一次世界状态。
-		// 尚未完成的 GPU 回读可能仍是爆炸前的休眠状态。
+	}
+
+	private float simulationStep(long now, float seconds, boolean changed) {
 		if (tools.hasBlasts()) {
 			blastUntil = now + 20;
 		}
-		boolean interaction = changed || filtering || now < blastUntil || terrain.needsStep();
-		if ((!awake || !fastMotion) && !interaction) {
-			if (lastStep == now) {
-				seconds = 0;
-			} else {
-				if (seconds > 0) {
-					seconds = 1f / 120;
-				}
-			}
-		}
-		if (seconds > 0) {
-			lastStep = now;
-		}
-		terrain.upload(batch, eye, tools, seconds, distance);
-		submitPages(batch, eye, now, partial, detail, distance);
-		requestObservation(batch, now, eye, view);
-		return seconds;
+		// 静止时每刻只推进一次，零步长仍绘制缓存姿态。爆炸后的回读可能尚未完成。
+		boolean idle = !changed && now >= blastUntil && !terrain.needsStep() && (!awake || !fastMotion);
+		if (idle && lastStep == now) return 0;
+		if (seconds <= 0) return seconds;
+
+		lastStep = now;
+		return idle ? 1f / 120 : seconds;
 	}
 
 	private void adaptRange(GrainOptions options, float seconds) {

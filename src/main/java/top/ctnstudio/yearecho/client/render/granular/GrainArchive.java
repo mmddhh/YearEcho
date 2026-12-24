@@ -35,6 +35,8 @@ import java.util.UUID;
  * 以上次确认的区块和容器状态为基准，核对本地观测到的颗粒。
  */
 class GrainArchive {
+	private static final List<ChunkPos> REQUEST_ORDER = requestOrder();
+
 	private final ClientLevel level;
 	private final GrainWorld world;
 	// 记录只属于当前 ClientLevel。玩家进入世界时，初始状态由服务端提供。
@@ -117,15 +119,22 @@ class GrainArchive {
 
 	void tick() {
 		long now = level.getGameTime();
-		if (lastTick == now) {
-			return;
-		}
+		if (lastTick == now) return;
+
 		lastTick = now;
 		var player = Minecraft.getInstance().player;
-		if (player == null || player.level() != level) {
-			return;
-		}
-		var center = player.chunkPosition();
+		if (player == null || player.level() != level) return;
+
+		ChunkPos center = player.chunkPosition();
+		applyReplies(now);
+		requested.values().removeIf(time -> now - time > 80);
+		writing.values().removeIf(entry -> now - entry.tick() > 80);
+		revisions.keySet().removeIf(key -> !resident.contains(key)
+				&& (Math.abs(center.x - ChunkPos.getX(key)) > 3 || Math.abs(center.z - ChunkPos.getZ(key)) > 3));
+		requestNext(center, now);
+	}
+
+	private void applyReplies(long now) {
 		for (var message : replies.values()) {
 			long key = message.key();
 			var entry = new RegionLedger.Entry(message.version(), message.tick(), message.snapshot().withoutPaper());
@@ -134,7 +143,8 @@ class GrainArchive {
 					&& now - local.tick() <= RegionLedger.LIFETIME) {
 				entry = local;
 			}
-			if (!resident.contains(key) && !clearing.contains(key) && !entry.snapshot().empty() && level.hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key))) {
+			boolean missing = !resident.contains(key) && !clearing.contains(key);
+			if (missing && !entry.snapshot().empty() && level.hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key))) {
 				restore(key, entry, now);
 				resident.add(key);
 				populated.add(key);
@@ -145,26 +155,31 @@ class GrainArchive {
 			revisions.put(key, message.version());
 		}
 		replies.clear();
-		requested.values().removeIf(time -> now - time > 80);
-		writing.values().removeIf(entry -> now - entry.tick() > 80);
-		revisions.keySet().removeIf(k -> !resident.contains(k) && center.getChessboardDistance(new ChunkPos(k)) > 3);
-		for (int radius = 0; radius <= 2; radius++) {
-			for (int x = -radius; x <= radius; x++) {
-				for (int z = -radius; z <= radius; z++) {
-					if (Math.max(Math.abs(x), Math.abs(z)) != radius) {
-						continue;
-					}
-					long key = ChunkPos.asLong(center.x + x, center.z + z);
-					if (revisions.containsKey(key) || requested.containsKey(key) || replies.containsKey(key)
-							|| !level.hasChunk(center.x + x, center.z + z)) {
-						continue;
-					}
-					requested.put(key, now);
-					send(GrainSync.REQUEST, key, 0, 0, GrainSnapshot.EMPTY);
-					return;
-				}
+	}
+
+	private void requestNext(ChunkPos center, long now) {
+		for (ChunkPos offset : REQUEST_ORDER) {
+			int x = center.x + offset.x;
+			int z = center.z + offset.z;
+			long key = ChunkPos.asLong(x, z);
+			if (revisions.containsKey(key) || requested.containsKey(key) || !level.hasChunk(x, z)) continue;
+
+			requested.put(key, now);
+			send(GrainSync.REQUEST, key, 0, 0, GrainSnapshot.EMPTY);
+			return;
+		}
+	}
+
+	private static List<ChunkPos> requestOrder() {
+		var offsets = new ArrayList<ChunkPos>();
+		for (int x = -2; x <= 2; x++) {
+			for (int z = -2; z <= 2; z++) {
+				offsets.add(new ChunkPos(x, z));
 			}
 		}
+		// 稳定排序保持同一圈内先 x 后 z 的请求顺序。
+		offsets.sort(Comparator.comparingInt(p -> Math.max(Math.abs(p.x), Math.abs(p.z))));
+		return List.copyOf(offsets);
 	}
 
 	private void restore(long key, RegionLedger.Entry entry, long now) {
