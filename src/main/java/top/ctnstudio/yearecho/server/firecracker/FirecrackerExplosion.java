@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.api.physics.BlastField;
+import top.ctnstudio.yearecho.events.FirecrackerWorldEvents;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
@@ -57,6 +58,7 @@ public class FirecrackerExplosion {
 	private static final double LIGHT_KNOCKBACK_STRENGTH = 0.28;
 	private static final double LIGHT_KNOCKBACK_MIN_LIFT = 0.08;
 	private static final double CHAIN_RADIUS = 1.75;
+	private static final double BIG_RED_CHAIN_RADIUS = 0.25;
 
 	public static Style ordinaryStyle(@Nullable FuseState fuse) {
 		return fuse != null && fuse.isBlastIgnited() ? Style.INSTANT : Style.STANDARD;
@@ -85,9 +87,11 @@ public class FirecrackerExplosion {
 		if (style == Style.STRING_POP || style == Style.STRING_FINALE) {
 			scareNearby(level, pos, owner);
 			var field = new BlastField(level, pos, SNAP_POWER, 1.0F);
-			for (var red : BigRedFirecracker.near(level, new AABB(pos, pos).inflate(CHAIN_RADIUS))) {
-				if (red != source) {
-					red.applyBlastImpulse(field, CHAIN_RADIUS, 0.5F, 1);
+			if (source instanceof BigRedFirecracker red) {
+				FirecrackerWorldEvents.applyBigRedBlast(level, red, field, BIG_RED_CHAIN_RADIUS, owner);
+			} else {
+				for (var target : BigRedFirecracker.near(level, new AABB(pos, pos).inflate(CHAIN_RADIUS))) {
+					target.applyBlastImpulse(field, CHAIN_RADIUS, 0.5F, 1);
 				}
 			}
 			for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(CHAIN_RADIUS),

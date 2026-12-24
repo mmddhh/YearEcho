@@ -54,6 +54,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.api.physics.BlastField;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.world.blockentity.firecracker.FuseWireBlockEntity;
@@ -303,15 +305,7 @@ public class FirecrackerWorldEvents {
 				}
 			}
 		}
-		List<Entity> candidateEntities = server.getEntities(sourceEntity,
-				new AABB(center, center).inflate(chainRadius),
-				entity -> entity.isAlive() && entity.position().distanceToSqr(center) <= chainRadiusSqr
-						&& !(entity instanceof BigRedFirecracker) && isChainCandidateEntity(entity));
-		for (var red : BigRedFirecracker.near(server, new AABB(center, center).inflate(chainRadius))) {
-			if (red != sourceEntity && red.within(center, chainRadiusSqr)) {
-				candidateEntities.add(red);
-			}
-		}
+		List<Entity> candidateEntities = chainEntities(server, sourceEntity, center, chainRadius);
 
 		if (!candidateBlocks.isEmpty()) {
 			event.getAffectedBlocks().removeIf(candidateBlocks::contains);
@@ -340,6 +334,49 @@ public class FirecrackerWorldEvents {
 				igniteChainEntity(server, entity, ownerUuid, center);
 			}
 		}
+	}
+
+	public static void applyBigRedBlast(ServerLevel server, BigRedFirecracker source, BlastField field,
+			double radius, @Nullable UUID owner) {
+		Vec3 center = field.origin();
+		for (Entity entity : chainEntities(server, source, center, radius)) {
+			if (entity instanceof FireworkTubeEntity || entity instanceof LargeFireworkTubeEntity) continue;
+			if (entity instanceof ItemEntity drop) {
+				ItemStack stack = drop.getItem();
+				if (stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()) || stack.is(YearEchoItems.FIREWORK_TUBE_NORMAL.get())
+						|| stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) continue;
+			}
+			pushFromBigRed(entity, field, radius);
+			igniteChainEntity(server, entity, owner, center);
+		}
+	}
+
+	private static void pushFromBigRed(Entity entity, BlastField field, double radius) {
+		if (entity instanceof BigRedFirecracker red) {
+			red.applyBlastImpulse(field, radius, 0.5F, 1);
+			return;
+		}
+		if (entity instanceof IPhysicsBody body) {
+			body.applyBlastImpulse(field, 0.5F, 1);
+			return;
+		}
+		Vec3 impulse = field.impulse(entity.getBoundingBox(), 0.5F);
+		entity.push(impulse.x, impulse.y, impulse.z);
+		entity.hurtMarked = true;
+	}
+
+	private static List<Entity> chainEntities(ServerLevel server, @Nullable Entity sourceEntity, Vec3 center, double chainRadius) {
+		double chainRadiusSqr = chainRadius * chainRadius;
+		AABB area = new AABB(center, center).inflate(chainRadius);
+		List<Entity> candidateEntities = server.getEntities(sourceEntity, area,
+				entity -> entity.isAlive() && entity.position().distanceToSqr(center) <= chainRadiusSqr
+						&& !(entity instanceof BigRedFirecracker) && isChainCandidateEntity(entity));
+		for (var red : BigRedFirecracker.near(server, area)) {
+			if (red != sourceEntity && red.within(center, chainRadiusSqr)) {
+				candidateEntities.add(red);
+			}
+		}
+		return candidateEntities;
 	}
 
 	private static boolean isChainCandidateBlock(ServerLevel server, BlockPos pos, BlockState state) {
