@@ -174,35 +174,36 @@ public class FirecrackerEffects {
 	}
 
 	public static void tickSparks(Entity entity) {
-		Level level = entity.level();
-		if (!level.isClientSide()) {
+		if (entity instanceof ItemEntity drop) {
+			tickDroppedFuse(drop);
 			return;
 		}
-		if (entity instanceof ItemEntity drop) {
-			if (SparklerItem.isLit(drop.getItem())) {
-				FuseSound.sustain(drop, drop.position(), true);
-				if (entity.tickCount % 2 == 0) { IgnitionSparks.emitSparkler(level, drop.position().add(0, 0.20, 0)); }
-			} else {
-				if (lit(drop.getItem())) {
-					FuseSound.sustain(drop, drop.position(), false);
-					if (entity.tickCount % 2 == 0) { IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0)); }
-				}
-			}
+		if (!(entity instanceof Player player) || player.isSpectator()) return;
+
+		// 手持粒子由手部渲染路径提交，这里只维持声音。
+		ItemStack main = player.getMainHandItem();
+		ItemStack off = player.getOffhandItem();
+		if (SparklerItem.isLit(main) || SparklerItem.isLit(off)) {
+			FuseSound.sustain(player, player.position(), true);
+		}
+		if (lit(main) || lit(off)) {
+			FuseSound.sustain(player, player.position(), false);
+		}
+	}
+
+	private static void tickDroppedFuse(ItemEntity drop) {
+		ItemStack stack = drop.getItem();
+		boolean sparkler = SparklerItem.isLit(stack);
+		if (!sparkler && !lit(stack)) return;
+
+		FuseSound.sustain(drop, drop.position(), sparkler);
+		if (drop.tickCount % 2 != 0) return;
+
+		Vec3 tip = drop.position().add(0, 0.20, 0);
+		if (sparkler) {
+			IgnitionSparks.emitSparkler(drop.level(), tip);
 		} else {
-			if (entity instanceof Player player && !player.isSpectator()) {
-				if (SparklerItem.isLit(player.getMainHandItem()) || SparklerItem.isLit(player.getOffhandItem())) {
-					FuseSound.sustain(player, player.position(), true);
-				}
-				boolean mainLit = lit(player.getMainHandItem());
-				boolean offLit = lit(player.getOffhandItem());
-				if (!mainLit && !offLit) {
-					return;
-				}
-				FuseSound.sustain(player, player.position(), false);
-				// 第一人称引线粒子由 SparklerHand 在手部渲染阶段提交。
-				// 如果这里再交给世界粒子引擎，火星会被第一人称手臂和物品遮挡，
-				// 还会和手部局部空间中的粒子重复显示。
-			}
+			IgnitionSparks.emit(drop.level(), tip);
 		}
 	}
 

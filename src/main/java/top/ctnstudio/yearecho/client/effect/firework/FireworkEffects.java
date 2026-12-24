@@ -59,9 +59,6 @@ public class FireworkEffects {
 	}
 
 	public static void tickFlightEffects(Entity entity) {
-		if (!entity.level().isClientSide()) {
-			return;
-		}
 		if (entity instanceof FireworkRocketEntity rocket) {
 			// 近处的尾迹由原版绘制，这里只补绘远处礼花筒发射的尾迹。
 			if (!inDistantRange(cameraDistanceSquared(rocket.position()))) {

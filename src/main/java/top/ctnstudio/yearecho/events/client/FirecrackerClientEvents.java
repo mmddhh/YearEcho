@@ -131,11 +131,16 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void entityTick(EntityTickEvent.Post event) {
-		FirecrackerWorldEvents.itemTicked(event);
-		FirecrackerEffects.tickSparks(event.getEntity());
-		IgnitionSparks.tick(event.getEntity());
-		FireworkEffects.tickFlightEffects(event.getEntity());
-		if (event.getEntity() instanceof RocketChairEntity chair) {
+		var entity = event.getEntity();
+		if (!entity.level().isClientSide()) {
+			FirecrackerWorldEvents.afterServerEntityTick(event);
+			return;
+		}
+
+		FirecrackerEffects.tickSparks(entity);
+		IgnitionSparks.tick(entity);
+		FireworkEffects.tickFlightEffects(entity);
+		if (entity instanceof RocketChairEntity chair) {
 			RocketChairExhaust.tick(chair);
 		}
 	}

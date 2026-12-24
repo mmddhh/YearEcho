@@ -472,15 +472,17 @@ public class FirecrackerWorldEvents {
 		}
 	}
 
-	public static void itemTicked(EntityTickEvent.Post event) {
-		EntityMotion.afterEntityTick(event.getEntity());
-		if (event.getEntity() instanceof PrimedTnt tnt && tnt.level() instanceof ServerLevel server
-				&& BasinContacts.hasProps(server)) {
-			FlyingBasinEntity.updateTntBasins(server, tnt);
-		}
-		if (event.getEntity() instanceof ItemEntity item && item.level() instanceof ServerLevel level) {
+	public static void afterServerEntityTick(EntityTickEvent.Post event) {
+		Entity entity = event.getEntity();
+		if (!(entity.level() instanceof ServerLevel level)) return;
+
+		EntityMotion.afterEntityTick(entity);
+		if (entity instanceof ItemEntity item) {
 			PotTransfer.dropped(level, item);
 			FirecrackerScheduler.itemTicked(level, item);
+		}
+		if (entity instanceof PrimedTnt tnt && BasinContacts.hasProps(level)) {
+			FlyingBasinEntity.updateTntBasins(level, tnt);
 		}
 	}
 
@@ -513,7 +515,7 @@ public class FirecrackerWorldEvents {
 	public static class DedicatedServer {
 		@SubscribeEvent
 		public static void entityTick(EntityTickEvent.Post event) {
-			itemTicked(event);
+			afterServerEntityTick(event);
 		}
 	}
 }

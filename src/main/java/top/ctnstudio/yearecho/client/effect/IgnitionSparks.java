@@ -6,6 +6,7 @@ import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
 import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
@@ -35,47 +36,47 @@ public class IgnitionSparks {
 	}
 
 	public static void tick(Entity entity) {
-		if (!entity.level().isClientSide()) {
-			return;
-		}
 		boolean particles = (entity.tickCount + entity.getId()) % 2 == 0;
 		if (entity instanceof BigRedFirecracker red) {
 			for (int i = 0; i < red.size(); i++) {
-				if (red.section(i).burning()) {
-					var spark = BigRedModel.spark(red, i);
-					FuseSound.sustain(red.section(i), spark, false);
-					if (particles) { emit(entity.level(), spark); }
+				var section = red.section(i);
+				if (!section.burning()) continue;
+
+				Vec3 spark = BigRedModel.spark(red, i);
+				FuseSound.sustain(section, spark, false);
+				if (particles) {
+					emit(red.level(), spark);
 				}
 			}
 			return;
 		}
-		Vec3 tip;
+
+		Vec3 tip = burningTip(entity);
+		if (tip == null) return;
+
+		FuseSound.sustain(entity, tip, false);
+		if (particles) {
+			emit(entity.level(), tip);
+		}
+	}
+
+	private static @Nullable Vec3 burningTip(Entity entity) {
 		if (entity instanceof ThrownFirecracker cracker && cracker.isLit() && !cracker.shouldHideFuse()) {
 			String model = cracker.isLarge() ? "firecracker_large" : "firecracker_normal";
 			Vec3 local = FireworkLocators.fuseTip(model, cracker.fuseRemainingRatio(1));
-			tip = EntityContactBoxes.localToWorldPosition(cracker, local, 1.0F);
-		} else {
-			if (entity instanceof FireworkCarrierEntity carrier && carrier.isIgnited() && !carrier.shouldHideFuse()) {
-				if (carrier instanceof TwoStageFirecrackerEntity twoStage) {
-					tip = twoStage.fuseTipWorldPosition(1.0F);
-				} else {
-					String model = "firework_tube_large";
-					if (carrier instanceof FireworkTubeEntity firework) {
-						model = firework.isRocket() ? "firework_rocket"
-								: firework.isLongTube() ? "firework_tube_long" : "firework_tube_normal";
-					}
-					Vec3 local = FireworkLocators.fuseTip(model, carrier.fuseRemainingRatio(1));
-					tip = EntityContactBoxes.localToWorldPosition(carrier, local, 1.0F);
-				}
-			} else {
-			if (entity instanceof FirecrackerChainEntity chain && chain.isBurning() && chain.getPoppedCount() == 0) {
-					tip = chain.sparkPosition();
-				} else {
-					return;
-				}
+			return EntityContactBoxes.localToWorldPosition(cracker, local, 1.0F);
 		}
+		if (entity instanceof FirecrackerChainEntity chain && chain.isBurning() && chain.getPoppedCount() == 0) {
+			return chain.sparkPosition();
 		}
-		FuseSound.sustain(entity, tip, false);
-		if (particles) { emit(entity.level(), tip); }
+		if (!(entity instanceof FireworkCarrierEntity carrier) || !carrier.isIgnited() || carrier.shouldHideFuse()) return null;
+		if (carrier instanceof TwoStageFirecrackerEntity twoStage) return twoStage.fuseTipWorldPosition(1.0F);
+
+		String model = "firework_tube_large";
+		if (carrier instanceof FireworkTubeEntity tube) {
+			model = tube.isRocket() ? "firework_rocket" : tube.isLongTube() ? "firework_tube_long" : "firework_tube_normal";
+		}
+		Vec3 local = FireworkLocators.fuseTip(model, carrier.fuseRemainingRatio(1));
+		return EntityContactBoxes.localToWorldPosition(carrier, local, 1.0F);
 	}
 }
