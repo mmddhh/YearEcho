@@ -1,6 +1,0 @@
-{
-  "parent": "yearecho:item/decoration/incense",
-  "textures": {
-    "base": "yearecho:block/decoration/incense_lit"
-  }
-}

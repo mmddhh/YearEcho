@@ -1,12 +1,12 @@
 {
   "base": {
-    "parent": "yearecho:item/decoration/incense_lit"
+    "parent": "yearecho:item/decoration/sanzhuxiang_lit"
   },
   "gui_light": "front",
   "loader": "neoforge:separate_transforms",
   "perspectives": {
     "gui": {
-      "parent": "yearecho:item/gui/decoration/incense_lit"
+      "parent": "yearecho:item/gui/decoration/sanzhuxiang_lit"
     }
   },
   "textures": {

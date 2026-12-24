@@ -1,0 +1,6 @@
+{
+  "parent": "yearecho:item/decoration/sanzhuxiang",
+  "textures": {
+    "base": "yearecho:block/decoration/sanzhuxiang_lit"
+  }
+}

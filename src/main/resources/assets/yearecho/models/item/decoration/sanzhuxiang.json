@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "base": "yearecho:block/decoration/incense",
+    "base": "yearecho:block/decoration/sanzhuxiang",
     "particle": "#base"
   },
   "elements": [

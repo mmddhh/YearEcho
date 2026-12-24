@@ -237,28 +237,36 @@ public class PortResources {
 						display.addProperty("background", texture.replace(":textures/", ":").replaceFirst("\\.png$", ""));
 					}
 				} else {
-				if (path.contains("/models/item/") && !path.endsWith("/firework_sparkler_lit.json")) {
-						String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
-						JsonObject model = displayModel(item);
-						if (item.equals("firework_sparkler")) {
-							data.remove("overrides");
-							JsonObject condition = new JsonObject();
-							condition.addProperty("type", "minecraft:condition");
-							condition.addProperty("property", "minecraft:has_component");
-							condition.addProperty("component", MOD_ID + ":fuse");
-							condition.add("on_true", displayModel("firework_sparkler_lit"));
-							condition.add("on_false", model);
-							model = condition;
-						}
-						JsonObject definition = new JsonObject();
-						definition.add("model", model);
-						write(output.resolve(path.replace("/models/item/", "/items/")), definition);
+					if (path.contains("/models/item/")) {
+						writeItemDefinition(output, path, data);
 					}
 			}
 		}
 		}
 		write(output.resolve(path), data);
 	}
+
+	private void writeItemDefinition(Path output, String path, JsonObject data) throws IOException {
+		String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
+		if (item.equals("firework_sparkler_lit") || item.equals("sanzhuxiang_lit")) {
+			return;
+		}
+		JsonObject model = displayModel(item);
+		if (item.equals("firework_sparkler") || item.equals("sanzhuxiang")) {
+			data.remove("overrides");
+			JsonObject condition = new JsonObject();
+			condition.addProperty("type", "minecraft:condition");
+			condition.addProperty("property", "minecraft:has_component");
+			condition.addProperty("component", MOD_ID + (item.equals("sanzhuxiang") ? ":incense_lit" : ":fuse"));
+			condition.add("on_true", displayModel(item + "_lit"));
+			condition.add("on_false", model);
+			model = condition;
+		}
+		JsonObject definition = new JsonObject();
+		definition.add("model", model);
+		write(output.resolve(path.replace("/models/item/", "/items/")), definition);
+	}
+
 	private static JsonElement ingredient(JsonElement value) {
 		if (value.isJsonArray()) {
 			JsonArray entries = new JsonArray();
@@ -283,7 +291,7 @@ public class PortResources {
 	private static JsonObject displayModel(String item) {
 		JsonObject fallback = itemModel(item);
 		if (!item.equals("firework_sparkler") && !item.equals("firework_sparkler_lit")
-				&& !item.equals("broom") && !item.equals("incense")
+				&& !item.equals("broom") && !item.equals("sanzhuxiang") && !item.equals("sanzhuxiang_lit")
 				&& !item.equals("firecracker_large")) {
 			return fallback;
 		}

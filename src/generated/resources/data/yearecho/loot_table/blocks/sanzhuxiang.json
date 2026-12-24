@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "yearecho:incense"
+          "name": "yearecho:sanzhuxiang"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "yearecho:blocks/incense"
+  "random_sequence": "yearecho:blocks/sanzhuxiang"
 }
