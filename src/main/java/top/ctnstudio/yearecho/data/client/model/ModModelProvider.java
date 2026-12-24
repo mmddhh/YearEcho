@@ -140,7 +140,8 @@ public class ModModelProvider extends BlockStateProvider {
 						.override().predicate(modLoc("sealed"), 1.0F).model(sealed).end();
 			} else {
 				if (item == YearEchoItems.OAK_ROCKET_CHAIR || item == YearEchoItems.BAMBOO_ROCKET_CHAIR) {
-					rocketChairModel(path);
+					itemModels().withExistingParent(path, modLoc("item/firework/rocket_chair"))
+							.texture("particle", mcLoc(item == YearEchoItems.OAK_ROCKET_CHAIR ? "block/oak_planks" : "block/bamboo_planks"));
 				} else {
 				if (item == YearEchoItems.DUSTPAN || item == YearEchoItems.TRASH_BIN) {
 						itemModels().withExistingParent(path, modLoc("block/tool/" + path));
@@ -177,22 +178,6 @@ public class ModModelProvider extends BlockStateProvider {
 				.override()
 				.predicate(modLoc("lit"), 1.0F)
 				.model(sparklerLit)
-				.end();
-	}
-
-	private void rocketChairModel(String name) {
-		var models = itemModels();
-		var texture = modLoc("item/" + ModGeoResources.path(name));
-		var chair = models.nested().parent(models.getExistingFile(modLoc("item/firework/rocket_chair")))
-				.texture("particle", texture);
-		models.getBuilder(name).texture("particle", texture)
-				.customLoader(SeparateTransformsModelBuilder::begin)
-				.base(models.nested().parent(models.getExistingFile(mcLoc("item/generated"))).texture("layer0", texture))
-				.perspective(ItemDisplayContext.GUI, chair)
-				.perspective(ItemDisplayContext.FIRST_PERSON_LEFT_HAND, chair)
-				.perspective(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, chair)
-				.perspective(ItemDisplayContext.THIRD_PERSON_LEFT_HAND, chair)
-				.perspective(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, chair)
 				.end();
 	}
 
