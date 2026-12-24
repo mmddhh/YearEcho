@@ -77,8 +77,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 	private int firstIndex;
 	private boolean sleeping;
 	private boolean dirty = true;
-	private boolean receivedPositions;
-	private final BigRedPhysics.Playback playback = new BigRedPhysics.Playback();
+	private @Nullable BigRedPhysics.Playback playback;
 
 	public BigRedFirecracker(EntityType<? extends BigRedFirecracker> type, Level level) {
 		super(type, level);
@@ -239,7 +238,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 	@Override
 	public void setPos(double x, double y, double z) {
 		super.setPos(x, y, z);
-		if (sections != null && size() == 1 && !receivedPositions) {
+		if (sections != null && size() == 1 && playback == null) {
 			if (!section(0).pos.equals(position())) {
 				section(0).pos = section(0).prevPos = section(0).start = position();
 			}
@@ -305,7 +304,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 			tickServer(server);
 			return;
 		}
-		if (receivedPositions) {
+		if (playback != null && playback.active()) {
 			tickPlayback();
 		}
 	}
@@ -796,30 +795,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		CompoundTag state = entityData.get(STATE);
 		int first = state.getInt("First");
 		if (moved || first != firstIndex) {
-			var points = new BigRedPhysics.Positions(entityData.get(POSITIONS));
-			int drop = Math.clamp(first - firstIndex, 0, size());
-			if (drop > 0) {
-				sections.subList(0, drop).clear();
-			}
-			int prepend = Math.clamp(firstIndex - first, 0, points.count);
-			int keep = receivedPositions ? Math.min(size(), points.count - prepend) : 0;
-			if (keep < size()) {
-				sections.subList(keep, size()).clear();
-			}
-			for (int i = 0; i < points.count; i++) {
-				Vec3 target = points.next();
-				if (i < prepend || i >= prepend + keep) {
-					sections.add(i, new Section(target));
-				} else {
-					Section node = section(i);
-					node.prevPos = node.pos;
-					node.pos = target;
-				}
-			}
-			firstIndex = first;
-			playback.received();
-			receivedPositions = true;
-			refreshBounds();
+			readPositions(first);
 		}
 		if (!changed) {
 			return;
@@ -834,10 +810,39 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		}
 	}
 
+	private void readPositions(int first) {
+		var points = new BigRedPhysics.Positions(entityData.get(POSITIONS));
+		int drop = Math.clamp(first - firstIndex, 0, size());
+		if (drop > 0) {
+			sections.subList(0, drop).clear();
+		}
+		int prepend = Math.clamp(firstIndex - first, 0, points.count);
+		int keep = playback == null ? 0 : Math.min(size(), points.count - prepend);
+		if (keep < size()) {
+			sections.subList(keep, size()).clear();
+		}
+		for (int i = 0; i < points.count; i++) {
+			Vec3 target = points.next();
+			if (i < prepend || i >= prepend + keep) {
+				sections.add(i, new Section(target));
+			} else {
+				Section node = section(i);
+				node.prevPos = node.pos;
+				node.pos = target;
+			}
+		}
+		firstIndex = first;
+		if (playback == null) {
+			playback = new BigRedPhysics.Playback();
+		}
+		playback.received();
+		refreshBounds();
+	}
+
 	@Override
 	public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
 		// 使用同步节坐标的中心，避免原版移动包将包围盒重置为单节大小。
-		if (!receivedPositions) {
+		if (playback == null) {
 			super.lerpTo(x, y, z, yaw, pitch, steps);
 		}
 	}

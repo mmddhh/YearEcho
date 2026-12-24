@@ -34,6 +34,32 @@ public class BigRedPhysics {
 
 	public static double advance(List<Section> nodes, Terrain terrain, @Nullable Vec3 hand) {
 		Grid grid = new Grid(terrain);
+		integrate(nodes, grid);
+		for (int pass = 0; pass < PASSES; pass++) {
+			var tail = nodes.getLast();
+			if (hand != null && !tail.pinned()) {
+				Vec3 pull = hand.subtract(tail.pos);
+				double length = pull.length();
+				if (length > BigRedFirecracker.SECTION_STEP) {
+					tail.move(grid, pull.scale(Math.min(0.08, length - BigRedFirecracker.SECTION_STEP) / length));
+				}
+			}
+			boolean corrected = constrainLinks(nodes, grid, pass % 2 == 0);
+			if (!corrected && hand == null) break;
+		}
+		// 最后一轮节距约束后收回松弛量，避免手不动时重力反复拉出新节。
+		Section end = nodes.getLast();
+		if (hand != null && !end.pinned()) {
+			Vec3 delta = hand.subtract(end.pos);
+			double distance = delta.length();
+			if (distance > BigRedFirecracker.SECTION_STEP) {
+				end.move(grid, delta.scale((distance - BigRedFirecracker.SECTION_STEP) / distance));
+			}
+		}
+		return finishMotion(nodes);
+	}
+
+	private static void integrate(List<Section> nodes, Grid grid) {
 		for (var node : nodes) {
 			node.start = node.pos;
 			if (node.pinned()) {
@@ -50,42 +76,34 @@ public class BigRedPhysics {
 			}
 			node.move(grid, velocity);
 		}
-		for (int pass = 0; pass < PASSES; pass++) {
-			var tail = nodes.getLast();
-			if (hand != null && !tail.pinned()) {
-				Vec3 pull = hand.subtract(tail.pos);
-				double length = pull.length();
-				if (length > BigRedFirecracker.SECTION_STEP) {
-					tail.move(grid, pull.scale(Math.min(0.08, length - BigRedFirecracker.SECTION_STEP) / length));
-				}
+	}
+
+	private static boolean constrainLinks(List<Section> nodes, Grid grid, boolean reverse) {
+		boolean corrected = false;
+		for (int j = 1; j < nodes.size(); j++) {
+			int i = reverse ? nodes.size() - j : j;
+			Section a = nodes.get(i - 1), b = nodes.get(i);
+			if (a.pinned() && b.pinned()) continue;
+
+			Vec3 span = b.pos.subtract(a.pos);
+			double length = span.length();
+			Vec3 correction = length < 1E-7 ? new Vec3(-BigRedFirecracker.SECTION_STEP, 0, 0)
+					: span.scale((length - BigRedFirecracker.SECTION_STEP) / length);
+			if (correction.lengthSqr() < 1E-10) {
+				continue;
 			}
-			for (int j = 1; j < nodes.size(); j++) {
-				int i = pass % 2 == 0 ? nodes.size() - j : j;
-				Section a = nodes.get(i - 1), b = nodes.get(i);
-				Vec3 span = b.pos.subtract(a.pos);
-				double length = span.length();
-				Vec3 correction = length < 1E-7 ? new Vec3(-BigRedFirecracker.SECTION_STEP, 0, 0)
-						: span.scale((length - BigRedFirecracker.SECTION_STEP) / length);
-				if (correction.lengthSqr() < 1E-10) {
-					continue;
-				}
-				if (!a.pinned()) {
-					a.move(grid, correction.scale(b.pinned() ? 1 : 0.5));
-				}
-				if (!b.pinned()) {
-					b.move(grid, correction.scale(a.pinned() ? -1 : -0.5));
-				}
+			corrected = true;
+			if (!a.pinned()) {
+				a.move(grid, correction.scale(b.pinned() ? 1 : 0.5));
+			}
+			if (!b.pinned()) {
+				b.move(grid, correction.scale(a.pinned() ? -1 : -0.5));
 			}
 		}
-		// 最后一轮节距约束后收回松弛量，避免手不动时重力反复拉出新节。
-		Section end = nodes.getLast();
-		if (hand != null && !end.pinned()) {
-			Vec3 delta = hand.subtract(end.pos);
-			double distance = delta.length();
-			if (distance > BigRedFirecracker.SECTION_STEP) {
-				end.move(grid, delta.scale((distance - BigRedFirecracker.SECTION_STEP) / distance));
-			}
-		}
+		return corrected;
+	}
+
+	private static double finishMotion(List<Section> nodes) {
 		double motion = 0;
 		for (var node : nodes) {
 			Vec3 moved = node.pos.subtract(node.prevPos);
@@ -245,10 +263,11 @@ public class BigRedPhysics {
 		}
 
 		private void separate(AABB block) {
-			AABB box = bounds();
-			if (!box.intersects(block)) {
+			if (!block.intersects(pos.x - RADIUS, pos.y - RADIUS, pos.z - RADIUS,
+					pos.x + RADIUS, pos.y + RADIUS, pos.z + RADIUS)) {
 				return;
 			}
+			AABB box = bounds();
 			double dx = nearest(block.minX - box.maxX, block.maxX - box.minX);
 			double dy = nearest(block.minY - box.maxY, block.maxY - box.minY);
 			double dz = nearest(block.minZ - box.maxZ, block.maxZ - box.minZ);
@@ -268,76 +287,117 @@ public class BigRedPhysics {
 		}
 	}
 
+	// 快照保留在原节点上。仅在缺包时创建可复用的局部模拟，结果只写入渲染端点。
 	static class Playback {
 		private static final int PREDICTION_TICKS = 2;
 		private static final int RETURN_TICKS = 3;
-		private final List<Section> predicted = new ArrayList<>();
+		private static final int SETTLED_TICK = PREDICTION_TICKS + RETURN_TICKS + 1;
+		private static final double MIN_MOTION_SQUARED = 0.01 * 0.01;
+		private static final double MAX_HAND_LEAD = 0.06;
+
+		private final List<Section> window = new ArrayList<>();
+		private int first;
 		private int age;
 
 		void received() {
 			age = 0;
-			predicted.clear();
+		}
+
+		boolean active() {
+			return age <= SETTLED_TICK;
 		}
 
 		void tick(List<Section> nodes, Terrain terrain, @Nullable Vec3 hand) {
-			if (age > PREDICTION_TICKS + RETURN_TICKS + 1) return;
+			if (age > PREDICTION_TICKS) {
+				reconcile(nodes);
+				age++;
+				return;
+			}
 
-			// 收包只改快照，显示端点仅在客户端 tick 边界推进，连续收包也不会跳过上一帧。
-			if (age == 1) {
-				beginPrediction(nodes);
-			}
-			if (!predicted.isEmpty() && age <= PREDICTION_TICKS) {
-				advance(predicted, terrain, null);
-			}
 			for (int i = 0; i < nodes.size(); i++) {
 				Section node = nodes.get(i);
 				node.renderFrom = node.renderTo;
-				node.renderTo = target(node, i);
+				node.renderTo = node.pos;
 			}
-			Section tail = nodes.getLast();
-			if (hand != null && !tail.pinned() && age <= PREDICTION_TICKS) {
-				followHand(tail, hand, terrain);
+			if (age > 0) {
+				predict(nodes, terrain);
 			}
-			if (age == PREDICTION_TICKS + RETURN_TICKS) {
-				predicted.clear();
+			if (hand != null) {
+				followHand(nodes.getLast(), hand, terrain);
 			}
 			age++;
 		}
 
-		private void beginPrediction(List<Section> nodes) {
-			boolean moving = false;
-			for (Section node : nodes) {
-				if (!node.pinned() && node.pos.distanceToSqr(node.prevPos) > 1E-4) {
-					moving = true;
-					break;
-				}
+		private void predict(List<Section> nodes, Terrain terrain) {
+			if (age == 1) {
+				prepareWindow(nodes);
 			}
-			if (!moving) return;
+			if (window.isEmpty()) return;
 
-			// 仅在断更时复制物理状态，预测不能改写收包位置或下一次的速度估计。
-			for (Section node : nodes) {
-				var copy = new Section(node.pos);
-				copy.prevPos = node.prevPos;
-				copy.pinBlock = node.pinBlock;
-				predicted.add(copy);
+			advance(window, terrain, null);
+			for (int i = 0; i < window.size(); i++) {
+				nodes.get(first + i).renderTo = window.get(i).pos;
 			}
 		}
 
-		private Vec3 target(Section node, int index) {
-			if (node.pinned() || predicted.isEmpty()) return node.pos;
-			if (age <= PREDICTION_TICKS) return predicted.get(index).pos;
+		private void prepareWindow(List<Section> nodes) {
+			first = nodes.size();
+			int last = -1;
+			for (int i = 0; i < nodes.size(); i++) {
+				Section node = nodes.get(i);
+				if (!node.pinned() && node.pos.distanceToSqr(node.prevPos) > MIN_MOTION_SQUARED) {
+					first = Math.min(first, i);
+					last = i;
+				}
+			}
+			if (last < 0) {
+				window.clear();
+				return;
+			}
 
-			int remaining = PREDICTION_TICKS + RETURN_TICKS - age + 1;
-			return remaining > 1 ? node.renderFrom.lerp(node.pos, 1.0 / remaining) : node.pos;
+			// 保留约束传播所需的相邻炮节，截断处固定在快照上，避免预测把静止段拉开。
+			first = Math.max(0, first - PASSES);
+			last = Math.min(nodes.size() - 1, last + PASSES);
+			resetWindow(nodes, last);
+		}
+
+		private void resetWindow(List<Section> nodes, int last) {
+			int count = last - first + 1;
+			if (window.size() > count) {
+				window.subList(count, window.size()).clear();
+			}
+			for (int i = first; i <= last; i++) {
+				Section source = nodes.get(i);
+				if (i - first == window.size()) {
+					window.add(new Section(source.pos));
+				}
+				Section copy = window.get(i - first);
+				copy.pos = source.pos;
+				copy.prevPos = source.prevPos;
+				boolean boundary = (i == first && i > 0) || (i == last && i < nodes.size() - 1);
+				copy.pinBlock = boundary ? BlockPos.containing(source.pos) : source.pinBlock;
+			}
+		}
+
+		private void reconcile(List<Section> nodes) {
+			int remaining = SETTLED_TICK - age;
+			for (Section node : nodes) {
+				node.renderFrom = node.renderTo;
+				if (node.renderTo != node.pos) {
+					node.renderTo = remaining > 1 ? node.renderTo.lerp(node.pos, 1.0 / remaining) : node.pos;
+				}
+			}
 		}
 
 		private void followHand(Section tail, Vec3 hand, Terrain terrain) {
+			if (tail.pinned()) return;
+
 			Vec3 pull = hand.subtract(tail.renderTo);
 			double distance = pull.length();
 			if (distance <= BigRedFirecracker.SECTION_STEP) return;
 
 			var tip = new Section(tail.renderTo);
-			double lead = Math.min(0.06, distance - BigRedFirecracker.SECTION_STEP);
+			double lead = Math.min(MAX_HAND_LEAD, distance - BigRedFirecracker.SECTION_STEP);
 			tip.move(new Grid(terrain), pull.scale(lead / distance));
 			tail.renderTo = tip.pos;
 		}
