@@ -546,6 +546,8 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 		if (powered || engine.spin() > 0) {
 			if (level instanceof ServerLevel server) {
 				entityData.set(RUNNING, false);
+				blowoutEffects(server);
+				impactEffects(server, true);
 				ejectPassengers();
 				server.explode(this, getX(), getY() + SEAT, getZ(), 1.5F, Level.ExplosionInteraction.NONE);
 				discard();
@@ -573,14 +575,20 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 		}
 		if (impact > 0.7) {
 			server.broadcastEntityEvent(this, (byte) 61);
-			playSound(SoundEvents.WOOD_BREAK, 1, 0.7F);
 			if (isVehicle()) {
 				getFirstPassenger().hurt(damageSources().flyIntoWall(), (float) ((impact - 0.55) * (bamboo() ? 5 : 4)));
 			}
 		}
 		if (impact > 0.7 || onGround() && motion.horizontalDistance() > 0.28) {
-			server.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.1, getZ(), 12, 0.4, 0.12, 0.4, 0.12);
+			impactEffects(server, impact > 0.7);
 		}
+	}
+
+	private void impactEffects(ServerLevel server, boolean hard) {
+		if (hard) {
+			playSound(SoundEvents.WOOD_BREAK, 1, 0.7F);
+		}
+		server.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.1, getZ(), 12, 0.4, 0.12, 0.4, 0.12);
 	}
 
 	@Override
@@ -601,13 +609,17 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 		PacketDistributor.sendToPlayersTrackingEntity(this, new RocketChairBloomPayload(center, large, star));
 	}
 
+	private void blowoutEffects(ServerLevel level) {
+		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + SEAT, getZ(), 1, 0, 0, 0, 0);
+		bloom(memory, true);
+	}
+
 	private void blowout(ServerLevel level) {
 		entityData.set(RUNNING, false);
 		entityData.set(FUEL, 0F);
 		level.playSound(null, getX(), getY() + SEAT, getZ(), SoundEvents.GENERIC_EXPLODE.value(),
 				SoundSource.BLOCKS, 1, 0.7F * (1 + (random.nextFloat() - random.nextFloat()) * 0.2F));
-		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + SEAT, getZ(), 1, 0, 0, 0, 0);
-		bloom(memory, true);
+		blowoutEffects(level);
 		pitchRate = random.nextBoolean() ? 14 : -14;
 		yawRate = random.nextFloat() * 24 - 12;
 		rollRate = random.nextFloat() * 16 + 10;
