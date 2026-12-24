@@ -138,6 +138,9 @@ public class BigRedPhysics {
 		Vec3 pos;
 		Vec3 prevPos;
 		Vec3 start;
+
+		private Vec3 renderFrom;
+		private Vec3 renderTo;
 		@Nullable BlockPos pinBlock;
 		boolean waxed;
 		boolean environmentExposed;
@@ -147,16 +150,20 @@ public class BigRedPhysics {
 		boolean grounded;
 
 		public Section(Vec3 position) {
-			pos = prevPos = start = position;
+			pos = prevPos = start = renderFrom = renderTo = position;
 		}
 
 		public Vec3 position(float partial) {
 			return prevPos.lerp(pos, partial);
 		}
 
+		Vec3 renderPosition(float partial) {
+			return renderFrom.lerp(renderTo, partial);
+		}
+
 		public void interpolate(Vector3d point, float fraction) {
-			point.set(Mth.lerp(fraction, prevPos.x, pos.x), Mth.lerp(fraction, prevPos.y, pos.y),
-					Mth.lerp(fraction, prevPos.z, pos.z));
+			point.set(Mth.lerp(fraction, renderFrom.x, renderTo.x), Mth.lerp(fraction, renderFrom.y, renderTo.y),
+					Mth.lerp(fraction, renderFrom.z, renderTo.z));
 		}
 
 		public boolean pinned() {
@@ -258,6 +265,81 @@ public class BigRedPhysics {
 
 		private static double nearest(double low, double high) {
 			return -low < high ? low : high;
+		}
+	}
+
+	static class Playback {
+		private static final int PREDICTION_TICKS = 2;
+		private static final int RETURN_TICKS = 3;
+		private final List<Section> predicted = new ArrayList<>();
+		private int age;
+
+		void received() {
+			age = 0;
+			predicted.clear();
+		}
+
+		void tick(List<Section> nodes, Terrain terrain, @Nullable Vec3 hand) {
+			if (age > PREDICTION_TICKS + RETURN_TICKS + 1) return;
+
+			// 收包只改快照，显示端点仅在客户端 tick 边界推进，连续收包也不会跳过上一帧。
+			if (age == 1) {
+				beginPrediction(nodes);
+			}
+			if (!predicted.isEmpty() && age <= PREDICTION_TICKS) {
+				advance(predicted, terrain, null);
+			}
+			for (int i = 0; i < nodes.size(); i++) {
+				Section node = nodes.get(i);
+				node.renderFrom = node.renderTo;
+				node.renderTo = target(node, i);
+			}
+			Section tail = nodes.getLast();
+			if (hand != null && !tail.pinned() && age <= PREDICTION_TICKS) {
+				followHand(tail, hand, terrain);
+			}
+			if (age == PREDICTION_TICKS + RETURN_TICKS) {
+				predicted.clear();
+			}
+			age++;
+		}
+
+		private void beginPrediction(List<Section> nodes) {
+			boolean moving = false;
+			for (Section node : nodes) {
+				if (!node.pinned() && node.pos.distanceToSqr(node.prevPos) > 1E-4) {
+					moving = true;
+					break;
+				}
+			}
+			if (!moving) return;
+
+			// 仅在断更时复制物理状态，预测不能改写收包位置或下一次的速度估计。
+			for (Section node : nodes) {
+				var copy = new Section(node.pos);
+				copy.prevPos = node.prevPos;
+				copy.pinBlock = node.pinBlock;
+				predicted.add(copy);
+			}
+		}
+
+		private Vec3 target(Section node, int index) {
+			if (node.pinned() || predicted.isEmpty()) return node.pos;
+			if (age <= PREDICTION_TICKS) return predicted.get(index).pos;
+
+			int remaining = PREDICTION_TICKS + RETURN_TICKS - age + 1;
+			return remaining > 1 ? node.renderFrom.lerp(node.pos, 1.0 / remaining) : node.pos;
+		}
+
+		private void followHand(Section tail, Vec3 hand, Terrain terrain) {
+			Vec3 pull = hand.subtract(tail.renderTo);
+			double distance = pull.length();
+			if (distance <= BigRedFirecracker.SECTION_STEP) return;
+
+			var tip = new Section(tail.renderTo);
+			double lead = Math.min(0.06, distance - BigRedFirecracker.SECTION_STEP);
+			tip.move(new Grid(terrain), pull.scale(lead / distance));
+			tail.renderTo = tip.pos;
 		}
 	}
 

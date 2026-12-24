@@ -78,7 +78,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 	private boolean sleeping;
 	private boolean dirty = true;
 	private boolean receivedPositions;
-	private long lastUpdate;
+	private final BigRedPhysics.Playback playback = new BigRedPhysics.Playback();
 
 	public BigRedFirecracker(EntityType<? extends BigRedFirecracker> type, Level level) {
 		super(type, level);
@@ -299,17 +299,32 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 	@Override
 	public void tick() {
 		super.tick();
-		if (!(level() instanceof ServerLevel server) || isRemoved()) {
+		if (isRemoved()) return;
+
+		if (level() instanceof ServerLevel server) {
+			tickServer(server);
 			return;
 		}
+		if (receivedPositions) {
+			tickPlayback();
+		}
+	}
+
+	private void tickPlayback() {
+		Player player = holder();
+		Vec3 hand = player != null && player.isLocalPlayer() ? FuseExposure.handPoint(player, hand()) : null;
+		playback.tick(sections, area -> level().getBlockCollisions(null, area), hand);
+	}
+
+	private void tickServer(ServerLevel server) {
 		Vec3 hand = entityData.get(HOLDER).isPresent() ? pull() : null;
 		kick(server);
 		if (sleeping && (tickCount + getId()) % 10 != 0) {
-			if ((tickCount + getId()) % 4 == 0) {
-				burn(server);
-				if (dirty) {
-					sync();
-				}
+			if ((tickCount + getId()) % 4 != 0) return;
+
+			burn(server);
+			if (dirty) {
+				sync();
 			}
 			return;
 		}
@@ -640,11 +655,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		if (!level().isClientSide) {
 			return section(index).pos;
 		}
-		return section(index).position(interpolation(partial));
-	}
-
-	public float interpolation(float partial) {
-		return Math.clamp(level().getGameTime() - lastUpdate + partial, 0F, 1F);
+		return section(index).renderPosition(partial);
 	}
 
 	public Vec3 tangent(int index, float partial) {
@@ -791,7 +802,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 				sections.subList(0, drop).clear();
 			}
 			int prepend = Math.clamp(firstIndex - first, 0, points.count);
-			int keep = Math.min(size(), points.count - prepend);
+			int keep = receivedPositions ? Math.min(size(), points.count - prepend) : 0;
 			if (keep < size()) {
 				sections.subList(keep, size()).clear();
 			}
@@ -801,12 +812,12 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 					sections.add(i, new Section(target));
 				} else {
 					Section node = section(i);
-					node.prevPos = receivedPositions ? node.pos : target;
+					node.prevPos = node.pos;
 					node.pos = target;
 				}
 			}
 			firstIndex = first;
-			lastUpdate = level().getGameTime();
+			playback.received();
 			receivedPositions = true;
 			refreshBounds();
 		}

@@ -49,13 +49,12 @@ public class BigRedModel {
 		Vec3 origin = red.getPosition(partial);
 		var vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(model.body.texture));
 		boolean burning = red.isBurning();
-		float fraction = red.interpolation(partial);
 		var points = model.points;
 		for (int i = 0; i < red.size(); i++) {
 			if (points[i] == null) {
 				points[i] = new Vector3d();
 			}
-			red.section(i).interpolate(points[i], fraction);
+			red.section(i).interpolate(points[i], partial);
 		}
 		long previous = 0;
 		int light = 0;
