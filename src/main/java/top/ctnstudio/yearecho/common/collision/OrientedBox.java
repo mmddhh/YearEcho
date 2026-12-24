@@ -13,6 +13,8 @@ public class OrientedBox {
 	private static final Vec3 AXIS_X = new Vec3(1.0, 0.0, 0.0);
 	private static final Vec3 AXIS_Y = new Vec3(0.0, 1.0, 0.0);
 	private static final Vec3 AXIS_Z = new Vec3(0.0, 0.0, 1.0);
+
+	private static final Vec3[] WORLD_AXES = {AXIS_X, AXIS_Y, AXIS_Z};
 	private static final double BASIS_TOLERANCE = 1.0E-6;
 	private static final double EXTENT_TOLERANCE = 1.0E-7;
 	private static final double MIN_AXIS_LENGTH_SQUARED = 1.0E-24;
@@ -34,24 +36,16 @@ public class OrientedBox {
 	}
 
 	private OrientedBox(Vec3 center, Vec3 halfExtents, Vec3 axisX, Vec3 axisY, Vec3 axisZ, List<OrientedBox> parts) {
-		if (!isFinite(center)
-				|| !isFinite(halfExtents)
-				|| halfExtents.x < 0.0
-				|| halfExtents.y < 0.0
-				|| halfExtents.z < 0.0) {
+		if (!isFinite(center) || !validExtents(halfExtents)) {
 			throw new IllegalArgumentException("Expected a finite center and non-negative finite half extents");
 		}
-		if (!isUnit(axisX)
-				|| !isUnit(axisY)
-				|| !isUnit(axisZ)
-				|| Math.abs(axisX.dot(axisY)) > BASIS_TOLERANCE
-				|| Math.abs(axisX.dot(axisZ)) > BASIS_TOLERANCE
-				|| Math.abs(axisY.dot(axisZ)) > BASIS_TOLERANCE) {
+		if (!orthonormal(axisX, axisY, axisZ)) {
 			throw new IllegalArgumentException("Expected three orthonormal axes");
 		}
 		this.center = center;
 		this.halfExtents = halfExtents;
-		this.axes = new Vec3[]{axisX, axisY, axisZ};
+		this.axes = axisX == AXIS_X && axisY == AXIS_Y && axisZ == AXIS_Z
+				? WORLD_AXES : new Vec3[]{axisX, axisY, axisZ};
 		this.parts = parts;
 	}
 
@@ -79,6 +73,17 @@ public class OrientedBox {
 
 	private static Vec3 toVec3(Vector3d vector) {
 		return new Vec3(vector.x, vector.y, vector.z);
+	}
+
+	private static boolean validExtents(Vec3 half) {
+		return isFinite(half) && half.x >= 0 && half.y >= 0 && half.z >= 0;
+	}
+
+	private static boolean orthonormal(Vec3 x, Vec3 y, Vec3 z) {
+		if (!isUnit(x) || !isUnit(y) || !isUnit(z)) return false;
+
+		return Math.abs(x.dot(y)) <= BASIS_TOLERANCE && Math.abs(x.dot(z)) <= BASIS_TOLERANCE
+				&& Math.abs(y.dot(z)) <= BASIS_TOLERANCE;
 	}
 
 	private static boolean isUnit(Vec3 axis) {
@@ -273,29 +278,30 @@ public class OrientedBox {
 
 	public @Nullable Impact firstImpact(OrientedBox target, Vec3 travel) {
 		Impact best = null;
-		double[] interval = new double[5];
+		var interval = new SweepInterval(true);
 		for (OrientedBox part : parts()) {
 			for (OrientedBox obstacle : target.parts()) {
-				interval[0] = Double.NEGATIVE_INFINITY;
-				interval[1] = 1.0;
+				interval.reset();
 				double time = part.sweepInterval(obstacle, travel, interval);
-				if (time < -1.0E-8 || time > 1.0 || interval[1] <= 0.0 || best != null && time >= best.time()) {
-					continue;
-				}
-				Vec3 normal = new Vec3(interval[2], interval[3], interval[4]);
-				best = new Impact(Math.max(0.0, time), normal);
+				if (time < -1.0E-8 || time > 1.0 || interval.exit <= 0.0) continue;
+				if (best != null && time >= best.time()) continue;
+
+				best = new Impact(Math.max(0.0, time), interval.normal());
 			}
 		}
 		return best;
 	}
 
-	private double sweepInterval(OrientedBox target, Vec3 relativeDisplacement, double[] overlapTime) {
+	private double sweepInterval(OrientedBox target, Vec3 relativeDisplacement, SweepInterval overlapTime) {
 		Vec3 separation = target.center.subtract(center);
 		for (Vec3 axis : axes) {
 			if (clipAxis(target, separation, relativeDisplacement, axis, overlapTime)) {
 				return Double.POSITIVE_INFINITY;
 			}
 		}
+		// 两个轴对齐盒的另外三个面轴和非零叉积轴都与已检查的轴平行。
+		if (axes == WORLD_AXES && target.axes == WORLD_AXES) return overlapTime.entry;
+
 		for (Vec3 axis : target.axes) {
 			if (clipAxis(target, separation, relativeDisplacement, axis, overlapTime)) {
 				return Double.POSITIVE_INFINITY;
@@ -310,7 +316,7 @@ public class OrientedBox {
 				}
 			}
 		}
-		return overlapTime[0];
+		return overlapTime.entry;
 	}
 
 	public double sweep(OrientedBox target, Vec3 relativeDisplacement) {
@@ -329,7 +335,7 @@ public class OrientedBox {
 			}
 			return earliest;
 		}
-		return sweepInterval(target, relativeDisplacement, new double[]{0.0, 1.0});
+		return sweepInterval(target, relativeDisplacement, new SweepInterval(false));
 	}
 
 	public double sweep(OrientedBox end, OrientedBox targetStart, OrientedBox targetEnd) {
@@ -371,26 +377,9 @@ public class OrientedBox {
 		return end.intersects(targetEnd) ? 1.0 : Double.POSITIVE_INFINITY;
 	}
 
-	private boolean clipAxis(OrientedBox target, Vec3 separation, Vec3 displacement, Vec3 axis, double[] interval) {
+	private boolean clipAxis(OrientedBox target, Vec3 separation, Vec3 displacement, Vec3 axis, SweepInterval interval) {
 		double radius = projectedRadius(axis) + target.projectedRadius(axis);
-		double distance = separation.dot(axis);
-		double speed = displacement.dot(axis);
-		if (Math.abs(speed) < 1.0E-14) {
-			return interval.length == 5 ? Math.abs(distance) >= radius - 1.0E-12 : Math.abs(distance) > radius;
-		}
-		double first = (distance - radius) / speed;
-		double last = (distance + radius) / speed;
-		double entry = Math.min(first, last);
-		double exit = Math.max(first, last);
-		if (interval.length == 5 && entry > interval[0]) {
-			double sign = -Math.copySign(1.0 / axis.length(), speed);
-			interval[2] = axis.x * sign;
-			interval[3] = axis.y * sign;
-			interval[4] = axis.z * sign;
-		}
-		interval[0] = Math.max(interval[0], entry);
-		interval[1] = Math.min(interval[1], exit);
-		return !(interval[0] <= interval[1]);
+		return interval.separated(separation.dot(axis), radius, displacement.dot(axis), axis);
 	}
 
 	public double projectedRadius(Vec3 axis) {
@@ -434,6 +423,45 @@ public class OrientedBox {
 			return new OrientedBox(partPosition, part.halfExtents, nextX, nextY, nextZ);
 		}).toList();
 		return new OrientedBox(position, halfExtents, nextX, nextY, nextZ, rotatedParts);
+	}
+
+	private static class SweepInterval {
+		// 接触检测允许初始重叠，求首次撞击时则需保留负的进入时间与法线。
+		private final boolean trackImpact;
+		private double entry;
+		private double exit;
+		private Vec3 axis;
+		private double speed;
+
+		SweepInterval(boolean trackImpact) {
+			this.trackImpact = trackImpact;
+			reset();
+		}
+
+		void reset() {
+			entry = trackImpact ? Double.NEGATIVE_INFINITY : 0.0;
+			exit = 1.0;
+		}
+
+		boolean separated(double distance, double radius, double velocity, Vec3 direction) {
+			if (Math.abs(velocity) < 1.0E-14) {
+				return trackImpact ? Math.abs(distance) >= radius - 1.0E-12 : Math.abs(distance) > radius;
+			}
+			double first = (distance - radius) / velocity;
+			double last = (distance + radius) / velocity;
+			double start = Math.min(first, last);
+			if (trackImpact && start > entry) {
+				axis = direction;
+				speed = velocity;
+			}
+			entry = Math.max(entry, start);
+			exit = Math.min(exit, Math.max(first, last));
+			return !(entry <= exit);
+		}
+
+		Vec3 normal() {
+			return axis.scale(-Math.copySign(1.0 / axis.length(), speed));
+		}
 	}
 
 	public record Impact(double time, Vec3 normal) {

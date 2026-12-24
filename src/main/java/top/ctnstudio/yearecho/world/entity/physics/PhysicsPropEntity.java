@@ -241,12 +241,12 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 
 	@Override
 	protected @NotNull AABB makeBoundingBox() {
-		return hasContactState() ? EntityContactBoxes.at(this).bounds() : super.makeBoundingBox();
+		return hasContactState() ? EntityContactBoxes.bounds(this) : super.makeBoundingBox();
 	}
 
 	protected void refreshContactBoundingBox() {
 		if (hasContactState()) {
-			setBoundingBox(EntityContactBoxes.at(this).bounds());
+			setBoundingBox(EntityContactBoxes.bounds(this));
 		}
 	}
 

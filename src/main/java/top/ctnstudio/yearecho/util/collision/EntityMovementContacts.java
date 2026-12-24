@@ -31,13 +31,17 @@ public class EntityMovementContacts {
 	private static final int MAX_SLIDE_ITERATIONS = 3;
 
 	public static List<VoxelShape> ordinaryShapes(Level level, Entity mover, AABB box) {
-		if (mover instanceof PhysicsPropEntity || box.getSize() < EPSILON) {
-			return List.of();
+		if (mover instanceof PhysicsPropEntity || box.getSize() < EPSILON) return List.of();
+
+		var targets = level.getEntities(mover, box.inflate(EPSILON), target -> !(target instanceof PhysicsPropEntity)
+				&& EntitySelector.NO_SPECTATORS.test(target) && mover.canCollideWith(target));
+		if (targets.isEmpty()) return List.of();
+
+		var shapes = new ArrayList<VoxelShape>(targets.size());
+		for (Entity target : targets) {
+			shapes.add(Shapes.create(target.getBoundingBox()));
 		}
-		return level.getEntities(mover, box.inflate(EPSILON), target -> !(target instanceof PhysicsPropEntity)
-						&& EntitySelector.NO_SPECTATORS.test(target)
-						&& mover.canCollideWith(target))
-				.stream().map(target -> Shapes.create(target.getBoundingBox())).toList();
+		return shapes;
 	}
 
 	public static boolean enabled(Entity mover) {

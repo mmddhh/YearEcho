@@ -73,7 +73,7 @@ public class BasinContacts {
 
 	public static List<PhysicsPropEntity> nearby(Level level, AABB bounds) {
 		return level.getEntitiesOfClass(PhysicsPropEntity.class, bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
-				prop -> prop.isAlive() && EntityContactBoxes.at(prop).bounds().intersects(bounds));
+				prop -> prop.isAlive() && EntityContactBoxes.bounds(prop).intersects(bounds));
 	}
 
 	private static boolean hasActiveBasin(ServerLevel level) {
@@ -85,7 +85,10 @@ public class BasinContacts {
 			}
 			snapshot = List.copyOf(basins);
 		}
-		return snapshot.stream().anyMatch(FlyingBasinEntity::needsMotionSampling);
+		for (FlyingBasinEntity basin : snapshot) {
+			if (basin.needsMotionSampling()) return true;
+		}
+		return false;
 	}
 
 	static void beforeLevelTick(ServerLevel server) {

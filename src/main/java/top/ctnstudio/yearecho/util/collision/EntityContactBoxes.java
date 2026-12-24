@@ -43,10 +43,21 @@ public class EntityContactBoxes {
 	}
 
 	public static OrientedBox at(Entity entity, Vec3 position, float partialTick) {
+		return shape(entity, position, partialTick, true);
+	}
+
+	// 粗筛与实体包围盒只需要外形，不展开盆壁、挂鞭或逐节碰撞盒。
+	public static AABB bounds(Entity entity) {
+		if (entity instanceof ISegmentedBody) return entity.getBoundingBox();
+
+		return shape(entity, entity.position(), 1.0F, false).bounds();
+	}
+
+	private static OrientedBox shape(Entity entity, Vec3 position, float partialTick, boolean includeParts) {
 		if (entity instanceof FlyingBasinEntity basin) {
-			return basinBox(basin, position, partialTick, true);
+			return basinBox(basin, position, partialTick, includeParts);
 		}
-		if (entity instanceof ISegmentedBody segmented) {
+		if (includeParts && entity instanceof ISegmentedBody segmented) {
 			Vec3 offset = position.subtract(entity.position());
 			var parts = new ArrayList<OrientedBox>(segmented.size());
 			for (int i = 0; i < segmented.size(); i++) {
@@ -61,7 +72,7 @@ public class EntityContactBoxes {
 				Vec3 halfExtents = new Vec3(local.getXsize(), local.getYsize(), local.getZsize()).scale(0.5);
 				Vec3 center = position.add(0.0, halfExtents.y, 0.0);
 				OrientedBox body = orientedBox(center, halfExtents, rotation);
-				return entity instanceof FirecrackerChainEntity chain ? chainBox(chain, body) : body;
+				return includeParts && entity instanceof FirecrackerChainEntity chain ? chainBox(chain, body) : body;
 			}
 		}
 		AABB bounds = entity.getBoundingBox().move(position.subtract(entity.position()));
