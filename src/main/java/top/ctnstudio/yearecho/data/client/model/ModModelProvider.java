@@ -78,7 +78,7 @@ public class ModModelProvider extends BlockStateProvider {
 		registerFixture(YearEchoBlocks.LARGE_FESTIVAL_LANTERN, "festival_lantern");
 		registerFixture(YearEchoBlocks.FESTIVAL_LANTERN, "festival_lantern");
 		registerFixture(YearEchoBlocks.INCENSE_BURNER, "incense_burner");
-		registerFixture(YearEchoBlocks.INCENSE, "sanzhuxiang");
+		registerFixture(YearEchoBlocks.INCENSE, "incense");
 	}
 
 	private ModelFile blockModel(String path) {
@@ -128,7 +128,7 @@ public class ModModelProvider extends BlockStateProvider {
 			}
 			String path = item.getId().getPath();
 			if (item == YearEchoItems.INCENSE) {
-				var lit = heldModel("sanzhuxiang_lit");
+				var lit = heldModel("incense_lit");
 				heldModel(path).override().predicate(modLoc("lit"), 1.0F).model(lit).end();
 				continue;
 			}
@@ -199,9 +199,8 @@ public class ModModelProvider extends BlockStateProvider {
 	private ItemModelBuilder heldModel(String name) {
 		var models = itemModels();
 		String path = ModGeoResources.path(name);
-		String icon = path.replace("decoration/sanzhuxiang", "decoration/incense");
 		return models.getBuilder(name).guiLight(BlockModel.GuiLight.FRONT)
-				.texture("particle", modLoc("item/" + icon))
+				.texture("particle", modLoc("item/" + path))
 				.customLoader(SeparateTransformsModelBuilder::begin)
 				.base(models.nested().parent(models.getExistingFile(modLoc("item/" + path))))
 				.perspective(ItemDisplayContext.GUI, models.nested().parent(models.getExistingFile(modLoc("item/gui/" + path))))

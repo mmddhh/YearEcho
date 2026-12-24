@@ -32,7 +32,7 @@ public class ModGeoResources {
 			case "caishen", "festival_child", "nian_beast" -> "mob/" + id;
 			case "iron_basin", "iron_bucket", "lighter", "broom", "writing_brush", "grain_shovel" -> "tool/" + id;
 			case "caishen_print", "caishen_statue", "couplet_banner", "diamond_painting", "fu", "guzheng",
-					"guzheng_stand", "sanzhuxiang", "sanzhuxiang_lit", "kitchen_god_altar", "paper_cut", "qin_qiong_print", "red_lantern",
+					"guzheng_stand", "incense", "incense_lit", "kitchen_god_altar", "paper_cut", "qin_qiong_print", "red_lantern",
 					"vertical_couplet", "yuchi_gong_print", "zhong_kui_print", "incense_burner", "festival_lantern" -> "decoration/" + id;
 			case "rocket_chair", "oak_rocket_chair", "bamboo_rocket_chair",
 					"firework_rack", "firework_workbench", "iron_flower", "sky_monkey" -> "firework/" + id;

@@ -31,7 +31,7 @@ public class SparklerModel {
 	private final Vector3f spark;
 
 	SparklerModel(JsonObject geometry, String name) {
-		boolean stick = name.equals("sanzhuxiang") || name.equals("sanzhuxiang_lit");
+		boolean stick = name.equals("incense") || name.equals("incense_lit");
 		var texture = YearEcho.id("textures/" + (stick ? "block/" : "item/") + ModGeoResources.path(name) + ".png");
 		grip = new FixtureMesh(texture);
 		grip.bake(geometry, stick ? "stick" : "grip", 0);
@@ -58,8 +58,8 @@ public class SparklerModel {
 		unlit = new SparklerModel(rod, "firework_sparkler");
 		burning = new SparklerModel(rod, "firework_sparkler_lit");
 		var stick = FixtureMesh.geometry(resources, "held_incense");
-		incense = new SparklerModel(stick, "sanzhuxiang");
-		litIncense = new SparklerModel(stick, "sanzhuxiang_lit");
+		incense = new SparklerModel(stick, "incense");
+		litIncense = new SparklerModel(stick, "incense_lit");
 	}
 
 	public static void renderChain(FirecrackerChainEntity entity, float partialTick, PoseStack poses, MultiBufferSource buffers, int light) {

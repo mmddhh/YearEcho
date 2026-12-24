@@ -248,16 +248,16 @@ public class PortResources {
 
 	private void writeItemDefinition(Path output, String path, JsonObject data) throws IOException {
 		String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
-		if (item.equals("firework_sparkler_lit") || item.equals("sanzhuxiang_lit")) {
+		if (item.equals("firework_sparkler_lit") || item.equals("incense_lit")) {
 			return;
 		}
 		JsonObject model = displayModel(item);
-		if (item.equals("firework_sparkler") || item.equals("sanzhuxiang")) {
+		if (item.equals("firework_sparkler") || item.equals("incense")) {
 			data.remove("overrides");
 			JsonObject condition = new JsonObject();
 			condition.addProperty("type", "minecraft:condition");
 			condition.addProperty("property", "minecraft:has_component");
-			condition.addProperty("component", MOD_ID + (item.equals("sanzhuxiang") ? ":incense_lit" : ":fuse"));
+			condition.addProperty("component", MOD_ID + (item.equals("incense") ? ":incense_lit" : ":fuse"));
 			condition.add("on_true", displayModel(item + "_lit"));
 			condition.add("on_false", model);
 			model = condition;
@@ -291,7 +291,7 @@ public class PortResources {
 	private static JsonObject displayModel(String item) {
 		JsonObject fallback = itemModel(item);
 		if (!item.equals("firework_sparkler") && !item.equals("firework_sparkler_lit")
-				&& !item.equals("broom") && !item.equals("sanzhuxiang") && !item.equals("sanzhuxiang_lit")
+				&& !item.equals("broom") && !item.equals("incense") && !item.equals("incense_lit")
 				&& !item.equals("firecracker_large")) {
 			return fallback;
 		}

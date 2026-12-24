@@ -64,7 +64,7 @@ public class YearEchoBlocks {
 			"incense_burner", () -> new FestivalFixture.Burner(blockProperties(0.5F, SoundType.STONE)
 					.lightLevel(FestivalFixture::light)));
 	public static final DeferredBlock<FestivalFixture.Stick> INCENSE = BLOCKS.register(
-			"sanzhuxiang", () -> new FestivalFixture.Stick(fuseProperties()
+			"incense", () -> new FestivalFixture.Stick(fuseProperties()
 					.lightLevel(FestivalFixture::light)));
 
 	public static final DeferredBlock<WindowCutout> PAPER_CUT = BLOCKS.register(

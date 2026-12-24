@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "base": "yearecho:block/decoration/sanzhuxiang",
+    "base": "yearecho:block/decoration/incense",
     "particle": "#base"
   },
   "elements": [
@@ -18,57 +18,27 @@
       ],
       "faces": {
         "east": {
-          "uv": [
-            0.0,
-            2.75,
-            0.25,
-            6.0
-          ],
+          "uv": [0, 1, 1, 14],
           "texture": "#base"
         },
         "north": {
-          "uv": [
-            0.25,
-            2.75,
-            0.5,
-            6.0
-          ],
+          "uv": [1, 1, 2, 14],
           "texture": "#base"
         },
         "west": {
-          "uv": [
-            0.5,
-            2.75,
-            0.75,
-            6.0
-          ],
+          "uv": [2, 1, 3, 14],
           "texture": "#base"
         },
         "south": {
-          "uv": [
-            0.75,
-            2.75,
-            1.0,
-            6.0
-          ],
+          "uv": [3, 1, 4, 14],
           "texture": "#base"
         },
         "up": {
-          "uv": [
-            0.25,
-            2.5,
-            0.5,
-            2.75
-          ],
+          "uv": [1, 0, 2, 1],
           "texture": "#base"
         },
         "down": {
-          "uv": [
-            0.5,
-            2.75,
-            0.75,
-            2.5
-          ],
+          "uv": [2, 1, 3, 0],
           "texture": "#base"
         }
       }
