@@ -24,6 +24,7 @@ CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecra
 - 运行 `.\gradlew.bat check` 会执行 `verifySimulation`，对比引信到期索引与全量扫描，检查组合碰撞盒的间隙、位移和扫掠接触，并核对编译类路径中的 Mixin 目标方法和调用点。可选模组不在类路径时会单独提示。该检查不启动游戏，不能替代 Mixin 实际加载、物理 GameTest 和客户端画面验收。
 - 更新 DataGen 产物后运行 `.\gradlew.bat preparePortResources`，在 `build/port-resources/1.20.1` 和 `build/port-resources/26.1.2` 生成适配后的 JSON。1.20.1 核对后同步至目标分支；26.1.2 使用本分支的 `generateData` 生成，转换结果仅用于对照。该任务不会修改其他分支，也不复制手工模型、贴图和动画。
 - 在仓库根目录运行 `.\gradlew.bat compileJava` 检查编译，运行 `.\gradlew.bat runData` 更新配方、模型、粒子定义及语言文件。使用 macOS 或 Linux 时将命令前缀换成 `./gradlew`。
+- IDEA 中优先运行 Gradle 任务 `runData`。若 Application 配置 `Data` 启动时报 `fml_loader` 重名，参见[数据生成与 FML 模块冲突](.ai-workflow/docs/standards/README.md#数据生成与-fml-模块冲突)。
 - 客户端使用 Particle Storm 播放闪光、火星等特效，独立模拟碎红纸。开发环境还配置了 GeckoLib、Curios API、JEI、Jade 和森罗物语：厨房；具体版本以 [Gradle 配置](build.gradle) 为准。
 - 协作入口见 [AGENTS.md](AGENTS.md)。
 
