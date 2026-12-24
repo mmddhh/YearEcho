@@ -48,6 +48,7 @@ public class EntityContactBoxes {
 
 	// 粗筛与实体包围盒只需要外形，不展开盆壁、挂鞭或逐节碰撞盒。
 	public static AABB bounds(Entity entity) {
+		if (entity instanceof FlyingBasinEntity basin) return basinShell(basin).bounds();
 		if (entity instanceof ISegmentedBody) return entity.getBoundingBox();
 
 		return shape(entity, entity.position(), 1.0F, false).bounds();

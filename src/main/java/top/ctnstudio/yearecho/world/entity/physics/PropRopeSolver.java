@@ -37,6 +37,9 @@ public class PropRopeSolver {
 	private static final int SHORT_CHAIN_LIMIT = 4;
 	private static final int MAX_SUBSTEPS = 96;
 	private static final int ITERATIONS = 5;
+
+	private static final int MAX_POSITION_ITERATIONS = 32;
+	private static final double ROPE_TOLERANCE = 0.001;
 	private static final int DIRECT_PAIR_LIMIT = 4;
 	private static final double ROPE_LENGTH = 0.06;
 	private static final double ROPE_COMPLIANCE = 0.00002;
@@ -146,20 +149,21 @@ public class PropRopeSolver {
 	}
 
 	private static ContactSet solveSubsteps(ServerLevel level, List<Body> dynamic,
-	                                        Map<PhysicsPropEntity, Body> bodies, List<Rope> ropes, int substeps) {
+											Map<PhysicsPropEntity, Body> bodies, List<Rope> ropes, int substeps) {
 		double dt = 1.0 / substeps;
 		for (Body body : dynamic) {
 			body.setDamping(dt);
 		}
 		ContactGrid grid = dynamic.size() > DIRECT_PAIR_LIMIT ? new ContactGrid(dynamic) : null;
 		ContactSet contacts = new ContactSet();
+		List<Rope> taut = new ArrayList<>(ropes.size());
 		for (int substep = 0; substep < substeps; substep++) {
+			double progress = (substep + 1) * dt;
 			for (Body body : dynamic) {
 				if (!body.prop.isPhysicsSleeping()) {
 					body.predict(dt);
 				}
 			}
-			double progress = (substep + 1) * dt;
 			for (Rope rope : ropes) {
 				rope.multiplier = 0.0;
 				if (!rope.child.prop.isPhysicsSleeping()) {
@@ -167,67 +171,81 @@ public class PropRopeSolver {
 				}
 			}
 			contacts.clear();
-			int positionIterations = ITERATIONS;
-			for (int iteration = 0; iteration < positionIterations; iteration++) {
-				solveContacts(level, dynamic, bodies, grid, contacts);
-				if (iteration == 0) {
-					for (Body body : dynamic) {
-						body.travel = Vec3.ZERO;
-					}
-				}
-				double error = 0.0;
-				int activeRopes = 0;
-				for (int index = 0; index < ropes.size(); index++) {
-					Rope rope = ropes.get((iteration & 1) == 0 ? index : ropes.size() - index - 1);
-					if (rope.child.prop.isPhysicsSleeping()) {
-						continue;
-					}
-					activeRopes++;
-					error = Math.max(error, rope.project(progress, dt));
-				}
-				positionIterations = Math.min(32, Math.max(ITERATIONS, activeRopes * 3));
-				if (iteration + 1 >= ITERATIONS && error < 0.001) {
-					break;
-				}
-			}
-			// 相邻接触点的位置修正可能再次拉动本轮已处理的关节。
-			// 求解速度前，沿链条正反两个方向释放剩余张力。
-			for (int pass = 0; pass < ropes.size() * 2 && pass < 32; pass++) {
-				double residual = 0;
-				for (int index = 0; index < ropes.size(); index++) {
-					Rope rope = ropes.get((pass & 1) == 0 ? index : ropes.size() - 1 - index);
-					if (!rope.child.prop.isPhysicsSleeping()) {
-						residual = Math.max(residual, rope.project(progress, dt));
-					}
-				}
-				if (residual < 0.001) {
-					break;
-				}
-			}
-			for (Body body : dynamic) {
-				if (body.prop.isPhysicsSleeping()) {
-					continue;
-				}
-				body.velocity = body.velocity.multiply(body.damping);
-				body.spin = body.spin.scale(body.angularDamping);
-			}
-			for (Contact contact : contacts.ordered) {
-				contact.prepare();
-			}
-			int velocityIterations = Math.max(12, positionIterations);
-			for (int iteration = 0; iteration < velocityIterations; iteration++) {
-				for (int index = 0; index < ropes.size(); index++) {
-					Rope rope = ropes.get((iteration & 1) == 0 ? ropes.size() - index - 1 : index);
-					if (!rope.child.prop.isPhysicsSleeping()) {
-						rope.solveVelocity(progress);
-					}
-				}
-				for (int index = 0; index < contacts.ordered.size(); index++) {
-					contacts.ordered.get(index).applyImpulse();
-				}
-			}
+			int iterations = solvePositions(level, dynamic, bodies, grid, contacts, ropes, progress, dt);
+			solveVelocities(dynamic, contacts, ropes, taut, progress, Math.max(12, iterations));
 		}
 		return contacts;
+	}
+
+	private static int solvePositions(ServerLevel level, List<Body> dynamic, Map<PhysicsPropEntity, Body> bodies,
+									  @Nullable ContactGrid grid, ContactSet contacts, List<Rope> ropes,
+									  double progress, double dt) {
+		int iterations = ITERATIONS;
+		for (int pass = 0; pass < iterations; pass++) {
+			solveContacts(level, dynamic, bodies, grid, contacts);
+			if (pass == 0) {
+				for (Body body : dynamic) {
+					body.travel = Vec3.ZERO;
+				}
+			}
+			// 碰撞会唤醒休眠道具，必须在本轮碰撞处理后重新统计。
+			Projection projection = projectRopes(ropes, pass, progress, dt);
+			iterations = Math.clamp(projection.active * 3, ITERATIONS, MAX_POSITION_ITERATIONS);
+			if (pass + 1 >= ITERATIONS && projection.error < ROPE_TOLERANCE) break;
+		}
+		// 相邻接触点可能拉动已处理的关节，交替投影直到剩余张力足够小。
+		int passes = Math.min(ropes.size() * 2, MAX_POSITION_ITERATIONS);
+		for (int pass = 0; pass < passes; pass++) {
+			if (projectRopes(ropes, pass, progress, dt).error < ROPE_TOLERANCE) break;
+		}
+		return iterations;
+	}
+
+	private static Projection projectRopes(List<Rope> ropes, int pass, double progress, double dt) {
+		double error = 0.0;
+		int active = 0;
+		for (int i = 0; i < ropes.size(); i++) {
+			Rope rope = ropes.get((pass & 1) == 0 ? i : ropes.size() - 1 - i);
+			if (rope.child.prop.isPhysicsSleeping()) continue;
+
+			active++;
+			error = Math.max(error, rope.project(progress, dt));
+		}
+		return new Projection(active, error);
+	}
+
+	private static void solveVelocities(List<Body> dynamic, ContactSet contacts, List<Rope> ropes,
+									   List<Rope> taut, double progress, int iterations) {
+		prepareVelocities(dynamic, contacts, ropes, taut, progress);
+		if (taut.isEmpty() && contacts.ordered.isEmpty()) return;
+
+		for (int pass = 0; pass < iterations; pass++) {
+			for (int i = 0; i < taut.size(); i++) {
+				taut.get((pass & 1) == 0 ? taut.size() - 1 - i : i).solveVelocity();
+			}
+			for (int i = 0; i < contacts.ordered.size(); i++) {
+				contacts.ordered.get(i).applyImpulse();
+			}
+		}
+	}
+
+	private static void prepareVelocities(List<Body> dynamic, ContactSet contacts, List<Rope> ropes,
+										  List<Rope> taut, double progress) {
+		for (Body body : dynamic) {
+			if (body.prop.isPhysicsSleeping()) continue;
+
+			body.velocity = body.velocity.multiply(body.damping);
+			body.spin = body.spin.scale(body.angularDamping);
+		}
+		for (Contact contact : contacts.ordered) {
+			contact.prepare();
+		}
+		taut.clear();
+		for (Rope rope : ropes) {
+			if (!rope.child.prop.isPhysicsSleeping() && rope.prepareVelocity(progress)) {
+				taut.add(rope);
+			}
+		}
 	}
 
 	private static void writeBack(ServerLevel level, List<Body> dynamic) {
@@ -463,11 +481,13 @@ public class PropRopeSolver {
 		OrientedBox targetPart = null;
 		int ownPartIndex = 0;
 		int targetPartIndex = 0;
-		Vec3 relative = other == null ? body.travel : body.travel.subtract(other.travel);
+		Vec3 relative = other == null || other.travel == Vec3.ZERO ? body.travel : body.travel.subtract(other.travel);
+		Vec3 reverse = relative == Vec3.ZERO ? Vec3.ZERO : relative.scale(-1);
+		boolean sweep = relative.lengthSqr() > 1.0E-6;
 		List<OrientedBox> parts = body.parts();
 		for (int partIndex = 0; partIndex < parts.size(); partIndex++) {
 			OrientedBox part = parts.get(partIndex);
-			AABB partBounds = part.bounds().expandTowards(relative.scale(-1));
+			AABB partBounds = reverse == Vec3.ZERO ? part.bounds() : part.bounds().expandTowards(reverse);
 			for (int index = 0; index < targets.size(); index++) {
 				OrientedBox target = targets.get(index);
 				if (!partBounds.intersects(target.bounds())) {
@@ -475,8 +495,8 @@ public class PropRopeSolver {
 				}
 				Vec3 overlap = part.minimumTranslationVector(target);
 				// 在目标的参考系中做扫掠检测。高速物体在这一步结束时可能已经相互远离。
-				if (relative.lengthSqr() > 1.0E-6 && (overlap == null || relative.dot(overlap) >= 0)) {
-					var hit = part.move(relative.scale(-1)).firstImpact(target, relative);
+				if (sweep && (overlap == null || relative.dot(overlap) >= 0)) {
+					var hit = part.move(reverse).firstImpact(target, relative);
 					if (hit != null) {
 						double overshoot = -(1.0 - hit.time()) * relative.dot(hit.normal());
 						overlap = hit.normal().scale(overshoot + 1.0E-4);
@@ -598,6 +618,9 @@ public class PropRopeSolver {
 		}
 	}
 
+	private record Projection(int active, double error) {
+	}
+
 	private static class SupportEdges {
 		private final Body[] targets;
 		private final int[] next;
@@ -658,6 +681,8 @@ public class PropRopeSolver {
 		private @Nullable List<OrientedBox> cachedParts;
 		private @Nullable OrientedBox cachedShell;
 
+		private @Nullable AABB cachedSweep;
+
 		private Body(PhysicsPropEntity prop) {
 			this.prop = prop;
 			pivot = new Vec3(0.0, EntityContactBoxes.pivotY(prop), 0.0);
@@ -665,7 +690,7 @@ public class PropRopeSolver {
 			initialInverse = new Quaternionf(rotation).conjugate();
 			OrientedBox shape = EntityContactBoxes.at(prop);
 			initialParts = shape.parts();
-			initialShell = prop instanceof FlyingBasinEntity basin ? EntityContactBoxes.basinShell(basin) : shape;
+			initialShell = shape;
 			cachedShell = initialShell;
 			cachedParts = initialParts;
 			material = prop.physicsMaterial();
@@ -812,30 +837,32 @@ public class PropRopeSolver {
 		}
 
 		private List<OrientedBox> parts() {
-			if (cachedParts != null) {
-				return cachedParts;
-			}
+			if (cachedParts != null) return cachedParts;
+
+			OrientedBox outer = shell();
 			if (!(prop instanceof FlyingBasinEntity)) {
-				cachedParts = shell().parts();
+				cachedParts = outer.parts();
 				return cachedParts;
 			}
+
+			// 盆底、盆壁和边沿共用外壳的三个轴，只有中心偏移不同。
 			Quaternionf delta = new Quaternionf(rotation).mul(initialInverse);
 			List<OrientedBox> transformed = new ArrayList<>(initialParts.size());
 			for (OrientedBox part : initialParts) {
-				transformed.add(transform(part, delta));
+				Vec3 offset = rotate(delta, part.center().subtract(initialCenter));
+				transformed.add(new OrientedBox(center.add(offset), part.halfExtents(),
+						outer.axisX(), outer.axisY(), outer.axisZ()));
 			}
 			cachedParts = transformed;
 			return transformed;
 		}
 
-		private OrientedBox transform(OrientedBox part, Quaternionf delta) {
-			return new OrientedBox(center.add(rotate(delta, part.center().subtract(initialCenter))),
-					part.halfExtents(), rotate(delta, part.axisX()), rotate(delta, part.axisY()), rotate(delta, part.axisZ()));
-		}
-
 		private OrientedBox shell() {
 			if (cachedShell == null) {
-				cachedShell = transform(initialShell, new Quaternionf(rotation).mul(initialInverse));
+				Quaternionf delta = new Quaternionf(rotation).mul(initialInverse);
+				Vec3 offset = rotate(delta, initialShell.center().subtract(initialCenter));
+				cachedShell = new OrientedBox(center.add(offset), initialShell.halfExtents(),
+						rotate(delta, initialShell.axisX()), rotate(delta, initialShell.axisY()), rotate(delta, initialShell.axisZ()));
 			}
 			return cachedShell;
 		}
@@ -845,10 +872,16 @@ public class PropRopeSolver {
 		}
 
 		private AABB sweptBounds() {
-			return travel == Vec3.ZERO ? bounds() : bounds().expandTowards(travel.scale(-1));
+			if (travel == Vec3.ZERO) return bounds();
+
+			if (cachedSweep == null) {
+				cachedSweep = bounds().expandTowards(-travel.x, -travel.y, -travel.z);
+			}
+			return cachedSweep;
 		}
 
 		private void invalidateGeometry() {
+			cachedSweep = null;
 			cachedShell = null;
 			cachedParts = null;
 		}
@@ -869,6 +902,12 @@ public class PropRopeSolver {
 		private final boolean rigid;
 		private double multiplier;
 		private boolean broken;
+
+		private Vec3 childArm;
+		private Vec3 parentArm;
+		private Vec3 axis;
+		private Vec3 anchorVelocity;
+		private double axisMass;
 
 		private Rope(Body child, @Nullable Body parent, Vec3 anchorPoint, @Nullable Vec3 previousAnchorPoint) {
 			this.child = child;
@@ -924,16 +963,20 @@ public class PropRopeSolver {
 			if (distance <= constraintLength + EPSILON) {
 				return 0.0;
 			}
+			double stretch = distance - constraintLength;
+			double compliance = rigid ? 0.0 : ROPE_COMPLIANCE / (dt * dt);
+			double residual = stretch - compliance * multiplier;
+			if (residual <= 0.0) return stretch;
+
 			Vec3 normal = delta.scale(1.0 / distance);
 			double inverseMass = effectiveMass(child, childArm, parent, parentArm, normal);
-			double compliance = rigid ? 0.0 : ROPE_COMPLIANCE / (dt * dt);
-			double pull = Math.max(0.0, (distance - constraintLength - compliance * multiplier) / (inverseMass + compliance));
+			double pull = residual / (inverseMass + compliance);
 			multiplier += pull;
 			child.project(childArm, normal.scale(-pull));
 			if (parent != null) {
 				parent.project(parentArm, normal.scale(pull));
 			}
-			return Math.max(0.0, distance - constraintLength);
+			return stretch;
 		}
 
 		private void detach() {
@@ -941,25 +984,30 @@ public class PropRopeSolver {
 			child.prop.detachGlue();
 		}
 
-		private void solveVelocity(double progress) {
-			if (broken) {
-				return;
-			}
-			Vec3 childArm = rotate(child.rotation, childPoint);
-			Vec3 parentArm = parent == null ? Vec3.ZERO : rotate(parent.rotation, anchorPoint);
+		// 速度迭代只改线速度和角速度。每个子步的位置投影结束后重建一次关节几何。
+		private boolean prepareVelocity(double progress) {
+			if (broken) return false;
+
+			childArm = rotate(child.rotation, childPoint);
+			parentArm = parent == null ? Vec3.ZERO : rotate(parent.rotation, anchorPoint);
 			Vec3 delta = child.center.add(childArm).subtract(anchorPosition(parentArm, progress));
 			double distance = delta.length();
-			if (distance < EPSILON || (distance < constraintLength - EPSILON && multiplier == 0.0)) {
-				return;
+			if (distance < EPSILON || (distance < constraintLength - EPSILON && multiplier == 0.0)) return false;
+
+			axis = delta.scale(1.0 / distance);
+			axisMass = effectiveMass(child, childArm, parent, parentArm, axis);
+			if (parent == null) {
+				anchorVelocity = anchorPoint.subtract(previousAnchorPoint);
 			}
-			Vec3 axis = delta.scale(1.0 / distance);
-			Vec3 anchorVelocity = parent == null ? anchorPoint.subtract(previousAnchorPoint)
-					: parent.pointVelocity(parentArm);
-			double separatingSpeed = child.pointVelocity(childArm).subtract(anchorVelocity).dot(axis);
-			if (separatingSpeed <= EPSILON) {
-				return;
-			}
-			Vec3 impulse = axis.scale(separatingSpeed / effectiveMass(child, childArm, parent, parentArm, axis));
+			return true;
+		}
+
+		private void solveVelocity() {
+			Vec3 anchor = parent == null ? anchorVelocity : parent.pointVelocity(parentArm);
+			double separatingSpeed = child.pointVelocity(childArm).subtract(anchor).dot(axis);
+			if (separatingSpeed <= EPSILON) return;
+
+			Vec3 impulse = axis.scale(separatingSpeed / axisMass);
 			child.impulse(childArm, impulse.scale(-1.0));
 			if (parent != null) {
 				parent.impulse(parentArm, impulse);
@@ -971,6 +1019,8 @@ public class PropRopeSolver {
 		private final List<Body> bodies;
 		private final boolean[] enabled;
 		private final CellRange[] ranges;
+
+		private CellRange pending = new CellRange();
 		private final Long2ObjectOpenHashMap<IntArrayList> cells = new Long2ObjectOpenHashMap<>();
 		private final ArrayDeque<IntArrayList> spareBuckets = new ArrayDeque<>();
 		private final BitSet candidates = new BitSet();
@@ -988,59 +1038,53 @@ public class PropRopeSolver {
 		}
 
 		private boolean refresh(int index) {
-			CellRange range = ranges[index];
+			CellRange current = ranges[index];
 			AABB bounds = bodies.get(index).sweptBounds();
-			int minX = Mth.floor(bounds.minX);
-			int minY = Mth.floor(bounds.minY);
-			int minZ = Mth.floor(bounds.minZ);
-			int maxX = Mth.floor(bounds.maxX);
-			int maxY = Mth.floor(bounds.maxY);
-			int maxZ = Mth.floor(bounds.maxZ);
-			if (range.minX == minX && range.minY == minY && range.minZ == minZ
-					&& range.maxX == maxX && range.maxY == maxY && range.maxZ == maxZ) {
+			if (current.indexedBounds == bounds) return false;
+
+			pending.set(bounds);
+			if (current.sameCells(pending)) {
+				current.indexedBounds = bounds;
 				return false;
 			}
-			for (int cellX = range.minX; cellX <= range.maxX; cellX++) {
-				for (int cellY = range.minY; cellY <= range.maxY; cellY++) {
-					for (int cellZ = range.minZ; cellZ <= range.maxZ; cellZ++) {
-						if (cellX >= minX && cellX <= maxX && cellY >= minY && cellY <= maxY
-								&& cellZ >= minZ && cellZ <= maxZ) {
-							continue;
-						}
-						long key = BlockPos.asLong(cellX, cellY, cellZ);
-						IntArrayList bucket = cells.get(key);
-						bucket.rem(index);
-						if (bucket.isEmpty()) {
-							cells.remove(key);
-							spareBuckets.addLast(bucket);
-						}
-					}
-				}
-			}
-			for (int cellX = minX; cellX <= maxX; cellX++) {
-				for (int cellY = minY; cellY <= maxY; cellY++) {
-					for (int cellZ = minZ; cellZ <= maxZ; cellZ++) {
-						if (cellX >= range.minX && cellX <= range.maxX && cellY >= range.minY && cellY <= range.maxY
-								&& cellZ >= range.minZ && cellZ <= range.maxZ) {
-							continue;
-						}
-						long key = BlockPos.asLong(cellX, cellY, cellZ);
-						IntArrayList bucket = cells.get(key);
-						if (bucket == null) {
-							bucket = spareBuckets.isEmpty() ? new IntArrayList() : spareBuckets.removeLast();
-							cells.put(key, bucket);
-						}
-						bucket.add(index);
-					}
-				}
-			}
-			range.minX = minX;
-			range.minY = minY;
-			range.minZ = minZ;
-			range.maxX = maxX;
-			range.maxY = maxY;
-			range.maxZ = maxZ;
+
+			// 只访问移出和移入的格子，交换缓冲区以复用旧范围。
+			updateCells(index, current, pending, false);
+			updateCells(index, pending, current, true);
+			ranges[index] = pending;
+			pending = current;
 			return true;
+		}
+
+		private void updateCells(int index, CellRange region, CellRange excluded, boolean adding) {
+			for (int x = region.minX; x <= region.maxX; x++) {
+				for (int y = region.minY; y <= region.maxY; y++) {
+					for (int z = region.minZ; z <= region.maxZ; z++) {
+						updateBucket(index, x, y, z, excluded, adding);
+					}
+				}
+			}
+		}
+
+		private void updateBucket(int index, int x, int y, int z, CellRange excluded, boolean adding) {
+			if (excluded.contains(x, y, z)) return;
+
+			long key = BlockPos.asLong(x, y, z);
+			IntArrayList bucket = cells.get(key);
+			if (adding) {
+				if (bucket == null) {
+					bucket = spareBuckets.isEmpty() ? new IntArrayList() : spareBuckets.removeLast();
+					cells.put(key, bucket);
+				}
+				bucket.add(index);
+				return;
+			}
+
+			bucket.rem(index);
+			if (bucket.isEmpty()) {
+				cells.remove(key);
+				spareBuckets.addLast(bucket);
+			}
 		}
 
 		private BitSet candidates(int index) {
@@ -1064,12 +1108,32 @@ public class PropRopeSolver {
 	}
 
 	private static class CellRange {
+		private @Nullable AABB indexedBounds;
 		private int minX = 1;
 		private int minY = 1;
 		private int minZ = 1;
 		private int maxX;
 		private int maxY;
 		private int maxZ;
+
+		private void set(AABB bounds) {
+			indexedBounds = bounds;
+			minX = Mth.floor(bounds.minX);
+			minY = Mth.floor(bounds.minY);
+			minZ = Mth.floor(bounds.minZ);
+			maxX = Mth.floor(bounds.maxX);
+			maxY = Mth.floor(bounds.maxY);
+			maxZ = Mth.floor(bounds.maxZ);
+		}
+
+		private boolean sameCells(CellRange other) {
+			return minX == other.minX && minY == other.minY && minZ == other.minZ
+					&& maxX == other.maxX && maxY == other.maxY && maxZ == other.maxZ;
+		}
+
+		private boolean contains(int x, int y, int z) {
+			return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+		}
 	}
 
 	private static class ContactSet {
