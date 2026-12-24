@@ -339,6 +339,8 @@ public class FirecrackerWorldEvents {
 	public static void applyBigRedBlast(ServerLevel server, BigRedFirecracker source, BlastField field,
 			double radius, @Nullable UUID owner) {
 		Vec3 center = field.origin();
+		pushFromBigRed(source, field, radius);
+		source.igniteNearestUnlit(server, owner, center, radius);
 		for (Entity entity : chainEntities(server, source, center, radius)) {
 			if (entity instanceof FireworkTubeEntity || entity instanceof LargeFireworkTubeEntity) continue;
 			if (entity instanceof ItemEntity drop) {

@@ -517,6 +517,21 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		light(server, closest(center), owner, delay);
 	}
 
+	public void igniteNearestUnlit(ServerLevel server, @Nullable UUID owner, Vec3 center, double radius) {
+		Section nearest = null;
+		double limit = radius * radius;
+		for (var node : sections) {
+			if (node.burning()) continue;
+			double distance = node.pos.distanceToSqr(center);
+			if (distance > limit) continue;
+			nearest = node;
+			limit = distance;
+		}
+		if (nearest != null) {
+			light(server, nearest, owner, INITIAL_DELAY);
+		}
+	}
+
 	private Section closest(Vec3 point) {
 		Section nearest = section(0);
 		for (var node : sections) {
