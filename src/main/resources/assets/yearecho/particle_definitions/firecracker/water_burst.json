@@ -18,8 +18,8 @@
       "minecraft:particle_appearance_billboard": {
         "facing_camera_mode": "rotate_xyz",
         "size": [
-          "(0.08) * (1 + 0.4 * variable.yearecho_large)",
-          "(0.08) * (1 + 0.4 * variable.yearecho_large)"
+          "(0.04) * (1 + 0.4 * variable.yearecho_large)",
+          "(0.03) * (1 + 0.4 * variable.yearecho_large)"
         ],
         "uv": {
           "texture_height": 1,

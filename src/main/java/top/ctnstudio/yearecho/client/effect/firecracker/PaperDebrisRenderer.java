@@ -8,9 +8,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import top.ctnstudio.yearecho.YearEcho;
 
 public class PaperDebrisRenderer {
-	private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+	private static final ResourceLocation WHITE = YearEcho.id("textures/particle/common/confetti.png");
 
 	public static void render(RenderLevelStageEvent event) {
 		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
@@ -64,7 +65,7 @@ public class PaperDebrisRenderer {
 		int color = scrap.color;
 		vertices.addVertex(pose, (float) point.x, (float) point.y, (float) point.z)
 				.setColor(color >> 16, color >> 8 & 255, color & 255, 255)
-				.setUv(0.125F, 0.125F)
+				.setUv(0.5F, 0.5F)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(scrap.light)
 				.setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);
