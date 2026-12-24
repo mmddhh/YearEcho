@@ -70,8 +70,7 @@ public class PropRopeSolver {
 	}
 
 	private static int connectRopes(ServerLevel level, Map<PhysicsPropEntity, Body> bodies, List<Rope> ropes) {
-		long tick = level.getGameTime();
-		Map<Body, List<Rope>> children = new LinkedHashMap<>();
+Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		for (Body child : bodies.values()) {
 			Vec3 anchorPoint = child.prop.ropeFixedPoint();
 			Body parent = null;
@@ -96,7 +95,7 @@ public class PropRopeSolver {
 			if (anchorPoint != null) {
 				Rope rope = new Rope(child, parent, anchorPoint, previousAnchorPoint);
 				if (!child.prop.isPhysicsSleeping()) {
-					rope.testExternalImpulse(tick);
+					rope.testExternalImpulse();
 				}
 				child.connection = rope;
 				if (parent != null) {
@@ -173,8 +172,10 @@ public class PropRopeSolver {
 			}
 			contacts.clear();
 			int iterations = solvePositions(level, dynamic, bodies, grid, contacts, ropes, progress, dt);
-			solveVelocities(dynamic, contacts, ropes, taut, progress, Math.max(12, iterations));
+			solveVelocities(dynamic, contacts, ropes, taut, progress, Math.max(12, iterations),
+					substep == 0 ? substeps : 0);
 		}
+		contacts.saveHistory(substeps);
 		return contacts;
 	}
 
@@ -216,8 +217,12 @@ public class PropRopeSolver {
 	}
 
 	private static void solveVelocities(List<Body> dynamic, ContactSet contacts, List<Rope> ropes,
-									   List<Rope> taut, double progress, int iterations) {
+									   List<Rope> taut, double progress, int iterations, int warmSubsteps) {
 		prepareVelocities(dynamic, contacts, ropes, taut, progress);
+		// 必须先为所有接触点记录碰撞前速度，不能让热启动影响反弹判定。
+		if (warmSubsteps > 0) {
+			contacts.warmStart(warmSubsteps);
+		}
 		if (taut.isEmpty() && contacts.ordered.isEmpty()) return;
 
 		for (int pass = 0; pass < iterations; pass++) {
@@ -258,7 +263,7 @@ public class PropRopeSolver {
 			body.prop.applyRopeState(body.position(), body.rotation,
 					body.resolvedVelocity(), limit(body.spin, MAX_SPIN).scale(180.0 / Math.PI), grounded);
 			body.prop.setTopSupport(grounded ? body.supportEntity : null);
-			sampleMotion(level, body.prop);
+			sampleMotion(level, body);
 			if (body.unsampledAnchor != null && body.connection != null && !body.connection.broken) {
 				body.prop.previousRopeAnchorPoint(body.unsampledAnchor);
 			}
@@ -270,8 +275,10 @@ public class PropRopeSolver {
 		}
 	}
 
-	private static void sampleMotion(ServerLevel level, PhysicsPropEntity prop) {
-		LAST_MOTION.put(prop, new MotionSample(level.getGameTime(), prop.getDeltaMovement(), spinOf(prop)));
+	private static void sampleMotion(ServerLevel level, Body body) {
+		PhysicsPropEntity prop = body.prop;
+		LAST_MOTION.put(prop, new MotionSample(level.getGameTime(), prop.position(), body.rotation,
+				prop.getDeltaMovement(), spinOf(prop), body.saved));
 	}
 
 	public static void forgetMotion(PhysicsPropEntity prop) {
@@ -378,11 +385,11 @@ public class PropRopeSolver {
 		return new Vec3(prop.getAngVelX(), prop.getAngVelY(), prop.getAngVelZ()).scale(Math.PI / 180.0);
 	}
 
-	private static Vec3 externalPointDisplacement(Body body, Vec3 localPoint, long tick) {
-		MotionSample sample = LAST_MOTION.get(body.prop);
+	private static Vec3 externalPointDisplacement(Body body, Vec3 localPoint) {
+		MotionSample sample = body.previous;
 		Vec3 velocity = body.velocity;
 		Vec3 spin = body.spin;
-		if (sample != null && sample.tick == tick - 1) {
+		if (sample != null) {
 			velocity = velocity.subtract(sample.velocity);
 			spin = spin.subtract(sample.spin);
 		}
@@ -629,6 +636,11 @@ public class PropRopeSolver {
 
 	private static class Body {
 		private final PhysicsPropEntity prop;
+
+		private final @Nullable MotionSample previous;
+
+		private final boolean continuous;
+		private @Nullable ContactHistory saved;
 		private final List<OrientedBox> blocks = new ArrayList<>();
 		private final Map<PhysicsPropEntity, Double> sideContacts = new LinkedHashMap<>();
 		private final Vec3 pivot;
@@ -678,7 +690,7 @@ public class PropRopeSolver {
 		private Body(PhysicsPropEntity prop) {
 			this.prop = prop;
 			pivot = new Vec3(0.0, EntityContactBoxes.pivotY(prop), 0.0);
-			rotation = new Quaternionf(EntityContactBoxes.rotation(prop, 1.0F));
+			rotation = prop.copyPhysicsRotation(new Quaternionf());
 			initialInverse = new Quaternionf(rotation).conjugate();
 			inverseRotation.set(initialInverse);
 			OrientedBox shape = EntityContactBoxes.at(prop);
@@ -698,7 +710,10 @@ public class PropRopeSolver {
 			torque = prop.takeTorque();
 			velocity = prop.getDeltaMovement();
 			incomingVelocity = velocity;
-			spin = new Vec3(prop.getAngVelX(), prop.getAngVelY(), prop.getAngVelZ()).scale(Math.PI / 180.0);
+			spin = spinOf(prop);
+			MotionSample sample = LAST_MOTION.get(prop);
+			previous = sample != null && sample.tick == prop.level().getGameTime() - 1 ? sample : null;
+			continuous = previous != null && previous.matches(this);
 		}
 
 		private Vec3 position() {
@@ -897,7 +912,12 @@ public class PropRopeSolver {
 		}
 	}
 
-	private record MotionSample(long tick, Vec3 velocity, Vec3 spin) {
+	private record MotionSample(long tick, Vec3 position, Quaternionf rotation, Vec3 velocity, Vec3 spin,
+								@Nullable ContactHistory contacts) {
+		private boolean matches(Body body) {
+			return position.equals(body.prop.position()) && rotation.equals(body.rotation)
+					&& velocity.equals(body.velocity) && spin.equals(body.spin);
+		}
 	}
 
 	private static class Rope {
@@ -934,15 +954,15 @@ public class PropRopeSolver {
 			return parent == null ? previousAnchorPoint.lerp(anchorPoint, progress) : parent.center.add(parentArm);
 		}
 
-		private void testExternalImpulse(long tick) {
+		private void testExternalImpulse() {
 			if (rigid) {
 				return;
 			}
 			Vec3 parentArm = parent == null ? Vec3.ZERO : rotate(parent.rotation, anchorPoint);
 			Vec3 delta = child.center.add(rotate(child.rotation, childPoint)).subtract(anchorPosition(parentArm, 0.0));
-			Vec3 displacement = externalPointDisplacement(child, childPoint, tick);
+			Vec3 displacement = externalPointDisplacement(child, childPoint);
 			if (parent != null) {
-				displacement = displacement.subtract(externalPointDisplacement(parent, anchorPoint, tick));
+				displacement = displacement.subtract(externalPointDisplacement(parent, anchorPoint));
 			}
 			double projected = delta.add(displacement).length();
 			if (projected > breakLength && projected > delta.length() + EPSILON) {
@@ -1146,12 +1166,69 @@ public class PropRopeSolver {
 		}
 	}
 
+	// 历史只保存值数据，不能通过弱键的值把实体、世界或上一轮 Body 留住。
+	private static class ContactHistory {
+		private static final int MAX_POINTS = 32;
+		private static final double RETENTION = 0.75;
+		private final List<SavedPoint> points = new ArrayList<>();
+		private int substeps;
+
+		private void reset(int steps) {
+			points.clear();
+			substeps = steps;
+		}
+
+		private void save(Contact contact) {
+			if (points.size() == MAX_POINTS) return;
+
+			ContactKey key = contact.feature;
+			points.add(new SavedPoint(contact.collider(), key.ownPart, key.targetPart, key.faces,
+					contact.firstLocalArm, contact.secondLocalArm, contact.normal, contact.load,
+					contact.friction.x, contact.friction.y, contact.friction.z));
+		}
+
+		private void restore(Contact contact, int steps) {
+			int nearest = -1;
+			double best = Double.POSITIVE_INFINITY;
+			Object collider = contact.collider();
+			for (int i = 0; i < points.size(); i++) {
+				SavedPoint saved = points.get(i);
+				if (!saved.matches(contact, collider)) continue;
+
+				double distance = saved.firstArm.distanceToSqr(contact.firstLocalArm)
+						+ saved.secondArm.distanceToSqr(contact.secondLocalArm);
+				if (distance < best) {
+					nearest = i;
+					best = distance;
+				}
+			}
+			if (nearest < 0) return;
+
+			// 一份支撑冲量只能交给一个新接触点。步长改变时按 dt 比例缩放。
+			SavedPoint saved = points.remove(nearest);
+			contact.seed(saved, RETENTION * substeps / steps);
+		}
+	}
+
+	private record SavedPoint(Object collider, int ownPart, int targetPart, int faces,
+							  Vec3 firstArm, Vec3 secondArm, Vec3 normal, double load,
+							  double frictionX, double frictionY, double frictionZ) {
+		private boolean matches(Contact contact, Object target) {
+			ContactKey key = contact.feature;
+			if (ownPart != key.ownPart || targetPart != key.targetPart || faces != key.faces) return false;
+			if (!collider.equals(target) || normal.dot(contact.normal) < ContactSet.MIN_NORMAL_DOT) return false;
+
+			return firstArm.distanceToSqr(contact.firstLocalArm) <= ContactSet.POINT_TOLERANCE_SQUARED
+					&& secondArm.distanceToSqr(contact.secondLocalArm) <= ContactSet.POINT_TOLERANCE_SQUARED;
+		}
+	}
+
 	private static class ContactSet {
 		private static final double POINT_TOLERANCE_SQUARED = 0.025 * 0.025;
 		private static final double MIN_NORMAL_DOT = 0.98;
 		private final Map<ContactKey, Contact> byFeature = new HashMap<>();
 		private final List<Contact> ordered = new ArrayList<>();
-		private final ContactKey probe = new ContactKey();
+		private ContactKey probe = new ContactKey();
 
 		private final List<Vec3> patch = new ArrayList<>();
 		private final List<Vec3> scratch = new ArrayList<>();
@@ -1159,6 +1236,32 @@ public class PropRopeSolver {
 		private void clear() {
 			byFeature.clear();
 			ordered.clear();
+		}
+
+		private void warmStart(int substeps) {
+			for (Contact contact : ordered) {
+				if (!contact.persistent || !contact.first.continuous) continue;
+				if (contact.second != null && !contact.second.continuous) continue;
+
+				ContactHistory history = contact.first.previous.contacts;
+				if (history != null) {
+					history.restore(contact, substeps);
+				}
+			}
+		}
+
+		private void saveHistory(int substeps) {
+			for (Contact contact : ordered) {
+				if (!contact.persistent || contact.load <= EPSILON) continue;
+
+				Body owner = contact.first;
+				if (owner.saved == null) {
+					ContactHistory previous = owner.previous == null ? null : owner.previous.contacts;
+					owner.saved = previous == null ? new ContactHistory() : previous;
+					owner.saved.reset(substeps);
+				}
+				owner.saved.save(contact);
+			}
 		}
 
 		private Vec3 addPatch(Body first, @Nullable Body second, @Nullable Entity external, Object target,
@@ -1176,9 +1279,8 @@ public class PropRopeSolver {
 				}
 			}
 			if (previous == null) {
-				ContactKey key = new ContactKey();
-				key.set(first, target, ownIndex, targetIndex, faces);
-				byFeature.put(key, head);
+				byFeature.put(probe, head);
+				probe = new ContactKey();
 			} else {
 				if (previous != head) {
 					byFeature.replace(probe, head);
@@ -1199,7 +1301,7 @@ public class PropRopeSolver {
 					return head;
 				}
 			}
-			Contact contact = new Contact(first, second, external, firstLocal, secondLocal, normal, head);
+			Contact contact = new Contact(head == null ? probe : head.feature, second, external, firstLocal, secondLocal, normal, head);
 			contact.update(firstLocal, secondLocal, targetPoint, normal);
 			ordered.add(contact);
 			return contact;
@@ -1237,6 +1339,9 @@ public class PropRopeSolver {
 	}
 
 	private static class Contact {
+		private final ContactKey feature;
+		private boolean persistent;
+
 		private final Body first;
 		@Nullable
 		private final Body second;
@@ -1261,9 +1366,10 @@ public class PropRopeSolver {
 		private double load;
 		private final Vector3d friction = new Vector3d();
 
-		private Contact(Body first, @Nullable Body second, @Nullable Entity external,
+		private Contact(ContactKey feature, @Nullable Body second, @Nullable Entity external,
 		                Vec3 firstLocal, Vec3 secondLocal, Vec3 normal, @Nullable Contact nextFeature) {
-			this.first = first;
+			this.feature = feature;
+			this.first = feature.first;
 			this.second = second;
 			this.external = external;
 			this.referenceFirst = firstLocal;
@@ -1294,6 +1400,7 @@ public class PropRopeSolver {
 			staticFriction = scale * Math.sqrt(first.material.staticFriction() * surface.staticFriction());
 			dynamicFriction = scale * Math.sqrt(first.material.dynamicFriction() * surface.dynamicFriction());
 			double closing = -relativeVelocity().dot(normal);
+			persistent = external == null && closing >= -EPSILON && closing <= PhysicsPropEntity.SETTLE_SPEED_Y;
 			if (closing <= EPSILON) {
 				return;
 			}
@@ -1319,6 +1426,32 @@ public class PropRopeSolver {
 
 		private Vec3 relativeVelocity() {
 			return first.pointVelocity(firstArm).subtract(second == null ? externalVelocity : second.pointVelocity(secondArm));
+		}
+
+		private Object collider() {
+			return second == null ? feature.target : second.prop.getUUID();
+		}
+
+		private void seed(SavedPoint saved, double scale) {
+			double support = Math.min(saved.load * scale, normalMass * PhysicsPropEntity.SETTLE_SPEED_Y);
+			double ratio = support / saved.load;
+			// 法线可能轻微变化，只保留新切平面内的摩擦，并按当前材质限制静摩擦。
+			double along = normal.x * saved.frictionX + normal.y * saved.frictionY + normal.z * saved.frictionZ;
+			double x = (saved.frictionX - normal.x * along) * ratio;
+			double y = (saved.frictionY - normal.y * along) * ratio;
+			double z = (saved.frictionZ - normal.z * along) * ratio;
+			double maximum = staticFriction * support;
+			double squared = x * x + y * y + z * z;
+			if (squared > maximum * maximum) {
+				double factor = maximum / Math.sqrt(squared);
+				x *= factor;
+				y *= factor;
+				z *= factor;
+			}
+			if (applyPair(normal.x * support + x, normal.y * support + y, normal.z * support + z)) {
+				load = support;
+				friction.set(x, y, z);
+			}
 		}
 
 		private void applyImpulse() {
