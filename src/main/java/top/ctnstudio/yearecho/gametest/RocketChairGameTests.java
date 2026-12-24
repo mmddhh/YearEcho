@@ -21,7 +21,6 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import java.util.Collections;
 import java.util.List;
 import org.joml.Vector3f;
-import net.minecraft.util.Mth;
 
 @GameTestHolder
 @PrefixGameTestTemplate(false)
@@ -36,8 +35,8 @@ public class RocketChairGameTests {
 		chair.place(false, 100);
 		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
 		helper.assertTrue(pilot.startRiding(chair, true), "Could not mount chair");
-		chair.control(new RocketChairInputPayload(false, false, 0, 0, true, false));
-		var release = new RocketChairInputPayload(false, false, 0, 0, false, false);
+		chair.control(new RocketChairInputPayload(0, 0, true, false));
+		var release = new RocketChairInputPayload(0, 0, false, false);
 		chair.control(release);
 		for (int i = 0; i < 4; i++) {
 			chair.tick();
@@ -49,19 +48,18 @@ public class RocketChairGameTests {
 		var restored = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
 		restored.load(saved);
 		helper.assertTrue(restored.running(), "Lost ignition on reload");
-		chair.control(new RocketChairInputPayload(true, false, 0, 0, false, false));
+		chair.control(new RocketChairInputPayload(0, 45, false, false));
 		chair.tick();
-		helper.assertTrue(chair.getDeltaMovement().z > 0 && chair.getDeltaMovement().y > 0, "W must tilt forward");
+		helper.assertTrue(chair.getDeltaMovement().z > 0 && chair.getDeltaMovement().y > 0, "Looking down must tilt forward");
 		chair.control(release);
 		float fuel = chair.fuel();
 		for (int i = 0; i < 8; i++) { chair.tick(); }
 		helper.assertTrue(chair.running() && chair.fuel() < fuel, "Release stopped the engine");
+		chair.setPos(origin.add(0, 60, 0));
 		pilot.stopRiding();
-		chair.tick();
-		helper.assertTrue(!chair.isVehicle() && chair.running(), "Dismount stopped the engine");
-		for (int i = 0; i < 120 && chair.running(); i++) { chair.tick(); }
-		helper.assertTrue(!chair.running() && chair.mode() == RocketChairEntity.OVERHEAT_SPIN, "Unpiloted overheat missing");
-		for (int i = 0; i < 24; i++) { chair.tick(); }
+		helper.assertTrue(!chair.isVehicle() && !chair.running() && chair.mode() == RocketChairEntity.OVERHEAT_SPIN,
+				"Dismount must immediately trigger loss of control");
+		for (int i = 0; i < 24 && chair.mode() == RocketChairEntity.OVERHEAT_SPIN; i++) { chair.tick(); }
 		helper.assertTrue(chair.mode() == RocketChairEntity.OVERHEAT_FALL && !chair.launch(), "Blowout did not lock");
 		for (int i = 0; i < 50 && chair.heat() >= 70; i++) { chair.tick(); }
 		helper.assertTrue(chair.heat() < 70 && chair.fuel() == 0 && !chair.launch(), "Empty chair restarted after blowout");
@@ -108,63 +106,32 @@ public class RocketChairGameTests {
 		chair.place(false, 100);
 		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
 		helper.assertTrue(pilot.startRiding(chair, true), "Could not mount chair");
-		chair.control(new RocketChairInputPayload(true, false, 0, 0, false, false));
-		chair.control(new RocketChairInputPayload(false, false, 0, 0, false, false));
+		chair.control(new RocketChairInputPayload(0, 0, true, false));
 		helper.setBlock(base.below(), Blocks.STONE);
-		for (int tick = 0; tick < 12; tick++) { chair.tick(); }
-		var stopped = chair.position();
-		float fuel = chair.fuel();
-		for (int tick = 0; tick < 320; tick++) { chair.tick(); }
-		helper.assertTrue(chair.running() && chair.verticalCollision && chair.position().distanceToSqr(stopped) < 1E-6
-				&& chair.getDeltaMovement().lengthSqr() < 1E-6, "Blocked chair moved or stopped burning");
-		helper.assertTrue(chair.fuel() < fuel && Math.abs(chair.heat() - 10) < 0.5, "Blocked thrust changed combustion");
+		for (int tick = 0; tick < 12 && !chair.isRemoved(); tick++) { chair.tick(); }
+		helper.assertTrue(chair.isRemoved() && !pilot.isPassenger(), "Ceiling collision must destroy the chair");
+		helper.assertTrue(helper.getBlockState(base.above(2)).is(Blocks.STONE), "Collision damaged terrain");
 		helper.succeed();
 	}
 
 	@GameTest(template = "bastion/mobs/empty", batch = "rocket_chair")
-	public static void freeRotation(GameTestHelper helper) {
-		for (int sign : List.of(1, -1)) {
-			checkRotation(helper, sign, 0);
-			checkRotation(helper, 0, sign);
-		}
-		helper.succeed();
-	}
-
-	private static void checkRotation(GameTestHelper helper, int pitch, int steer) {
+	public static void gazeSteering(GameTestHelper helper) {
 		var chair = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
-		chair.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 120, 1))));
+		chair.setPos(Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 60, 1))));
 		chair.place(false, 100);
 		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
-		helper.assertTrue(pilot.startRiding(chair, true) && chair.launch(), "Could not start rotation test");
-		var input = new RocketChairInputPayload(pitch > 0, pitch < 0, steer, 0, false, false);
-		float previous = 0, total = 0;
-		for (int tick = 0; tick < 54; tick++) {
+		helper.assertTrue(pilot.startRiding(chair, true) && chair.launch(), "Could not start steering test");
+		for (int tick = 0; tick < 5; tick++) { chair.tick(); }
+		for (int pitch : new int[]{0, 45, -45, 90}) {
+			var input = new RocketChairInputPayload(60, pitch, true, false);
 			chair.control(input);
 			chair.tick();
-			var thrust = chair.attitude(1).transform(new Vector3f(0, 1, 0));
-			float angle = (float) Math.atan2(pitch * thrust.z - steer * thrust.x, thrust.y) * Mth.RAD_TO_DEG;
-			float step = Mth.wrapDegrees(angle - previous);
-			helper.assertTrue(step > 0 && step < 15, "Rotation stopped, reversed or jumped at tick " + tick);
-			total += step;
-			previous = angle;
+			var thrust = new Vec3(chair.attitude(1).transformPositiveY(new Vector3f()));
+			var look = Vec3.directionFromRotation(pitch, 60);
+			helper.assertTrue(Math.abs(thrust.dot(look)) < 1E-5, "Thrust must stay perpendicular to gaze");
+			helper.assertTrue(thrust.dot(Vec3.directionFromRotation(pitch - 90, 60)) > 0.999, "Incorrect thrust direction");
 		}
-		var inverted = chair.attitude(1);
-		helper.assertTrue(total > 360 && inverted.transform(new Vector3f(0, 1, 0)).y < 0, "Expected inversion after a full turn");
-		chair.control(new RocketChairInputPayload(false, false, 0, 0, false, false));
-		for (int tick = 0; tick < 12; tick++) { chair.tick(); }
-		var held = chair.attitude(1);
-		helper.assertTrue(Math.abs(held.dot(inverted)) > 0.995F, "Release did not hold the inverted attitude");
-		var upright = new RocketChairInputPayload(false, false, 0, 0, true, false);
-		float up = held.transform(new Vector3f(0, 1, 0)).y;
-		for (int tick = 0; tick < 12; tick++) {
-			chair.control(upright);
-			chair.tick();
-			float next = chair.attitude(1).transform(new Vector3f(0, 1, 0)).y;
-			helper.assertTrue(next > up && next - up < 0.8F, "Space did not recover smoothly");
-			up = next;
-		}
-		helper.assertTrue(up > 0.95F && chair.getDeltaMovement().y > 0, "Space failed to climb");
-		pilot.stopRiding();
+		helper.succeed();
 	}
 
 	@GameTest(template = "bastion/mobs/empty", batch = "rocket_chair")
@@ -175,12 +142,13 @@ public class RocketChairGameTests {
 		chair.place(true, 100);
 		var pilot = helper.makeMockPlayer(GameType.SURVIVAL);
 		helper.assertTrue(pilot.startRiding(chair, true), "Could not mount bamboo chair");
-		for (int tick = 0; tick < 9; tick++) {
-			chair.control(new RocketChairInputPayload(true, false, 1, 179, false, false));
+		helper.assertTrue(chair.launch(), "Could not launch bamboo chair");
+		for (int tick = 0; tick < 12; tick++) {
+			chair.control(new RocketChairInputPayload(179, 50, false, false));
 			chair.tick();
 		}
 		var pose = chair.attitude(1);
-		helper.assertTrue(pose.transform(new Vector3f(0, 1, 0)).y < 0, "Expected compound inversion");
+		helper.assertTrue(pose.transformPositiveY(new Vector3f()).z < -0.7F, "Expected forward tilt");
 		var saved = chair.saveWithoutId(new CompoundTag());
 		var restored = new RocketChairEntity(YearEchoEntityTypes.ROCKET_CHAIR.get(), helper.getLevel());
 		restored.load(saved);

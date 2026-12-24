@@ -7,6 +7,7 @@ import javax.imageio.ImageIO;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -15,12 +16,23 @@ public class CreativeChecks {
 	public static void run() throws IOException {
 		checkBanners();
 		checkModels();
+		checkModelParent("firework/rocket_chair", "minecraft:builtin/entity");
 		for (String variant : List.of("oak", "bamboo")) {
 			checkTexture("gui/rocket_chair_" + variant, 64);
 			checkTexture("entity/firework/rocket_chair_" + variant, 128);
-			checkTexture("item/firework/" + variant + "_rocket_chair", 32);
+			checkModelParent(variant + "_rocket_chair", YearEcho.MOD_ID + ":item/firework/rocket_chair");
 		}
 	}
+
+	private static void checkModelParent(String item, String parent) throws IOException {
+		String path = "/assets/" + YearEcho.MOD_ID + "/models/item/" + item + ".json";
+		try (var stream = CreativeChecks.class.getResourceAsStream(path)) {
+			check(stream != null, "Missing model " + item);
+			var model = JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+			check(parent.equals(model.get("parent").getAsString()), "Wrong model parent for " + item);
+		}
+	}
+
 	private static void checkTexture(String path, int size) throws IOException {
 		try (var stream = CreativeChecks.class.getResourceAsStream("/assets/" + YearEcho.MOD_ID + "/textures/" + path + ".png")) {
 			check(stream != null, "Missing texture " + path);

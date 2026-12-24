@@ -7,7 +7,7 @@ import java.util.function.Consumer;
 public class RocketChairEngine<T> {
 	public static final double BASE_SPEED = 1.5;
 	public static final int SPIN_TICKS = 24;
-	public static final int CAPACITY_SECONDS = 30;
+	public static final int CAPACITY_SECONDS = 15;
 	private static final double BURN = 100.0 / (CAPACITY_SECONDS * 20);
 	public static final float CRUISE_HEAT = 10;
 	private final List<Pulse<T>> rockets = new ArrayList<>();
@@ -29,7 +29,7 @@ public class RocketChairEngine<T> {
 	public boolean locked() { return locked; }
 
 	private void refill(int ticks, float temperature) {
-		fuel = Math.min(100, fuel + ticks * BURN);
+		fuel = Math.min(100, fuel + ticks * BURN / 2);
 		heat = Math.min(100, heat + temperature);
 	}
 
@@ -85,7 +85,20 @@ public class RocketChairEngine<T> {
 		});
 	}
 
-	/** Returns true only on the transition from uncontrolled spin to locked free fall. */
+	void loseControl() {
+		heat = 100;
+		spin = SPIN_TICKS;
+		locked = true;
+	}
+
+	private void blowout() {
+		fuel = 0;
+		spin = 0;
+		locked = true;
+		heat = 100;
+		rockets.clear();
+	}
+
 	public boolean thermalTick(boolean powered, boolean automatic, boolean bamboo, boolean nether,
 							   boolean submerged, float environment) {
 		if (submerged) {
@@ -93,38 +106,41 @@ public class RocketChairEngine<T> {
 			heat = Math.max(0, heat - 4);
 		} else {
 			if (spin > 0) {
-				if (--spin == 0) {
-					fuel = 0;
-					rockets.clear();
-					return true;
-				}
+				if (--spin > 0) return false;
+				blowout();
+				return true;
+			}
+			float cooling = 0.65F * environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
+			if (powered && fuel > 0 && !locked) {
+				updatePoweredHeat(automatic, bamboo, nether, cooling);
 			} else {
-				float cooling = environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
-				if (!powered || fuel <= 0 || locked) {
-					heat = Math.max(0, heat - 0.65F * cooling);
-				} else {
-					// 无人升空仍会失控过热，正常驾驶只向巡航温度收敛。
-					float target = automatic ? 132 : CRUISE_HEAT;
-					float rate = automatic ? 0.0344F : (heat > target ? 0.012F : 0.018F);
-					float response = heat < target ? (bamboo ? 1 : 0.9F) * (nether ? 1.35F : 1) : cooling;
-					if (heat < 100) {
-						heat += (target - heat) * rate * response;
-						if (Math.abs(target - heat) < 0.01F) {
-							heat = target;
-						}
-					}
-					if (heat >= 100) {
-						heat = 100;
-						spin = SPIN_TICKS;
-						locked = true;
-					}
-				}
+				heat = Math.max(0, heat - cooling);
 			}
 		}
 		if (heat < 70) {
 			locked = false;
 		}
 		return false;
+	}
+
+	private void updatePoweredHeat(boolean automatic, boolean bamboo, boolean nether, float cooling) {
+		if (heat >= 100) {
+			loseControl();
+			return;
+		}
+		if (!automatic && heat > CRUISE_HEAT) {
+			heat = Math.max(CRUISE_HEAT, heat - cooling);
+			return;
+		}
+		float target = automatic ? 132 : CRUISE_HEAT;
+		float rate = automatic ? 0.0344F : 0.018F;
+		heat += (target - heat) * rate * (bamboo ? 1 : 0.9F) * (nether ? 1.35F : 1);
+		if (target - heat < 0.01F) {
+			heat = target;
+		}
+		if (heat >= 100) {
+			loseControl();
+		}
 	}
 
 	private static class Pulse<T> {

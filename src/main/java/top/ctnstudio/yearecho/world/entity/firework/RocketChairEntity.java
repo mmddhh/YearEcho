@@ -59,9 +59,9 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 	private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 	private final RocketChairEngine<ItemStack> engine = new RocketChairEngine<>();
 	private ItemStack memory = ItemStack.EMPTY;
-	private boolean forward, vertical, brake, ignitionHeld;
-	private int steer, inputTicks, charge;
-	private float aimYaw, headingYaw, prevHeading, flipPitch, steeringRate, yawRate, pitchRate, rollRate;
+	private boolean ignitionHeld;
+	private int charge;
+	private float aimYaw, aimPitch, headingYaw, prevHeading, flipPitch, yawRate, pitchRate, rollRate;
 	private float kick, prevKick, kickRate, prevBank, bank;
 	private final Quaternionf rotation = new Quaternionf();
 	private final Quaternionf prevRotation = new Quaternionf();
@@ -264,14 +264,10 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 	}
 
 	public void control(RocketChairInputPayload input) {
-		boolean ignite = !ignitionHeld && (input.forward() || input.vertical());
-		ignitionHeld = input.forward() || input.vertical();
-		forward = input.forward();
-		vertical = input.vertical();
-		brake = input.brake();
-		steer = Mth.clamp(input.steer(), -1, 1);
+		boolean ignite = !ignitionHeld && input.ignite();
+		ignitionHeld = input.ignite();
 		aimYaw = Mth.wrapDegrees(input.lookYaw());
-		inputTicks = 6;
+		aimPitch = Mth.clamp(input.lookPitch(), -90, 90);
 		if (!level().isClientSide && ignite) {
 			launch();
 		}
@@ -281,10 +277,12 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 	protected void removePassenger(Entity passenger) {
 		super.removePassenger(passenger);
 		ignitionHeld = false;
-		inputTicks = 0;
-		forward = vertical = brake = false;
-		steer = 0;
-		steeringRate = 0;
+		if (!level().isClientSide && passenger instanceof Player && (running() || charge > 0)) {
+			charge = 0;
+			engine.loseControl();
+			entityData.set(RUNNING, false);
+			syncFlight(false, false);
+		}
 		predicting = false;
 		serverPos = serverVelocity = null;
 	}
@@ -350,10 +348,6 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 			tickClient();
 			return;
 		}
-		if (inputTicks > 0 && --inputTicks == 0) {
-			forward = vertical = brake = false;
-			steer = 0;
-		}
 		if (!isVehicle() && parked() && tickCount % 5 == 0) {
 			for (Mob mob : level.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(0.12), this::eligible)) {
 				if (!mob.isLeashed() && mob.startRiding(this)) { break; }
@@ -378,6 +372,7 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 		rotate(flightMode(running(), charge > 0));
 		boolean powered = running() || engine.spin() > 0 && engine.fuel() > 0;
 		fly(powered, engine.speed());
+		if (isRemoved()) return;
 		engine.advance(powered || charge > 0, item -> bloom(item, false));
 		if (engine.fuel() <= 0 || isUnderWater()) {
 			entityData.set(RUNNING, false);
@@ -404,7 +399,6 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 			readAngles();
 			bank = state.x;
 			pitchRate = state.z;
-			steeringRate = 0;
 			if (tickCount == 1) {
 				prevRotation.set(rotation);
 				prevHeading = headingYaw;
@@ -488,31 +482,16 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 			}
 			readAngles();
 		} else {
-			if (rider != null && flight != IDLE && !vertical) {
-				int pitchInput = (forward ? 1 : 0) - (brake ? 1 : 0);
-				pitchRate = Mth.clamp(pitchRate * (pitchInput == 0 ? 0.35F : 0.72F) + pitchInput * 3.1F * response,
-						-11.5F * response, 11.5F * response);
-				if (Math.abs(pitchRate) < 0.01F) {
-					pitchRate = 0;
-				}
-				steeringRate = Mth.lerp(0.38F, steeringRate, steer * 4.5F);
-				if (Math.abs(steeringRate) < 0.01F) {
-					steeringRate = 0;
-				}
-				float turn = inputTicks > 0 ? Mth.wrapDegrees(aimYaw - headingYaw) : 0;
-				yawRate = Mth.clamp(turn * 0.4F, -14, 14) + steeringRate;
-				headingYaw = Mth.wrapDegrees(headingYaw + yawRate);
-				flipPitch = Mth.wrapDegrees(flipPitch + pitchRate);
+			if (rider != null && flight != IDLE) {
+				yawRate = Mth.wrapDegrees(aimYaw - headingYaw);
+				pitchRate = aimPitch - flipPitch;
+				headingYaw = aimYaw;
+				flipPitch = aimPitch;
 				rollRate = 0;
 				rotation.rotationY(-headingYaw * Mth.DEG_TO_RAD).rotateX(flipPitch * Mth.DEG_TO_RAD).normalize();
-				// 键盘转向同时带动视线，下一次鼠标采样不会反向抵消偏航。
-				aimYaw = Mth.wrapDegrees(aimYaw + steeringRate);
-				if (level().isClientSide && steeringRate != 0) {
-					rider.setYRot(rider.getYRot() + steeringRate);
-				}
 			} else {
-				pitchRate = rollRate = yawRate = steeringRate = 0;
-				if (flight != IDLE || onGround() || vertical) {
+				pitchRate = rollRate = yawRate = 0;
+				if (flight != IDLE || onGround()) {
 					rotation.slerp(new Quaternionf().rotationY(-headingYaw * Mth.DEG_TO_RAD), 0.24F * response).normalize();
 					readAngles();
 				}
@@ -543,7 +522,8 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 			motion = motion.scale(0.8).add(0, 0.04, 0);
 		} else {
 			if (powered) {
-				motion = poweredMotion(motion, attitude(1), speed, bamboo(), vertical);
+				Vec3 direction = new Vec3(rotation.transformPositiveY(new Vector3f()));
+				motion = motion.lerp(direction.scale(speed), bamboo() ? 0.1416 : 0.12);
 			} else {
 				motion = motion.scale(onGround() ? 0.86 : 0.985).add(0, -0.055, 0);
 			}
@@ -562,6 +542,20 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 			}
 			if (verticalCollision || horizontalCollision || isUnderWater()) { break; }
 		}
+		if (!horizontalCollision && !verticalCollision) return;
+		if (powered || engine.spin() > 0) {
+			if (level instanceof ServerLevel server) {
+				entityData.set(RUNNING, false);
+				ejectPassengers();
+				server.explode(this, getX(), getY() + SEAT, getZ(), 1.5F, Level.ExplosionInteraction.NONE);
+				discard();
+			}
+			return;
+		}
+		handleLanding(motion);
+	}
+
+	private void handleLanding(Vec3 motion) {
 		Vec3 after = getDeltaMovement();
 		if (verticalCollision) { setDeltaMovement(after.x, 0, after.z); }
 		if (isInWater()) { return; }
@@ -571,7 +565,7 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 			setDeltaMovement(after.x * 0.7 - (motion.x - after.x) * 0.48, Math.min(0.42, impact * 0.28),
 					after.z * 0.7 - (motion.z - after.z) * 0.48);
 		}
-		if (!(level instanceof ServerLevel server)) {
+		if (!(level() instanceof ServerLevel server)) {
 			return;
 		}
 		if (onGround() && motion.y < -0.12) {
@@ -587,14 +581,6 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 		if (impact > 0.7 || onGround() && motion.horizontalDistance() > 0.28) {
 			server.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.1, getZ(), 12, 0.4, 0.12, 0.4, 0.12);
 		}
-	}
-
-	private static Vec3 poweredMotion(Vec3 velocity, Quaternionf pose, double speed, boolean bamboo, boolean vertical) {
-		double response = 0.12 * (bamboo ? 1.18 : 1);
-		Vec3 direction = new Vec3(pose.transformPositiveY(new Vector3f()));
-		double gravity = 0.055;
-		Vec3 motion = velocity.scale(1 - response).add(direction.scale(speed * response + gravity)).add(0, -gravity, 0);
-		return vertical ? motion.multiply(0.82, 1, 0.82) : motion;
 	}
 
 	@Override

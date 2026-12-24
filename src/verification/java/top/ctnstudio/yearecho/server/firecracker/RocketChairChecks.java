@@ -13,10 +13,10 @@ class RocketChairChecks {
 		full.restore(100, 0, 0, false);
 		slow.restore(5, 0, 0, false);
 		close(slow.speed(), full.speed() / 2);
-		for (int tick = 0; tick < 55; tick++) {
-			if (tick == 20) {
-				slow.rocket(2, null);
-				full.rocket(2, null);
+		for (int tick = 0; tick < 14; tick++) {
+			if (tick == 8) {
+				slow.rocket(1, null);
+				full.rocket(1, null);
 			}
 			slow.thermalTick(true, false, false, false, false, 1);
 			full.thermalTick(true, false, false, false, false, 1);
@@ -25,24 +25,20 @@ class RocketChairChecks {
 			full.advance(true, ignored -> {});
 			if (slow.fuel() <= 0 || slow.speed() >= full.speed()) { throw new AssertionError("Expected slower low-fuel flight"); }
 		}
-		full.restore(100, 10, 0, false);
-		full.powder();
-		close(full.heat(), 12);
-		float peak = full.heat();
-		full.thermalTick(true, false, false, false, false, 1);
-		if (full.heat() >= peak) { throw new AssertionError("Excess heat did not dissipate"); }
+		checkRefillsAndCooling();
 		var engine = new RocketChairEngine<Integer>();
 		engine.restore(100, 0, 0, false);
 		var blooms = new ArrayList<Integer>();
-		for (int tick = 0; tick < 600; tick++) {
-			close(engine.fuel(), 100 - tick / 6.0);
-			close(engine.speed(), 1.5 * Math.min(1, (600 - tick) / 60.0) * (1 + engine.heat() * 0.04));
+		for (int tick = 0; tick < 300; tick++) {
+			close(engine.fuel(), 100 - tick / 3.0);
+			close(engine.speed(), 1.5 * Math.min(1, (300 - tick) / 30.0) * (1 + engine.heat() * 0.04));
 			engine.thermalTick(true, false, false, false, false, 1);
 			engine.advance(true, blooms::add);
 		}
 		close(engine.fuel(), 0);
 		close(engine.speed(), 0);
-		close(engine.heat(), 10);
+		close(engine.heat(), 10 * (1 - Math.pow(1 - 0.018 * 0.9, 300)));
+		engine.restore(0, 10, 0, false);
 		engine.powder();
 		close(engine.fuel(), 100.0 / 30);
 		close(engine.heat(), 12);
@@ -73,6 +69,25 @@ class RocketChairChecks {
 		engine.restore(100, 70, 0, true);
 		for (int i = 0; i < 20; i++) { engine.thermalTick(false, false, true, false, true, 1); }
 		close(engine.heat(), 0);
+	}
+
+	private static void checkRefillsAndCooling() {
+		var engine = new RocketChairEngine<Integer>();
+		engine.restore(100, 10, 0, false);
+		engine.powder();
+		close(engine.heat(), 12);
+		for (int tick = 1; tick <= 4; tick++) {
+			engine.thermalTick(true, false, false, false, false, 1);
+			close(engine.heat(), Math.max(10, 12 - 0.65 * tick));
+		}
+		engine.restore(0, 0, 0, false);
+		engine.blazePowder();
+		close(engine.fuel(), 100.0 / 6);
+		for (int flight = 1; flight <= 3; flight++) {
+			engine.restore(0, 0, 0, false);
+			engine.rocket(flight, null);
+			close(engine.fuel(), (flight * 10 + 15) / 6.0);
+		}
 	}
 
 	private static void close(double actual, double expected) {

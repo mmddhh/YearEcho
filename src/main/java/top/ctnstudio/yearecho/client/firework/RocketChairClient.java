@@ -36,9 +36,7 @@ public class RocketChairClient {
 		mounted = chair;
 		var keys = mc.options;
 		boolean exit = keys.keyShift.isDown();
-		int steer = (keys.keyRight.isDown() ? 1 : 0) - (keys.keyLeft.isDown() ? 1 : 0);
-		var input = new RocketChairInputPayload(keys.keyUp.isDown(),
-				keys.keyDown.isDown(), steer, player.getYRot(), keys.keyJump.isDown(), exit);
+		var input = new RocketChairInputPayload(player.getYRot(), player.getXRot(), keys.keyJump.isDown(), exit);
 		if (!exit) {
 			chair.control(input);
 		}
@@ -48,11 +46,15 @@ public class RocketChairClient {
 	}
 
 	public static Quaternionf cockpitRotation(Player player, RocketChairEntity chair, float partial) {
-		float yaw = Mth.clamp(Mth.wrapDegrees(player.getViewYRot(partial) - chair.headingYaw(partial)), -55F, 55F);
-		float pitch = Mth.clamp(player.getViewXRot(partial), -75F, 75F);
+		float yaw = player.getViewYRot(partial);
+		float pitch = player.getViewXRot(partial);
 		float strength = chair.impact() * 2.2F + Math.abs(chair.recoil(partial)) * 0.035F + (chair.heat() >= 80 ? 0.42F : 0);
 		pitch += strength * Mth.sin((chair.tickCount + partial) * 2.6F);
-		return chair.attitude(partial).rotateY(Mth.PI - yaw * Mth.DEG_TO_RAD).rotateX(-pitch * Mth.DEG_TO_RAD).normalize();
+		if (chair.mode() >= RocketChairEntity.OVERHEAT_SPIN) {
+			float offset = Mth.wrapDegrees(yaw - chair.headingYaw(partial));
+			return chair.attitude(partial).rotateY(Mth.PI - offset * Mth.DEG_TO_RAD).rotateX(-pitch * Mth.DEG_TO_RAD);
+		}
+		return new Quaternionf().rotationYXZ(Mth.PI - yaw * Mth.DEG_TO_RAD, -pitch * Mth.DEG_TO_RAD, 0);
 	}
 
 	public static void fov(ViewportEvent.ComputeFov event) {
@@ -67,7 +69,7 @@ public class RocketChairClient {
 		float g = Mth.clamp(chair.recoil(partial) / 20 + chair.boost() * 0.14F, 0, 1);
 		model.body.xRot = -0.25F * g;
 		model.body.zRot = -0.12F * lean;
-		float pitch = player.getViewXRot(partial) * Mth.DEG_TO_RAD;
+		float pitch = (player.getViewXRot(partial) - chair.getViewXRot(partial)) * Mth.DEG_TO_RAD;
 		float yaw = Mth.wrapDegrees(player.getViewYRot(partial) - chair.headingYaw(partial)) * Mth.DEG_TO_RAD;
 		model.head.xRot = Mth.clamp(pitch - g * 0.28F, -0.7F, 0.7F);
 		model.head.yRot = Mth.clamp(yaw + lean * 0.24F, -1, 1);
