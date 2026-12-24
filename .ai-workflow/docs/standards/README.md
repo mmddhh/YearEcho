@@ -14,8 +14,4 @@
 java.lang.module.ResolutionException: Module neoforge.coremods reads more than one module named fml_loader
 ```
 
-遇到相同异常时，先在同一工作树用 Gradle 的 `runData` 对照。此次执行 `.\gradlew.bat runData --offline` 成功，日志出现 `All providers took` 和 `BUILD SUCCESSFUL`。离线模式仅记录当时的验证条件。重复模块的具体来源尚未确认。
-
-- 若只有 Application 启动失败，继续用 Gradle 生成数据。排查时对比两个入口实际使用的 JDK、模块路径和类路径，确认加载器来自哪些位置。
-- 若两个入口均报相同异常，检查运行时依赖及模块路径中加载器的来源和版本。仅凭模块重名无法断定存在两份物理 JAR。
-- 若日志已进入 `Starting provider` 后才报模型或贴图缺失，按资源引用排查。先确认资源是否已迁移或有意删除，再修正生成器引用。
+本次失败日志同时出现两个 Gradle 缓存根目录。命令行运行 `runData` 成功，使用 IDEA 的 Gradle 用户目录运行 `prepareDataRun` 也成功，尚未复验 IDEA Data。两种入口共用 `build/moddev`，运行前应统一 Gradle 用户目录。通用排查步骤见全局技能 `mc-mod-operations` 的「NeoForge 数据生成与 IDEA 共用工作树」。
