@@ -376,23 +376,13 @@ public class FirecrackerContainerIndex {
 			Set<UUID> consumed,
 			List<Runnable> bursts) {
 		BlockPos pos = container.getBlockPos();
-		Vec3 center = Vec3.atCenterOf(pos);
 		long next = Long.MAX_VALUE;
-		boolean[] scrambled = {false};
-		StackTicker ticker = FirecrackerScheduler.fuseTicker(now, consumed, (stack, triggered) -> {
-			ItemStack snapshot = stack.copy();
-			bursts.add(() -> {
-				settleStack(level, center, snapshot, triggered, pos);
-				if (!scrambled[0] && container instanceof RandomizableContainerBlockEntity storage) {
-					scrambled[0] = true;
-					scrambleAndEject(level, storage, pos, triggered.owner());
-				}
-			});
-		});
+		StackTicker ticker = null;
+		var component = YearEchoDataComponents.FUSE.get();
 
 		for (int slot = 0; slot < container.getContainerSize(); slot++) {
 			ItemStack stack = container.getItem(slot);
-			if (stack.isEmpty() || !stack.has(YearEchoDataComponents.FUSE.get())) {
+			if (stack.isEmpty() || !stack.has(component)) {
 				continue;
 			}
 			FuseState storedFuse = FuseStackUtil.fuse(stack);
@@ -409,10 +399,30 @@ public class FirecrackerContainerIndex {
 				next = Math.min(next, fuse.deadline());
 				continue;
 			}
+			if (ticker == null) {
+				ticker = containerTicker(level, container, now, consumed, bursts);
+			}
 			ticker.tickSlot(container, slot);
 		}
 		if (next != Long.MAX_VALUE) {
 			deadlines.schedule(pos, next);
 		}
+	}
+
+	private static StackTicker containerTicker(ServerLevel level, RandomizableContainer container, long now,
+			Set<UUID> consumed, List<Runnable> bursts) {
+		BlockPos pos = container.getBlockPos();
+		Vec3 center = Vec3.atCenterOf(pos);
+		boolean[] scrambled = {false};
+		return FirecrackerScheduler.fuseTicker(now, consumed, (stack, triggered) -> {
+			ItemStack snapshot = stack.copy();
+			bursts.add(() -> {
+				settleStack(level, center, snapshot, triggered, pos);
+				if (!scrambled[0] && container instanceof RandomizableContainerBlockEntity storage) {
+					scrambled[0] = true;
+					scrambleAndEject(level, storage, pos, triggered.owner());
+				}
+			});
+		});
 	}
 }

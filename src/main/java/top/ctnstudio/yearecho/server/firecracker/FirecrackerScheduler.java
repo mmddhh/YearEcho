@@ -84,8 +84,10 @@ public class FirecrackerScheduler {
 		for (ServerLevel level : server.getAllLevels()) {
 			LevelState state = state(level);
 			long now = FuseState.now(level);
-			callbacks.addAll(state.callbacks);
-			state.callbacks.clear();
+			if (!state.callbacks.isEmpty()) {
+				callbacks.addAll(state.callbacks);
+				state.callbacks.clear();
+			}
 
 			for (ServerPlayer player : level.players()) {
 				consumePlayer(level, player, now, consumed, bursts);
@@ -103,18 +105,44 @@ public class FirecrackerScheduler {
 				replace, fuse -> trigger.accept(stack, fuse));
 	}
 
-	private static void consumePlayer(
-			ServerLevel level,
-			ServerPlayer player,
-			long now,
-			Set<UUID> consumed,
-			List<Runnable> bursts) {
-		if (!player.isAlive()) {
-			return;
-		}
-		Vec3 pos = player.position();
+	private static void consumePlayer(ServerLevel level, ServerPlayer player, long now,
+			Set<UUID> consumed, List<Runnable> bursts) {
+		if (!player.isAlive()) return;
+
 		Inventory inventory = player.getInventory();
 		AbstractContainerMenu menu = player.containerMenu;
+		var fuse = YearEchoDataComponents.FUSE.get();
+		StackTicker ticker = null;
+		boolean changed = false;
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack held = inventory.getItem(slot);
+			if (held.isEmpty() || !held.has(fuse)) continue;
+
+			if (ticker == null) {
+				ticker = playerTicker(level, player, now, consumed, bursts);
+			}
+			boolean inHand = slot == inventory.selected || slot == Inventory.SLOT_OFFHAND;
+			changed |= inHand && !player.isSpectator() ? FuseExposure.tickStack(level, held, player)
+					: FuseExposure.clearEnvironmentExposure(held);
+			changed |= ticker.tickSlot(inventory, slot);
+		}
+		ItemStack carried = menu.getCarried();
+		if (!carried.isEmpty() && carried.has(fuse)) {
+			if (ticker == null) {
+				ticker = playerTicker(level, player, now, consumed, bursts);
+			}
+			changed |= FuseExposure.clearEnvironmentExposure(carried);
+			changed |= ticker.tickCarried(menu);
+		}
+		if (changed) {
+			inventory.setChanged();
+			menu.broadcastChanges();
+		}
+	}
+
+	private static StackTicker playerTicker(ServerLevel level, ServerPlayer player, long now,
+			Set<UUID> consumed, List<Runnable> bursts) {
+		Vec3 pos = player.position();
 		boolean[] scrambled = {false};
 		StackTicker otherFuses = fuseTicker(now, consumed, (stack, fuse) -> {
 			if (SparklerItem.isLit(stack)) {
@@ -131,7 +159,7 @@ public class FirecrackerScheduler {
 				}
 			});
 		});
-		StackTicker ticker = (stack, replace) -> {
+		return (stack, replace) -> {
 			if (stack.is(YearEchoItems.FIRECRACKER_CHAIN.get()) && (FirecrackerChainEntity.isPopping(stack)
 					|| player.getMainHandItem() == stack || player.getOffhandItem() == stack)) {
 				return FirecrackerChainEntity.tickHeld(level, player, stack, now);
@@ -141,29 +169,6 @@ public class FirecrackerScheduler {
 			}
 			return otherFuses.tick(stack, replace);
 		};
-		boolean changed = false;
-
-		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-			ItemStack held = inventory.getItem(slot);
-			if (held.isEmpty() || !held.has(YearEchoDataComponents.FUSE.get())) {
-				continue;
-			}
-			if ((slot == inventory.selected || slot == Inventory.SLOT_OFFHAND) && !player.isSpectator()) {
-				changed |= FuseExposure.tickStack(level, held, player);
-			} else {
-				changed |= FuseExposure.clearEnvironmentExposure(held);
-			}
-			changed |= ticker.tickSlot(inventory, slot);
-		}
-		ItemStack carried = menu.getCarried();
-		if (!carried.isEmpty() && carried.has(YearEchoDataComponents.FUSE.get())) {
-			changed |= FuseExposure.clearEnvironmentExposure(carried);
-			changed |= ticker.tickCarried(menu);
-		}
-		if (changed) {
-			inventory.setChanged();
-			menu.broadcastChanges();
-		}
 	}
 
 	private static void consumeDrops(
@@ -172,13 +177,16 @@ public class FirecrackerScheduler {
 			long now,
 			Set<UUID> consumed,
 			List<Runnable> bursts) {
+		if (state.drops.isEmpty()) return;
+
 		for (UUID id : List.copyOf(state.drops)) {
 			if (!(level.getEntity(id) instanceof ItemEntity item) || item.isRemoved()) {
 				state.drops.remove(id);
 				continue;
 			}
 			ItemStack stack = item.getItem();
-			if (FuseStackUtil.fuse(stack) == null) {
+			FuseState fuse = FuseStackUtil.fuse(stack);
+			if (fuse == null) {
 				state.drops.remove(id);
 				continue;
 			}
@@ -186,11 +194,14 @@ public class FirecrackerScheduler {
 			ItemStack exposed = FuseExposure.exposedCopy(level, stack, pos, item.getBoundingBox());
 			if (exposed != null) {
 				item.setItem(exposed);
-				if (FuseStackUtil.fuse(exposed) == null) {
+				fuse = FuseStackUtil.fuse(exposed);
+				if (fuse == null) {
 					state.drops.remove(id);
 					continue;
 				}
 			}
+			if (!fuse.isDue(now)) continue;
+
 			StackTicker ticker = fuseTicker(now, consumed, (triggered, expired) -> {
 				ItemStack snapshot = triggered.copy();
 				bursts.add(SparklerItem.isLit(snapshot)
