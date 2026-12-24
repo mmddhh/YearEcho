@@ -1,4 +1,4 @@
 # 工程规范
 
-- [源码边界和发布核对](package.md)
+- [发布打包约定](../../../AGENTS.md#java-1211-发布打包约定)
 - [项目技能](../../../.agents/skills/minecraft-mod-development/SKILL.md)

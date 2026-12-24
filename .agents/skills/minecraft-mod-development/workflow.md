@@ -42,7 +42,7 @@ python -BX utf8 "$tools/ports.py" resource assets/yearecho/lang/zh_cn.json --key
 
 ## 腾讯文档：同表批处理
 
-先按[团队规范](../../../docs/team-tools.md)核对项目和授权，优先使用会话已有腾讯文档 MCP。需要批量调整已存在的记录时，[sheet_batch.py](scripts/sheet_batch.py) 可接收同一会话已验证的同步调用函数 call（接收 smartsheet.list_records 等方法名和关键字参数，返回结构化字典）。工具本身不连接账号、读取凭据或启用服务。没有适配器就直接使用原生 MCP，不另建连接器。
+先按[项目协作约定](../../../AGENTS.md)核对项目和授权，优先使用会话已有腾讯文档 MCP。需要批量调整已存在的记录时，[sheet_batch.py](scripts/sheet_batch.py) 可接收同一会话已验证的同步调用函数 call（接收 smartsheet.list_records 等方法名和关键字参数，返回结构化字典）。工具本身不连接账号、读取凭据或启用服务。没有适配器就直接使用原生 MCP，不另建连接器。
 
 ```python
 from sheet_batch import SheetBatch
