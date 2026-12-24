@@ -20,6 +20,7 @@ public class SparklerModel {
 	static FixtureMesh shoulderTube;
 	private static Vector3f tubeMouth;
 	private static SparklerModel incense;
+	private static SparklerModel litIncense;
 	private static SparklerModel unlit;
 	private static SparklerModel burning;
 
@@ -30,7 +31,7 @@ public class SparklerModel {
 	private final Vector3f spark;
 
 	SparklerModel(JsonObject geometry, String name) {
-		boolean stick = name.equals("incense");
+		boolean stick = name.equals("incense") || name.equals("incense_lit");
 		var texture = YearEcho.id("textures/" + (stick ? "block/" : "item/") + ModGeoResources.path(name) + ".png");
 		grip = new FixtureMesh(texture);
 		grip.bake(geometry, stick ? "stick" : "grip", 0);
@@ -56,7 +57,9 @@ public class SparklerModel {
 		var rod = FixtureMesh.geometry(resources, "held_sparkler");
 		unlit = new SparklerModel(rod, "firework_sparkler");
 		burning = new SparklerModel(rod, "firework_sparkler_lit");
-		incense = new SparklerModel(FixtureMesh.geometry(resources, "held_incense"), "incense");
+		var stick = FixtureMesh.geometry(resources, "held_incense");
+		incense = new SparklerModel(stick, "incense");
+		litIncense = new SparklerModel(stick, "incense_lit");
 	}
 
 	public static void renderChain(FirecrackerChainEntity entity, float partialTick, PoseStack poses, MultiBufferSource buffers, int light) {
@@ -82,8 +85,9 @@ public class SparklerModel {
 
 	static Vector3f render(ItemStack stack, long now, PoseStack poses, MultiBufferSource buffers, int light) {
 		if (stack.getItem() instanceof IncenseItem) {
-			incense.grip.draw(poses, buffers, light);
-			return incense.locate(poses);
+			var held = IncenseItem.isLit(stack) ? litIncense : incense;
+			held.grip.draw(poses, buffers, light);
+			return held.locate(poses);
 		}
 		var model = SparklerItem.isLit(stack) ? burning : unlit;
 		int remaining = SparklerItem.remaining(stack, now);

@@ -127,6 +127,11 @@ public class ModModelProvider extends BlockStateProvider {
 				continue;
 			}
 			String path = item.getId().getPath();
+			if (item == YearEchoItems.INCENSE) {
+				var lit = heldModel("incense_lit");
+				heldModel(path).override().predicate(modLoc("lit"), 1.0F).model(lit).end();
+				continue;
+			}
 			if (item == YearEchoItems.RED_ENVELOPE) {
 				var sealed = itemModels().withExistingParent("red_envelope_sealed", mcLoc("item/generated"))
 						.texture("layer0", modLoc("item/tradition/red_envelope_sealed"));
@@ -143,7 +148,7 @@ public class ModModelProvider extends BlockStateProvider {
 					if (item == YearEchoItems.WRITING_BRUSH) {
 							itemModels().withExistingParent(path, modLoc("item/tool/writing_brush_handheld")).texture("layer0", modLoc("item/tool/" + path));
 						} else {
-						if (item == YearEchoItems.BROOM || item == YearEchoItems.INCENSE) {
+							if (item == YearEchoItems.BROOM) {
 								heldModel(path);
 							} else {
 							if (item == YearEchoItems.MEDIUM_RED_LANTERN || item == YearEchoItems.LARGE_RED_LANTERN) {

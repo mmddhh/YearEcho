@@ -4,6 +4,14 @@
   },
   "gui_light": "front",
   "loader": "neoforge:separate_transforms",
+  "overrides": [
+    {
+      "model": "yearecho:item/incense_lit",
+      "predicate": {
+        "yearecho:lit": 1.0
+      }
+    }
+  ],
   "perspectives": {
     "gui": {
       "parent": "yearecho:item/gui/decoration/incense"
