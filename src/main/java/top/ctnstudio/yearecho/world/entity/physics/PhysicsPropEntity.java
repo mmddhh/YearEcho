@@ -115,10 +115,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 	private long lastBlastTick = -10L;
 	private boolean clientRotationAnchored;
 	private boolean correctingClientRotation;
-	private int lerpSteps;
-	private double lerpX;
-	private double lerpY;
-	private double lerpZ;
+	private @Nullable ClientMotion clientMotion;
 
 	protected PhysicsPropEntity(EntityType<? extends PhysicsPropEntity> type, Level level) {
 		super(type, level);
@@ -684,6 +681,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 
 	@Override
 	public void onRemovedFromLevel() {
+		clientMotion = null;
 		wakePhysics();
 		super.onRemovedFromLevel();
 	}
@@ -949,10 +947,44 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 
 	@Override
 	public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-		lerpX = x;
-		lerpY = y;
-		lerpZ = z;
-		lerpSteps = Math.max(steps, 3);
+		Vec3 target = new Vec3(x, y, z);
+		if (position().distanceToSqr(target) > ClientMotion.SNAP_DISTANCE_SQUARED) {
+			clientMotion = null;
+			setPos(target);
+			setOldPosAndRot();
+			return;
+		}
+		clientMotionState().receive(target, tickCount, steps);
+	}
+
+	@Override
+	public void lerpMotion(double x, double y, double z) {
+		super.lerpMotion(x, y, z);
+		ClientMotion motion = clientMotionState();
+		motion.velocity = getDeltaMovement();
+		motion.velocityTick = tickCount;
+	}
+
+	private ClientMotion clientMotionState() {
+		if (clientMotion == null || !clientMotion.active() && !clientMotion.target.equals(position())) {
+			clientMotion = new ClientMotion(position());
+		}
+		return clientMotion;
+	}
+
+	@Override
+	public double lerpTargetX() {
+		return clientMotion == null || !clientMotion.active() ? getX() : clientMotion.target.x;
+	}
+
+	@Override
+	public double lerpTargetY() {
+		return clientMotion == null || !clientMotion.active() ? getY() : clientMotion.target.y;
+	}
+
+	@Override
+	public double lerpTargetZ() {
+		return clientMotion == null || !clientMotion.active() ? getZ() : clientMotion.target.z;
 	}
 
 	@Override
@@ -1005,21 +1037,55 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 
 	private void tickClientMotion() {
 		tickClientRotation();
-		if (lerpSteps <= 0) {
+		ClientMotion motion = clientMotion;
+		if (motion == null || !motion.active()) {
 			refreshContactBoundingBox();
 			return;
 		}
 
-		Vec3 start = position();
-		OrientedBox support = supportsPropTop() ? EntityContactBoxes.at(this) : null;
-		double x = getX() + (lerpX - getX()) / lerpSteps;
-		double y = getY() + (lerpY - getY()) / lerpSteps;
-		double z = getZ() + (lerpZ - getZ()) / lerpSteps;
-		lerpSteps--;
-		setPos(x, y, z);
+		Vec3 start = motion.offset == Vec3.ZERO ? position() : position().subtract(motion.offset);
+		Vec3 next = motion.advance(start);
+		motion.offset = clientPrediction(motion, next);
+		OrientedBox support = supportsPropTop() && start.distanceToSqr(next) > 1.0E-10
+				? EntityContactBoxes.at(this, start, 1.0F) : null;
+		setPos(motion.offset == Vec3.ZERO ? next : next.add(motion.offset));
 		if (support != null) {
-			carryAfterMove(support, start);
+			carryTopEntities(support, next.subtract(start));
 		}
+	}
+
+	private Vec3 clientPrediction(ClientMotion motion, Vec3 next) {
+		if (!canPredictFlight()) {
+			motion.recovery = 0;
+			return Vec3.ZERO;
+		}
+		Vec3 lead = motion.predict(getAirDrag(), isNoGravity() ? 0.0 : getPhysicsGravity());
+		if (lead.lengthSqr() < 1.0E-10) return Vec3.ZERO;
+
+		AABB bounds = EntityContactBoxes.bounds(this).move(next.subtract(position()));
+		AABB sweep = bounds.expandTowards(lead);
+		if (!predictionChunksLoaded(sweep)) return Vec3.ZERO;
+
+		return Entity.collideBoundingBox(this, lead, bounds, level(), level().getEntityCollisions(this, sweep));
+	}
+
+	private boolean predictionChunksLoaded(AABB sweep) {
+		var chunks = level().getChunkSource();
+		int maxX = Mth.floor(sweep.maxX) >> 4;
+		int maxZ = Mth.floor(sweep.maxZ) >> 4;
+		for (int x = Mth.floor(sweep.minX) >> 4; x <= maxX; x++) {
+			for (int z = Mth.floor(sweep.minZ) >> 4; z <= maxZ; z++) {
+				if (!chunks.hasChunk(x, z)) return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean canPredictFlight() {
+		boolean free = isAirborne() && !onGround() && !isGlued() && entityData.get(CONTACT_SUPPORT).isEmpty();
+		if (!free || isVehicle() || noPhysics) return false;
+
+		return !isInWaterOrBubble() && !isInLava() && respondsToPhysics();
 	}
 
 	private boolean deferServerMotion(ServerLevel server) {
@@ -1709,6 +1775,70 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 				glue.put(CHILD_CONTACT_TAG, EntityGlueAnchor.saveVector(ropeChildLocalPoint));
 				tag.put(BLOCK_GLUE_TAG, glue);
 			}
+		}
+	}
+
+	// 插值只跟随服务端位置。预测偏移单独保存，不参与下一次网络采样或承载位移。
+	private static class ClientMotion {
+		private static final double SNAP_DISTANCE_SQUARED = 8.0 * 8.0;
+		private static final int MAX_SAMPLE_TICKS = 4;
+		private static final double MAX_LEAD = 0.5;
+		private static final double MIN_SPEED_SQUARED = 1.0E-5;
+		private Vec3 target;
+		private Vec3 velocity = Vec3.ZERO;
+		private Vec3 offset = Vec3.ZERO;
+		private int positionTick = -MAX_SAMPLE_TICKS - 1;
+		private int velocityTick = -1;
+		private int steps;
+		private int recovery;
+
+		private ClientMotion(Vec3 position) {
+			target = position;
+		}
+
+		private boolean active() {
+			return steps > 0 || recovery > 0;
+		}
+
+		private void receive(Vec3 next, int tick, int duration) {
+			// 纯旋转包也会调用 lerpTo，不能用相同的目标刷新预测时限。
+			if (next.equals(target)) return;
+
+			int elapsed = tick - positionTick;
+			if (velocityTick != tick) {
+				velocity = elapsed > 0 && elapsed <= MAX_SAMPLE_TICKS
+						? next.subtract(target).scale(1.0 / elapsed) : Vec3.ZERO;
+			}
+			target = next;
+			positionTick = tick;
+			steps = Math.max(duration, 3);
+			recovery = 0;
+		}
+
+		private Vec3 advance(Vec3 start) {
+			if (steps == 0) return target;
+
+			int remaining = steps--;
+			return remaining == 1 ? target : start.lerp(target, 1.0 / remaining);
+		}
+
+		private Vec3 predict(double drag, double gravity) {
+			if (recovery > 0) {
+				return --recovery == 0 ? Vec3.ZERO : offset.scale(0.5);
+			}
+			if (velocity.lengthSqr() < MIN_SPEED_SQUARED) {
+				return steps == 0 ? Vec3.ZERO : offset.scale((double) steps / (steps + 1));
+			}
+
+			Vec3 lead = new Vec3(velocity.x * drag, velocity.y - gravity, velocity.z * drag);
+			double length = lead.length();
+			if (length > MAX_LEAD) {
+				lead = lead.scale(MAX_LEAD / length);
+			}
+			if (steps == 0) {
+				recovery = 2;
+			}
+			return offset.dot(lead) < 0 ? Vec3.ZERO : offset.lerp(lead, 0.5);
 		}
 	}
 
