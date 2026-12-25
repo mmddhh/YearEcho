@@ -24,6 +24,7 @@ public class EnUsLanguageProvider extends LanguageProvider {
 		addItemsAndEntities();
 		addAdvancements();
 		addFestivalGuideAndTools();
+		addOperationHints();
 		addFireworkWorkbench();
 		addCreativeTabsAndMessages();
 	}
@@ -71,9 +72,6 @@ public class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoItems.DUSTPAN.get(), "Dustpan");
 		add(YearEchoBlocks.DUSTPAN.get(), "Dustpan");
 		add(YearEchoBlocks.TRASH_BIN.get(), "Trash Bin");
-		add("grain.yearecho.help.broom", "Use to sweep, sneak to gather. Sweep into an offhand dustpan to clear debris. Ctrl + scroll adjusts reach.");
-		add("grain.yearecho.help.grain_shovel", "Hold snow, sand, gravel or concrete powder in your offhand. Hold use to sprinkle, sneak for less, attack to toss. Ctrl + scroll adjusts flow.");
-		add("grain.yearecho.help.dustpan", "Instantly clears paper scraps and loose grains. Sneak to place, empty hand to pick up. Use offhand with a broom.");
 		add("grain.yearecho.radius", "Radius %s blocks");
 		add("grain.yearecho.rate", "%s grains per use");
 		add("grain.yearecho.clear.all", "Cleared loose grains and paper scraps in this dimension.");
@@ -241,6 +239,55 @@ public class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("brush_write_couplet"), "Use a brush to create and save your own artwork on a red paper decoration");
 	}
 
+	private void addOperationHints() {
+		add("tooltip.yearecho.controls.aim", "Sneak + empty hand %1$s to aim toward you");
+		add("tooltip.yearecho.controls.amount", "Ctrl + scroll to adjust flow");
+		add("tooltip.yearecho.controls.basin", "%2$s + %1$s to invert over a nearby cracker");
+		add("tooltip.yearecho.controls.bench", "%1$s with a firework in your main hand to edit");
+		add("tooltip.yearecho.controls.broom", "%1$s to sweep · %2$s to gather");
+		add("tooltip.yearecho.controls.brush", "%1$s on placed paper to edit it");
+		add("tooltip.yearecho.controls.bucket", "Sneak + %1$s to invert · Empty hand %1$s to right");
+		add("tooltip.yearecho.controls.burner", "%1$s with incense to insert it");
+		add("tooltip.yearecho.controls.burning", "Lit · Hold %1$s and release to throw");
+		add("tooltip.yearecho.controls.chain", "Hang overhead or attach with a slimeball in offhand");
+		add("tooltip.yearecho.controls.envelope", "%1$s to add a gift and a wish");
+		add("tooltip.yearecho.controls.exit", "%2$s to exit · Sneak + empty hand %1$s to collect");
+		add("tooltip.yearecho.controls.fuel", "Fuel: gunpowder, blaze powder or firework rockets");
+		add("tooltip.yearecho.controls.heat", "Heat boosts speed · Overheating or bailing out loses control");
+		add("tooltip.yearecho.controls.ignite", "%1$s with an igniter in your offhand to light");
+		add("tooltip.yearecho.controls.incense", "Light crackers with burning incense or place it in a burner");
+		add("tooltip.yearecho.controls.light_place", "Offhand igniter to light · Sneak to place");
+		add("tooltip.yearecho.controls.lighter", "Keep in offhand to light crackers in your main hand");
+		add("tooltip.yearecho.controls.lit", "Lit");
+		add("tooltip.yearecho.controls.match", "%1$s to strike · Hold and release to throw");
+		add("tooltip.yearecho.controls.match_ground", "On ground: empty hand %1$s to strike · Sneak to collect");
+		add("tooltip.yearecho.controls.more", "Hold %s for controls");
+		add("tooltip.yearecho.controls.offer", "%1$s on a smoker to make an offering");
+		add("tooltip.yearecho.controls.open", "%1$s to open");
+		add("tooltip.yearecho.controls.pan", "Grains and scraps vanish inside");
+		add("tooltip.yearecho.controls.pan_use", "Offhand with broom · Sneak to place · Empty hand to collect");
+		add("tooltip.yearecho.controls.paper", "Place first, then %1$s with a writing brush to edit");
+		add("tooltip.yearecho.controls.pin", "Offhand slimeball anchors it to a wall");
+		add("tooltip.yearecho.controls.place", "%2$s + %1$s to place");
+		add("tooltip.yearecho.controls.power", "Ignite by hand or with redstone");
+		add("tooltip.yearecho.controls.pull", "%1$s to start · Walk to unroll · %1$s to finish");
+		add("tooltip.yearecho.controls.rack", "%1$s to mount · Empty hand + %1$s to unload");
+		add("tooltip.yearecho.controls.radius", "Ctrl + scroll to adjust range");
+		add("tooltip.yearecho.controls.riddle", "%1$s to cycle answers · %2$s + %1$s to submit");
+		add("tooltip.yearecho.controls.ride", "%1$s to ride · %4$s to launch · Look to steer");
+		add("tooltip.yearecho.controls.rocket", "%2$s + %1$s to place loose · Use a rack to secure");
+		add("tooltip.yearecho.controls.sample", "Offhand: snow, sand, gravel or concrete powder");
+		add("tooltip.yearecho.controls.shots", "%s/%s shots left · Fits a firework rack");
+		add("tooltip.yearecho.controls.shovel", "%1$s to scatter · %2$s for finer flow · %3$s to toss");
+		add("tooltip.yearecho.controls.sky", "%1$s to launch · Targets a nearby rising Nian");
+		add("tooltip.yearecho.controls.snap", "%1$s to throw · Pops on impact");
+		add("tooltip.yearecho.controls.split", "%3$s to split · Empty hand %1$s to collect");
+		add("tooltip.yearecho.controls.stage", "Lights in two stages: lift-off, then burst");
+		add("tooltip.yearecho.controls.throw", "Offhand igniter + %1$s to light · Hold to throw");
+		add("tooltip.yearecho.controls.upright", "Empty hand: %1$s to right · Sneak to collect");
+		add("tooltip.yearecho.controls.wire", "Light with an igniter to pass the flame along the fuse");
+	}
+
 	private void addFestivalGuideAndTools() {
 		add("item.yearecho.sky_monkey", "Sky Monkey");
 		add("item.yearecho.lantern_riddle", "Lantern Riddle");
@@ -319,7 +366,7 @@ public class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoItems.OAK_ROCKET_CHAIR.get(), "Oak Rocket Chair");
 		add(YearEchoItems.BAMBOO_ROCKET_CHAIR.get(), "Bamboo Rocket Chair");
 		add(YearEchoEntityTypes.ROCKET_CHAIR.get(), "Rocket Chair");
-		add("tooltip.yearecho.rocket_chair.fuel", "Fuel remaining: %s s");
+		add("tooltip.yearecho.rocket_chair.fuel", "Fuel: %s/%s s");
 		add("key.categories.yearecho", "Year Echo");
 		add(ModAdvancementProvider.titleKey("wan_hu_firework"), "Wan Hu's Firework");
 		add(ModAdvancementProvider.descriptionKey("wan_hu_firework"), "Let yourself bloom in brilliance");
@@ -331,7 +378,7 @@ public class EnUsLanguageProvider extends LanguageProvider {
 
 	private void addFireworkWorkbench() {
 		add("show.yearecho.hold", "Hold a firework or rocket in your main hand");
-		add("show.yearecho.mount", "Load a firework, then sneak-use empty handed to aim");
+		add("show.yearecho.mount", "Use a firework on the rack to mount it");
 		add("show.yearecho.page0", "Shape");
 		add("show.yearecho.page1", "Colors");
 		add("show.yearecho.page2", "Settings");
@@ -431,7 +478,7 @@ public class EnUsLanguageProvider extends LanguageProvider {
 		add("message.yearecho.riddle.correct", "Correct! The answer is %s.");
 		add("message.yearecho.riddle.retry", "%s is incorrect. Use to choose another answer.");
 		add(FirecrackerAdhesion.NAME, "Sticky Firecracker");
-		add(FirecrackerWaterproof.COATING_HINT, "Waxable");
-		add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
+		add(FirecrackerWaterproof.COATING_HINT, "Wax with honeycomb to waterproof");
+		add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed · Remove with an axe");
 	}
 }

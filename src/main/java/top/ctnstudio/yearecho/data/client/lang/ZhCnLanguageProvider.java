@@ -24,6 +24,7 @@ public class ZhCnLanguageProvider extends LanguageProvider {
 		addItemsAndEntities();
 		addAdvancements();
 		addFestivalGuideAndTools();
+		addOperationHints();
 		addFireworkWorkbench();
 		addCreativeTabsAndMessages();
 	}
@@ -71,9 +72,6 @@ public class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoItems.DUSTPAN.get(), "簸箕");
 		add(YearEchoBlocks.DUSTPAN.get(), "簸箕");
 		add(YearEchoBlocks.TRASH_BIN.get(), "垃圾桶");
-		add("grain.yearecho.help.broom", "右键挥扫，潜行聚拢，扫入副手簸箕即清除。按住 Ctrl 滚轮调范围");
-		add("grain.yearecho.help.grain_shovel", "副手持雪、沙、沙砾或混凝土粉末。右键撒料，潜行细撒，左键抛撒，Ctrl 滚轮调量");
-		add("grain.yearecho.help.dustpan", "碎纸和散料进入即清除。潜行放置，空手取回，副手可配合扫把");
 		add("grain.yearecho.radius", "清扫半径 %s 格");
 		add("grain.yearecho.rate", "每次 %s 粒");
 		add("grain.yearecho.clear.all", "已清除当前维度的全部散料和碎纸");
@@ -241,6 +239,55 @@ public class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("brush_write_couplet"), "使用毛笔在红纸装饰上亲手书写或绘制并保存一幅作品。挥毫泼墨写春联，感受传统书法艺术。");
 	}
 
+	private void addOperationHints() {
+		add("tooltip.yearecho.controls.aim", "潜行空手%1$s，让烟花朝向你");
+		add("tooltip.yearecho.controls.amount", "Ctrl + 滚轮调量");
+		add("tooltip.yearecho.controls.basin", "%2$s + %1$s倒扣，自动对准附近鞭炮");
+		add("tooltip.yearecho.controls.bench", "主手持烟花%1$s编辑燃放程序");
+		add("tooltip.yearecho.controls.broom", "%1$s挥扫，%2$s聚拢");
+		add("tooltip.yearecho.controls.brush", "%1$s已放置的纸张，打开编辑界面");
+		add("tooltip.yearecho.controls.bucket", "潜行%1$s倒扣，空手%1$s回正");
+		add("tooltip.yearecho.controls.burner", "手持香%1$s插香");
+		add("tooltip.yearecho.controls.burning", "已点燃 · 长按%1$s，松手投出");
+		add("tooltip.yearecho.controls.chain", "可悬挂，副手持黏液球可黏附");
+		add("tooltip.yearecho.controls.envelope", "%1$s装入礼物、写祝福");
+		add("tooltip.yearecho.controls.exit", "%2$s离椅，潜行空手%1$s收回");
+		add("tooltip.yearecho.controls.fuel", "燃料：火药、烈焰粉、烟花火箭");
+		add("tooltip.yearecho.controls.heat", "越热越快，过热或跳机会失控");
+		add("tooltip.yearecho.controls.ignite", "副手持火源%1$s点燃");
+		add("tooltip.yearecho.controls.incense", "点燃后可引燃鞭炮，也可插入香炉");
+		add("tooltip.yearecho.controls.light_place", "副手持火源点燃，潜行放置");
+		add("tooltip.yearecho.controls.lighter", "放在副手可点燃主手鞭炮");
+		add("tooltip.yearecho.controls.lit", "已点燃");
+		add("tooltip.yearecho.controls.match", "%1$s擦燃，长按松手投出");
+		add("tooltip.yearecho.controls.match_ground", "地上空手%1$s擦燃，潜行收回");
+		add("tooltip.yearecho.controls.more", "按住 %s 查看操作");
+		add("tooltip.yearecho.controls.offer", "%1$s烟熏炉祭灶");
+		add("tooltip.yearecho.controls.open", "%1$s拆开红包");
+		add("tooltip.yearecho.controls.pan", "进入簸箕的散料和碎纸会消失");
+		add("tooltip.yearecho.controls.pan_use", "副手配扫把，潜行放下，空手取回");
+		add("tooltip.yearecho.controls.paper", "放好后用毛笔%1$s编辑");
+		add("tooltip.yearecho.controls.pin", "副手持黏液球可固定在墙上");
+		add("tooltip.yearecho.controls.place", "%2$s + %1$s放置");
+		add("tooltip.yearecho.controls.power", "火源或红石点燃");
+		add("tooltip.yearecho.controls.pull", "%1$s起铺，走动牵引，再按%1$s结束");
+		add("tooltip.yearecho.controls.rack", "%1$s装入烟花，空手%1$s取下");
+		add("tooltip.yearecho.controls.radius", "Ctrl + 滚轮调范围");
+		add("tooltip.yearecho.controls.riddle", "%1$s换答案，%2$s + %1$s作答");
+		add("tooltip.yearecho.controls.ride", "%1$s乘坐，%4$s启动，视角控制方向");
+		add("tooltip.yearecho.controls.rocket", "%2$s + %1$s放地上，装上烟花架可固定");
+		add("tooltip.yearecho.controls.sample", "副手放雪、沙、沙砾或混凝土粉末");
+		add("tooltip.yearecho.controls.shots", "剩余 %s/%s 发 · 可装上烟花架");
+		add("tooltip.yearecho.controls.shovel", "%1$s撒料，%2$s细撒，%3$s抛撒");
+		add("tooltip.yearecho.controls.sky", "%1$s发射，自动瞄准附近起飞的年兽");
+		add("tooltip.yearecho.controls.snap", "%1$s投出，碰撞炸响");
+		add("tooltip.yearecho.controls.split", "%3$s拆分，空手%1$s收回");
+		add("tooltip.yearecho.controls.stage", "点燃后先升空，再炸响");
+		add("tooltip.yearecho.controls.throw", "副手持火源%1$s点燃，长按蓄力投出");
+		add("tooltip.yearecho.controls.upright", "空手%1$s回正，潜行收回");
+		add("tooltip.yearecho.controls.wire", "用火源点燃，沿线传火");
+	}
+
 	private void addFestivalGuideAndTools() {
 		add("item.yearecho.sky_monkey", "窜天猴");
 		add("item.yearecho.lantern_riddle", "灯谜");
@@ -319,7 +366,7 @@ public class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoItems.OAK_ROCKET_CHAIR.get(), "橡木火箭椅");
 		add(YearEchoItems.BAMBOO_ROCKET_CHAIR.get(), "竹制火箭椅");
 		add(YearEchoEntityTypes.ROCKET_CHAIR.get(), "火箭椅");
-		add("tooltip.yearecho.rocket_chair.fuel", "燃料剩余 %s 秒");
+		add("tooltip.yearecho.rocket_chair.fuel", "燃料剩余 %s/%s 秒");
 		add("key.categories.yearecho", "年声送福");
 		add(ModAdvancementProvider.titleKey("wan_hu_firework"), "万户烟花");
 		add(ModAdvancementProvider.descriptionKey("wan_hu_firework"), "让自己绽放光芒吧");
@@ -331,7 +378,7 @@ public class ZhCnLanguageProvider extends LanguageProvider {
 
 	private void addFireworkWorkbench() {
 		add("show.yearecho.hold", "请主手拿礼花或烟花火箭");
-		add("show.yearecho.mount", "手持礼花或火箭安装，空手潜行右键调整");
+		add("show.yearecho.mount", "手持烟花右键安装");
 		add("show.yearecho.page0", "花型");
 		add("show.yearecho.page1", "配色");
 		add("show.yearecho.page2", "参数");
@@ -431,7 +478,7 @@ public class ZhCnLanguageProvider extends LanguageProvider {
 		add("message.yearecho.riddle.correct", "猜对了！谜底就是「%s」。");
 		add("message.yearecho.riddle.retry", "「%s」猜错了，右键再选。");
 		add(FirecrackerAdhesion.NAME, "粘性鞭炮");
-		add(FirecrackerWaterproof.COATING_HINT, "可上蜡");
-		add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
+		add(FirecrackerWaterproof.COATING_HINT, "蜜脾上蜡可防水");
+		add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡 · 斧头除蜡");
 	}
 }

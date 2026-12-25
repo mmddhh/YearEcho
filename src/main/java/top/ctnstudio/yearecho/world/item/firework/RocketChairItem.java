@@ -72,6 +72,6 @@ public class RocketChairItem extends Item implements GeoItem {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		lines.add(Component.translatable("tooltip.yearecho.rocket_chair.fuel", Mth.ceil(fuel(stack) * RocketChairEngine.CAPACITY_SECONDS / 100)));
+		lines.add(Component.translatable("tooltip.yearecho.rocket_chair.fuel", Mth.ceil(fuel(stack) * RocketChairEngine.CAPACITY_SECONDS / 100), RocketChairEngine.CAPACITY_SECONDS));
 	}
 }

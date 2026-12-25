@@ -3,7 +3,6 @@ package top.ctnstudio.yearecho.world.item.granular;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -148,7 +147,6 @@ public class GrainTool extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-		lines.add(Component.translatable("grain.yearecho.help." + BuiltInRegistries.ITEM.getKey(this).getPath()));
 		if (!stack.is(YearEchoItems.DUSTPAN.get())) {
 			lines.add(settings(stack));
 		}

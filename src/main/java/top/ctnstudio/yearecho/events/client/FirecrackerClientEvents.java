@@ -255,7 +255,13 @@ public class FirecrackerClientEvents {
 	}
 
 	@SubscribeEvent
-	public static void showWaterproofTooltip(ItemTooltipEvent event) {
+	public static void itemTooltip(ItemTooltipEvent event) {
+		appendBurnInfo(event);
+		appendItemState(event);
+		OperationHints.append(event.getItemStack(), event.getToolTip());
+	}
+
+	private static void appendBurnInfo(ItemTooltipEvent event) {
 		var stack = event.getItemStack();
 		if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof FuseWireBlock wire) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.fuse_speed", wire.tier().burnTicks())
@@ -274,6 +280,10 @@ public class FirecrackerClientEvents {
 		if (ShowItems.isSpentTube(stack)) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.empty_tube").withStyle(ChatFormatting.GRAY));
 		}
+	}
+
+	private static void appendItemState(ItemTooltipEvent event) {
+		var stack = event.getItemStack();
 		if (IncenseItem.isLit(stack)) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.incense_lit").withStyle(ChatFormatting.GOLD));
 		}
