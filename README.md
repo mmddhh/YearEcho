@@ -28,6 +28,24 @@ CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecra
 - 客户端使用 Particle Storm 播放闪光、火星等特效，独立模拟碎红纸。开发环境还配置了 GeckoLib、Curios API、JEI、Jade 和森罗物语：厨房；具体版本以 [Gradle 配置](build.gradle) 为准。
 - 协作入口见 [AGENTS.md](AGENTS.md)。
 
+### 三个 Java 版本共用的代码
+
+火箭椅控制与引擎、铁盆倒扣与道具回正、簸箕清除、物品操作提示和火箭椅模拟检查，以本分支为维护入口。各分支保留完整源码，可独立构建。按键读取、网络发送、相机事件、碰撞 API 等版本差异留在各自的调用方。
+
+在 1.21.1 仓库根目录运行以下命令。两个目标参数可替换为对应仓库目录，也可以只传一个。默认只检查，有差异时退出码为 1。
+
+```powershell
+py -X utf8 tools/sync_shared.py ../YearEcho_1.20.1_Forge ../YearEcho_26.1.2_NeoForge
+```
+
+确认其他分支与当前提交一致后，用 `$base = git rev-parse HEAD` 记下共同基线，再修改本分支。改动提示文案时同时更新中英文语言生成器和生成资源。运行以下命令分发改动。
+
+```powershell
+py -X utf8 tools/sync_shared.py --apply-from $base ../YearEcho_1.20.1_Forge ../YearEcho_26.1.2_NeoForge
+```
+
+工具只处理脚本列出的源码与 `tooltip.yearecho.controls.*` 文案。若目标内容已偏离基线，或待写文件有未提交改动，先核对差异。同步后复查各分支的 Git 差异，分别运行 `verifySimulation` 和提交检查。工具不会暂存、提交或推送。
+
 ## 许可
 
 秦琼门画、尉迟恭门画贴图作者：壹無贰隨。
