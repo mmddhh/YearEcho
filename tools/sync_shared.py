@@ -13,6 +13,16 @@ SHARED = (
     JAVA / "client/render/granular/DustpanContacts.java",
     JAVA / "common/gameplay/placement/PlacementAssist.java",
     JAVA / "events/client/OperationHints.java",
+    JAVA / "api/firecracker/IChainIgnitable.java",
+    JAVA / "api/tick/StackTicker.java",
+    JAVA / "common/gameplay/firecracker/fuse/FuseTiming.java",
+    JAVA / "common/gameplay/firecracker/fuse/WireBurnTiming.java",
+    JAVA / "server/firecracker/BlastDamage.java",
+    JAVA / "server/firecracker/ChainIgnition.java",
+    JAVA / "server/firecracker/FirecrackerScheduler.java",
+    JAVA / "server/firecracker/FuseDeadlines.java",
+    JAVA / "util/server/firecracker/FuseStackUtil.java",
+    Path("src/verification/java/top/ctnstudio/yearecho/server/firecracker/PyroChecks.java"),
     Path("src/verification/java/top/ctnstudio/yearecho/server/firecracker/RocketChairChecks.java"),
 )
 LANG = Path("src/generated/resources/assets/yearecho/lang")
