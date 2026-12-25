@@ -1,0 +1,53 @@
+"""Run with py -X utf8 tools/test_sync_shared.py in the 1.21.1 checkout."""
+import json
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import sync_shared as sync
+
+
+class PortChecks(unittest.TestCase):
+    def test_languages(self):
+        before = b'{"same": "old", "removed": "x"}'
+        source = b'{"same": "new", "added": "y"}'
+        target = b'{"same": "old", "removed": "x", "port": "z"}'
+        update = sync.language_update(target, source, before)
+        self.assertEqual(json.loads(update), {"same": "new", "added": "y", "port": "z"})
+        self.assertEqual(sync.language_update(update, source, before), update)
+        with self.assertRaises(ValueError):
+            sync.language_update(b'{"same": "peer"}', source, before)
+
+    def test_assets(self):
+        for version in sync.PORTS:
+            mappings = list(sync.files(version))
+            self.assertEqual(len(mappings), len({dest for _, dest in mappings}))
+            for origin, dest in mappings:
+                self.assertEqual(origin.suffix, dest.suffix)
+                self.assertFalse(dest.is_absolute() or ".." in dest.parts)
+                self.assertTrue((sync.SOURCE / origin).is_file())
+        sync.check_translations()
+
+    def test_plan(self):
+        source, target = sync.SOURCE, Path("peer")
+        original, alias = Path("src/new.png"), Path("src/old.png")
+        previous, incoming = b"\x80\r\nold", b"\x80\r\nnew"
+        contents = {source: incoming, target: previous}
+        with patch.object(sync, "version", return_value="1.20.1"), \
+                patch.object(sync, "files", return_value=[(original, alias)]), \
+                patch.object(sync, "load", side_effect=lambda root, path: contents[root]), \
+                patch.object(sync.subprocess, "check_output", return_value=previous), \
+                patch.object(sync, "git", return_value="") as git:
+            self.assertEqual(sync.plan(target, "base"), [(target / alias, previous, incoming)])
+            git.return_value = " M src/old.png"
+            with self.assertRaisesRegex(ValueError, "Uncommitted"):
+                sync.plan(target, "base")
+            contents[target] = b"local"
+            with self.assertRaisesRegex(ValueError, "differs"):
+                sync.plan(target, "base")
+            contents[target] = incoming
+            self.assertEqual(sync.plan(target, "base"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

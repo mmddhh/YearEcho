@@ -1,5 +1,6 @@
 """Check shared YearEcho sources. Supply --apply-from REV to update clean peers."""
 import argparse
+from collections import Counter
 import json
 import re
 import subprocess
@@ -74,107 +75,172 @@ SHARED = (
     Path("src/verification/java/top/ctnstudio/yearecho/server/firecracker/RocketChairChecks.java"),
 )
 LANG = Path("src/generated/resources/assets/yearecho/lang")
-PREFIX = "tooltip.yearecho.controls."
+ASSETS = Path("src/main/resources/assets/yearecho")
+PORTS = ("1.20.1", "26.1.2")
+PROVIDERS = {"zh_cn": "ZhCn", "en_us": "EnUs"}
+PAIR = (
+    "client/creative/CreativeSidebar.java", "util/collision/BasinRayBounds.java",
+    "world/entity/projectile/firecracker/BowProjectile.java", "server/physics/SnapCrackerTicks.java",
+    "common/gameplay/firecracker/fuse/FuseMode.java", "common/firework/ShowRocketFlight.java",
+)
 
 
 def git(root, *args):
     return subprocess.check_output(["git", "-C", root, *args]).decode("utf-8").replace("\r\n", "\n")
 
 
-def files(version):
-    yield from SHARED
-    for locale, provider in (("zh_cn", "ZhCn"), ("en_us", "EnUs")):
-        yield LANG / (locale + ".json")
-        if version != "1.20.1":
-            yield JAVA / "data/client/lang" / (provider + "LanguageProvider.java")
+def data(raw, path):
+    return raw if path.suffix in {".png", ".ogg"} else raw.replace(b"\r\n", b"\n")
 
 
-def section(path, text):
-    if path in SHARED:
-        return text
-    # Preserve the other translations, their ordering and formatting.
-    if path.suffix == ".json":
-        json.loads(text)
-    lines = text.splitlines(keepends=True)
-    selected = [line for line in lines if '"' + PREFIX in line]
-    part = "".join(selected)
-    keys = [line.split('"', 2)[1] for line in selected]
-    if not selected or text.count(part) != 1 or len(keys) != len(set(keys)):
-        raise ValueError(f"Expected one contiguous controls section in {path}")
-    return part
+def load(root, path):
+    dest = root / path
+    if not dest.is_relative_to(root) or dest.resolve() != dest or not dest.is_file():
+        raise ValueError(f"Missing, linked or external file: {dest}")
+    return dest.read_bytes()
+
+
+def provider(name):
+    return JAVA / "data/client/lang" / (name + "LanguageProvider.java")
 
 
 def check_translations():
     reference = None
-    for locale, provider in (("zh_cn", "ZhCn"), ("en_us", "EnUs")):
-        data = json.loads((SOURCE / LANG / (locale + ".json")).read_text("utf-8"))
-        path = JAVA / "data/client/lang" / (provider + "LanguageProvider.java")
-        entries = section(path, (SOURCE / path).read_text("utf-8"))
-        declared = dict(json.loads("[" + pair + "]") for pair in re.findall(r"add\((.*)\);", entries))
-        generated = {key: value for key, value in data.items() if key.startswith(PREFIX)}
-        if declared != generated:
-            raise ValueError(f"Regenerate {locale} after editing {path}")
-        slots = {key: sorted(re.findall(r"%(?:\d+\$)?s", text)) for key, text in generated.items()}
+    for locale, name in PROVIDERS.items():
+        entries = json.loads(load(SOURCE, LANG / (locale + ".json")))
+        java = load(SOURCE, provider(name)).decode()
+        values = re.findall(r'^\s*add\(.*?, (".*")\);', java, re.M)
+        direct = re.findall(r'^\s*add\(("[^"]+"), (".*")\);', java, re.M)
+        if (Counter(map(json.loads, values)) != Counter(entries.values())
+                or any(entries.get(json.loads(k)) != json.loads(v) for k, v in direct)):
+            raise ValueError(f"Regenerate {locale} after editing {provider(name)}")
+        slots = {key: sorted(re.findall(r"%(?:\d+\$)?[sdf]", value)) for key, value in entries.items()}
         if reference is not None and slots != reference:
             raise ValueError("Different translation keys or placeholders between locales")
         reference = slots
 
 
-def plan(target, base):
-    version = re.search(r"(?m)^minecraft_version=(.+)$", (target / "gradle.properties").read_text("utf-8"))
-    if not version or version[1] not in {"1.20.1", "26.1.2"} or target == SOURCE:
-        raise ValueError(f"Unexpected target: {target}")
-    paths = list(files(version[1]))
+def files(version):
+    for path in SHARED:
+        yield path, path
+    for locale, name in PROVIDERS.items():
+        path = LANG / (locale + ".json")
+        yield path, path
+        if version == "26.1.2":
+            yield provider(name), provider(name)
+    path = JAVA / ("util/ModStreamCodecs.java" if version == "26.1.2" else "mixin/item/BucketEquipmentMixin.java")
+    yield path, path
+    mapping = json.loads(load(SOURCE, Path("tools/shared_assets.json")))
+    for source, targets in mapping.items():
+        yield ASSETS / source, ASSETS / targets[PORTS.index(version)]
+
+
+def language_update(current, incoming, previous):
+    target, source = json.loads(current), json.loads(incoming)
+    if previous is None:
+        if all(target.get(k) == v for k, v in source.items()):
+            return current
+        return incoming
+    old = json.loads(previous)
+    for key in old.keys() | source.keys():
+        if target.get(key) == source.get(key):
+            continue
+        if target.get(key) != old.get(key):
+            raise ValueError(f"Translation conflict: {key}")
+        if key in source:
+            target[key] = source[key]
+        else:
+            target.pop(key, None)
+    text = json.dumps(target, ensure_ascii=False, indent=2, sort_keys=True)
+    return (text + ("\n" if current.endswith(b"\n") else "")).encode()
+
+
+def version(root):
+    match = re.search(r"(?m)^minecraft_version=(.+)$", (root / "gradle.properties").read_text("utf-8"))
+    if not match or match[1] not in PORTS or root == SOURCE:
+        raise ValueError(f"Unexpected target: {root}")
+    return match[1]
+
+
+def checked_changes(root, changes):
+    names = [p.relative_to(root).as_posix() for p, _, _ in changes]
+    if len(set(names)) != len(names):
+        raise ValueError(f"Duplicate destinations: {root}")
+    for offset in range(0, len(names), 80):
+        batch = names[offset:offset + 80]
+        if git(root, "status", "--porcelain", "--", *batch):
+            raise ValueError(f"Uncommitted changes in target files: {root}")
+        git(root, "ls-files", "--error-unmatch", "--", *batch)
+
+
+def plan(target, base, *, source=SOURCE, pair=False):
+    paths = ((JAVA / k, JAVA / k) for k in PAIR) if pair else files(version(target))
     changes = []
-    for path in paths:
-        dest = target / path
-        if dest.resolve() != dest or not dest.is_file():
-            raise ValueError(f"Missing or linked file: {dest}")
-        incoming = section(path, (SOURCE / path).read_text("utf-8"))
-        raw = dest.read_bytes()
-        text = raw.decode("utf-8").replace("\r\n", "\n")
-        current = section(path, text)
+    for origin, path in paths:
+        raw = load(target, path)
+        current = data(raw, path)
+        incoming = data(load(source, origin), origin)
         if current == incoming:
             continue
-        print(f"{target.name}: {path}")
+        previous = None
         if base:
-            previous = git(SOURCE, "show", f"{base}:{path.as_posix()}")
-            if current != section(path, previous):
-                raise ValueError(f"Target differs from shared base: {dest}")
-        updated = text.replace(current, incoming, 1) if path not in SHARED else incoming
+            blob = subprocess.check_output(["git", "-C", source, "show", f"{base}:{origin.as_posix()}"])
+            previous = data(blob, origin)
+        if path.parent == LANG:
+            updated = language_update(current, incoming, previous)
+        else:
+            if base and current != previous:
+                raise ValueError(f"Target differs from shared base: {target / path}")
+            updated = incoming
+        if updated == current:
+            continue
+        print(f"{target.name}: {path}")
         if path.suffix == ".json":
             json.loads(updated)
-        if b"\r\n" in raw:
-            updated = updated.replace("\n", "\r\n")
-        changes.append((dest, raw, updated.encode("utf-8")))
-    if base and changes:
-        names = [p.relative_to(target).as_posix() for p, _, _ in changes]
-        if git(target, "status", "--porcelain", "--", *names):
-            raise ValueError(f"Uncommitted changes in target files: {target}")
-        git(target, "ls-files", "--error-unmatch", "--", *names)
+        if path.suffix not in {".png", ".ogg"} and b"\r\n" in raw:
+            updated = updated.replace(b"\n", b"\r\n")
+        changes.append((target / path, raw, updated))
+    if base:
+        checked_changes(target, changes)
     return changes
+
+
+def revision(root, ref):
+    return git(root, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("targets", type=Path, nargs="+")
-    parser.add_argument("--apply-from", metavar="REV", help="last shared commit in the source branch")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply-from", metavar="REV", help="last shared revision in 1.21.1")
+    mode.add_argument("--pair-from", metavar="REV", help="only port the two-peer files from 1.20.1 to 26.1.2")
     args = parser.parse_args()
-    check_translations()
-    base = None
-    if args.apply_from:
-        base = git(SOURCE, "rev-parse", "--verify", "--end-of-options", args.apply_from + "^{commit}").strip()
     targets = list(dict.fromkeys(path.resolve() for path in args.targets))
-    changes = [change for target in targets for change in plan(target, base)]
+    peers = {version(p): p for p in targets}
+    if len(peers) != len(targets):
+        raise ValueError("Only one target per Minecraft version is allowed")
+    changes = []
+    if not args.pair_from:
+        check_translations()
+        base = revision(SOURCE, args.apply_from) if args.apply_from else None
+        changes = [change for target in targets for change in plan(target, base)]
+    if args.pair_from and len(peers) != 2:
+        raise ValueError("Pair sync requires both 1.20.1 and 26.1.2")
+    if len(peers) == 2 and not args.apply_from:
+        forge, neo = (peers[k] for k in PORTS)
+        previous = revision(forge, args.pair_from) if args.pair_from else None
+        changes.extend(plan(neo, previous, source=forge, pair=True))
     if not changes:
-        print("Shared sources and controls match.")
+        print("Shared sources, assets and translations match.")
         return 0
-    if not base:
+    if not (args.apply_from or args.pair_from):
         print(f"{len(changes)} differences. No files written.")
         return 1
     for path, old, new in changes:
         if path.read_bytes() != old:
             raise ValueError(f"File changed during sync: {path}")
+    for path, old, new in changes:
         path.write_bytes(new)
     print(f"Updated {len(changes)} files. Review and test each branch before committing.")
     return 0
