@@ -21,7 +21,7 @@ import java.util.Objects;
 class MixinChecks {
 	private final List<String> failures = new ArrayList<>();
 
-	static void run() throws IOException {
+	static void run(String[] args) throws IOException {
 		JsonObject config;
 		try (InputStream input = Objects.requireNonNull(resource("yearecho.mixins.json"))) {
 			config = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();

@@ -1,7 +1,10 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import top.ctnstudio.yearecho.client.render.granular.GrainSimulationChecks;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
+import top.ctnstudio.yearecho.network.clientbound.BlastProfile;
 import top.ctnstudio.yearecho.world.entity.physics.PhysicsChecks;
-import top.ctnstudio.yearecho.world.entity.firecracker.BigRedPhysics;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
@@ -24,11 +27,13 @@ import java.util.Set;
 
 public class SimulationChecks {
 	public static void main(String[] args) throws IOException {
-		MixinChecks.run();
+		MixinChecks.run(args);
 		CreativeChecks.run();
 		RocketChairChecks.run();
 		PyroChecks.run();
 		PhysicsChecks.run();
+		checkPrograms();
+		GrainSimulationChecks.run();
 		InkChecks.run();
 		FixtureChecks.run();
 		checkRescheduling();
@@ -37,6 +42,19 @@ public class SimulationChecks {
 		checkSharedContactPoint();
 		GrainConfigChecks.main(args);
 	}
+	private static void checkPrograms() {
+		var shot = FireworkProgram.Shot.festival();
+		var program = new FireworkProgram(200, 40, List.of(shot, shot));
+		check(program.equals(FireworkProgram.decode(program.encode())), "Firework program round trip");
+		check(FireworkProgram.decode("v1;0;1;" + shot.encode()) == null, "Invalid fuse accepted");
+		check(Style.STRING_POP.blast() == BlastProfile.STRING, "String burst profile");
+		check(Style.STRING_FINALE.blast() == Style.STRING_POP.blast(), "Inconsistent string blast");
+		check(Style.LARGE.blast().grainSpeed > Style.STANDARD.blast().grainSpeed, "Large blast speed");
+		for (Style style : Style.values()) {
+			check(Style.fromId(style.ordinal()) == style, "Burst style ID");
+		}
+	}
+
 	private static void checkRescheduling() {
 		FuseDeadlines deadlines = new FuseDeadlines();
 		BlockPos west = new BlockPos(-1, 64, 0);
