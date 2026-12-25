@@ -1,6 +1,6 @@
 package top.ctnstudio.yearecho.events;
 
-import net.minecraft.core.BlockPos;
+import top.ctnstudio.yearecho.server.firecracker.ChainIgnition;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -27,10 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -55,20 +51,13 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.api.physics.BlastField;
-import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
-import top.ctnstudio.yearecho.world.blockentity.firecracker.FuseWireBlockEntity;
 import top.ctnstudio.yearecho.common.decoration.HomeDecoration;
 import top.ctnstudio.yearecho.world.item.decoration.IncenseItem;
 import top.ctnstudio.yearecho.world.item.decoration.PaperItem;
 import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
 import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.yearecho.world.entity.firework.FireworkTubeEntity;
-import top.ctnstudio.yearecho.world.entity.firework.LargeFireworkTubeEntity;
-import top.ctnstudio.yearecho.world.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.world.block.firework.ShowBlock;
@@ -92,17 +81,12 @@ import top.ctnstudio.yearecho.server.physics.BasinProgress;
 import top.ctnstudio.yearecho.server.physics.BlastPhysics;
 import top.ctnstudio.yearecho.server.physics.EntityMotion;
 import top.ctnstudio.yearecho.server.physics.PropTicks;
-import top.ctnstudio.yearecho.server.firecracker.FirecrackerContainerIndex;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @SuppressWarnings("deprecation")
@@ -265,197 +249,14 @@ public class FirecrackerWorldEvents {
 		BasinProgress.beforeBlast(server, explosion);
 		ServerPlayer launcher = BlastPhysics.apply(server, explosion, event.getAffectedEntities());
 		PyroProgress.chain(server, explosion, launcher == null ? null : launcher.getUUID(),
-				owner -> triggerExplosionChainReaction(server, event, explosion, explosion.center(), owner));
+				owner -> ChainIgnition.detonate(server, explosion.center(), explosion.radius(),
+						explosion.getDirectSourceEntity(), owner, event.getAffectedBlocks(), event.getAffectedEntities(), true));
 		BasinProgress.afterBlast(server, explosion);
-	}
-
-	private static void triggerExplosionChainReaction(ServerLevel server, ExplosionEvent.Detonate event,
-	                                                  Explosion explosion, Vec3 center, @Nullable UUID ownerUuid) {
-		double chainRadius = Math.max(2.0, explosion.radius());
-		double chainRadiusSqr = chainRadius * chainRadius;
-		Entity sourceEntity = explosion.getDirectSourceEntity();
-
-		Set<BlockPos> candidateBlocks = new LinkedHashSet<>();
-		List<BlockPos> candidateContainers = new ArrayList<>();
-		int minX = Mth.floor(center.x - chainRadius);
-		int maxX = Mth.floor(center.x + chainRadius);
-		int minY = Mth.floor(center.y - chainRadius);
-		int maxY = Mth.floor(center.y + chainRadius);
-		int minZ = Mth.floor(center.z - chainRadius);
-		int maxZ = Mth.floor(center.z + chainRadius);
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		for (int x = minX; x <= maxX; x++) {
-			for (int y = minY; y <= maxY; y++) {
-				for (int z = minZ; z <= maxZ; z++) {
-					cursor.set(x, y, z);
-					double dx = x + 0.5 - center.x;
-					double dy = y + 0.5 - center.y;
-					double dz = z + 0.5 - center.z;
-					if (dx * dx + dy * dy + dz * dz > chainRadiusSqr || !server.hasChunkAt(cursor)) {
-						continue;
-					}
-					BlockState state = server.getBlockState(cursor);
-					if (isChainCandidateBlock(server, cursor, state)) {
-						candidateBlocks.add(cursor.immutable());
-					} else {
-						if (state.hasBlockEntity() && FirecrackerContainerIndex.isSupported(server.getBlockEntity(cursor))) {
-							candidateContainers.add(cursor.immutable());
-						}
-					}
-				}
-			}
-		}
-		List<Entity> candidateEntities = chainEntities(server, sourceEntity, center, chainRadius);
-
-		if (!candidateBlocks.isEmpty()) {
-			event.getAffectedBlocks().removeIf(candidateBlocks::contains);
-		}
-		for (BlockPos pos : candidateBlocks) {
-			if (!server.hasChunkAt(pos)) {
-				continue;
-			}
-			BlockState state = server.getBlockState(pos);
-			if (isChainCandidateBlock(server, pos, state)) {
-				igniteChainBlock(server, pos, state, ownerUuid);
-			}
-		}
-		for (BlockPos pos : candidateContainers) {
-			if (!server.hasChunkAt(pos)) {
-				continue;
-			}
-			if (server.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity container
-					&& FirecrackerContainerIndex.isSupported(container)) {
-				FirecrackerContainerIndex.triggerByExplosion(server, container, ownerUuid);
-			}
-		}
-		for (Entity entity : candidateEntities) {
-			event.getAffectedEntities().remove(entity);
-			if (entity.isAlive() && !entity.isRemoved() && isChainCandidateEntity(entity)) {
-				igniteChainEntity(server, entity, ownerUuid, center);
-			}
-		}
 	}
 
 	public static void applyBigRedBlast(ServerLevel server, BigRedFirecracker source, BlastField field,
 			double radius, @Nullable UUID owner) {
-		Vec3 center = field.origin();
-		source.applyStringBlast(server, owner, field, radius);
-		for (Entity entity : chainEntities(server, source, center, radius)) {
-			if (entity instanceof FireworkTubeEntity || entity instanceof LargeFireworkTubeEntity) continue;
-			if (entity instanceof ItemEntity drop) {
-				ItemStack stack = drop.getItem();
-				if (stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()) || stack.is(YearEchoItems.FIREWORK_TUBE_NORMAL.get())
-						|| stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) continue;
-			}
-			if (entity instanceof BigRedFirecracker red) {
-				red.applyStringBlast(server, owner, field, radius);
-				continue;
-			}
-			pushFromBigRed(entity, field);
-			igniteChainEntity(server, entity, owner, center);
-		}
-	}
-
-	private static void pushFromBigRed(Entity entity, BlastField field) {
-		if (entity instanceof IPhysicsBody body) {
-			body.applyBlastImpulse(field, 0.5F, 1);
-			return;
-		}
-		Vec3 impulse = field.impulse(entity.getBoundingBox(), 0.5F);
-		entity.push(impulse.x, impulse.y, impulse.z);
-		entity.hurtMarked = true;
-	}
-
-	private static List<Entity> chainEntities(ServerLevel server, @Nullable Entity sourceEntity, Vec3 center, double chainRadius) {
-		double chainRadiusSqr = chainRadius * chainRadius;
-		AABB area = new AABB(center, center).inflate(chainRadius);
-		List<Entity> candidateEntities = server.getEntities(sourceEntity, area,
-				entity -> entity.isAlive() && entity.position().distanceToSqr(center) <= chainRadiusSqr
-						&& !(entity instanceof BigRedFirecracker) && isChainCandidateEntity(entity));
-		for (var red : BigRedFirecracker.near(server, area)) {
-			if (red != sourceEntity && red.within(center, chainRadiusSqr)) {
-				candidateEntities.add(red);
-			}
-		}
-		return candidateEntities;
-	}
-
-	private static boolean isChainCandidateBlock(ServerLevel server, BlockPos pos, BlockState state) {
-		return state.getBlock() instanceof FuseWireBlock && (!state.getValue(FuseWireBlock.LIT)
-				|| server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire && wire.isBlastIgnited());
-	}
-
-	private static boolean isChainCandidateEntity(Entity entity) {
-		BigRedFirecracker red = BigRedFirecracker.from(entity);
-		if (red != null) {
-			return true;
-		}
-		if (entity instanceof FireworkCarrierEntity carrier && carrier.isSpentTube()) {
-			return false;
-		}
-		if (entity instanceof ThrownFirecracker || entity instanceof ThrownSnapCracker
-				|| entity instanceof FireworkTubeEntity || entity instanceof LargeFireworkTubeEntity
-				|| entity instanceof TwoStageFirecrackerEntity) {
-			return true;
-		}
-		if (entity instanceof FirecrackerChainEntity simple) {
-			return !simple.isBurning();
-		}
-		if (entity instanceof ItemEntity drop) {
-			return FirecrackerContainerIndex.isExplosiveStack(drop.getItem());
-		}
-		return false;
-	}
-
-	private static void igniteChainBlock(ServerLevel server, BlockPos pos, BlockState state, @Nullable UUID owner) {
-		if (state.getBlock() instanceof FuseWireBlock fuseWire && server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
-			wire.igniteFromBlast(server, owner, fuseWire.tier().blastFuseTicks());
-		}
-	}
-
-	private static void igniteChainEntity(ServerLevel server, Entity entity, @Nullable UUID owner, Vec3 center) {
-		BigRedFirecracker red = BigRedFirecracker.from(entity);
-		if (red != null) {
-			red.igniteNear(server, owner, center, BigRedFirecracker.INITIAL_DELAY);
-			return;
-		}
-		if (entity instanceof ThrownFirecracker thrown) {
-			ItemStack stack = thrown.getItem();
-			ItemStack lit = FuseStackUtil.igniteForChain(server, stack, owner);
-			if (lit != stack) {
-				thrown.setItem(lit);
-				thrown.checkFuse(server);
-			}
-		} else {
-			if (entity instanceof ThrownSnapCracker snap) {
-				snap.armChainDetonation(server, owner);
-			} else {
-			if (entity instanceof FirecrackerChainEntity simple) {
-					simple.igniteForChain(server, owner);
-				} else {
-				if (entity instanceof FireworkTubeEntity festival) {
-						festival.igniteForChainDetonation(server, owner);
-					} else {
-					if (entity instanceof LargeFireworkTubeEntity rideable) {
-							rideable.igniteForChainDetonation(server, owner);
-						} else {
-						if (entity instanceof TwoStageFirecrackerEntity twoStage) {
-								twoStage.igniteForChainDetonation(server, owner);
-							} else {
-							if (entity instanceof ItemEntity drop) {
-									ItemStack stack = drop.getItem();
-									ItemStack lit = FuseStackUtil.igniteForChain(server, stack, owner);
-									if (lit != stack) {
-										drop.setItem(lit);
-									}
-									FirecrackerScheduler.itemTicked(server, drop);
-								}
-						}
-					}
-				}
-			}
-		}
-		}
+		ChainIgnition.applyBigRedBlast(server, source, field, radius, owner);
 	}
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)

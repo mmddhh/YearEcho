@@ -29,6 +29,7 @@ public class SimulationChecks {
 		MixinChecks.run();
 		CreativeChecks.run();
 		RocketChairChecks.run();
+		PyroChecks.run();
 		InkChecks.run();
 		FixtureChecks.run();
 		checkRescheduling();

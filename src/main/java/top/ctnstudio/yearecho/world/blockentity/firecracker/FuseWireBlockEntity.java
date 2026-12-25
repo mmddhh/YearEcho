@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.world.blockentity.firecracker;
 
+import top.ctnstudio.yearecho.server.firecracker.ChainIgnition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -11,7 +12,6 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TntBlock;
@@ -23,22 +23,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
-import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
+import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.WireBurnTiming;
 import top.ctnstudio.yearecho.registry.YearEchoBlockEntityTypes;
-import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
-import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 
 @SuppressWarnings("deprecation")
 public class FuseWireBlockEntity extends BlockEntity {
@@ -52,12 +45,9 @@ public class FuseWireBlockEntity extends BlockEntity {
 	private static final String BLAST_IGNITION_TICK_TAG = "BlastIgnitionTick";
 
 	private final int[] armEntryTicks = {-1, -1, -1, -1};
-	private final float[] outwardArrivals = new float[4];
-	private final float[] armFinishes = new float[4];
+	private final WireBurnTiming timing = new WireBurnTiming();
 	private boolean burning;
 	private @Nullable BlockState timingState;
-	private float centerArrival;
-	private float burnDuration;
 
 	private int elapsedTicks;
 	private int blastBurnTicks;
@@ -138,7 +128,7 @@ public class FuseWireBlockEntity extends BlockEntity {
 	}
 
 	public float armTravelTicks(float length) {
-		return isBlastIgnited() ? blastBurnTicks : length * Math.max(1, getTierBurnTicks());
+		return WireBurnTiming.travel(length, getTierBurnTicks(), blastBurnTicks);
 	}
 
 	public RedstoneSide sideFor(Direction dir) {
@@ -151,7 +141,7 @@ public class FuseWireBlockEntity extends BlockEntity {
 
 	public float centerArriveTicks() {
 		refreshBurnTiming();
-		return centerArrival;
+		return timing.center();
 	}
 
 	public float armOutwardArriveTicks(Direction dir) {
@@ -159,7 +149,7 @@ public class FuseWireBlockEntity extends BlockEntity {
 			return -1.0F;
 		}
 		refreshBurnTiming();
-		return outwardArrivals[dir.get2DDataValue()];
+		return timing.outward(dir.get2DDataValue());
 	}
 
 	public float armFinishTicks(Direction dir) {
@@ -167,12 +157,12 @@ public class FuseWireBlockEntity extends BlockEntity {
 			return -1.0F;
 		}
 		refreshBurnTiming();
-		return armFinishes[dir.get2DDataValue()];
+		return timing.finish(dir.get2DDataValue());
 	}
 
 	public float totalBurnTicks() {
 		refreshBurnTiming();
-		return burnDuration;
+		return timing.duration();
 	}
 
 	private void refreshBurnTiming() {
@@ -180,46 +170,11 @@ public class FuseWireBlockEntity extends BlockEntity {
 		if (timingState == state) {
 			return;
 		}
-		int tierBurnTicks = getTierBurnTicks();
-		float tierTicks = Math.max(1, tierBurnTicks);
-		float earliest = Float.POSITIVE_INFINITY;
+
 		for (Direction dir : Direction.Plane.HORIZONTAL) {
-			int entryTick = armEntryTicks[dir.get2DDataValue()];
-			if (entryTick >= 0) {
-				float len = armLength(sideFor(dir));
-				float arrive = entryTick + (len > 0.0F ? len : 0.5F) * tierTicks;
-				earliest = Math.min(earliest, arrive);
-			}
+			timing.length(dir.get2DDataValue(), armLength(sideFor(dir)));
 		}
-		centerArrival = Float.isFinite(earliest) ? earliest : 0.0F;
-		float maxTicks = centerArrival;
-		boolean anyArm = false;
-		for (Direction dir : Direction.Plane.HORIZONTAL) {
-			int index = dir.get2DDataValue();
-			float length = armLength(sideFor(dir));
-			if (length <= 0.0F) {
-				outwardArrivals[index] = -1.0F;
-				armFinishes[index] = -1.0F;
-				continue;
-			}
-			int entryTick = armEntryTicks[index];
-			float travelTicks = armTravelTicks(length);
-			if (entryTick < 0) {
-				outwardArrivals[index] = centerArrival + travelTicks;
-				armFinishes[index] = outwardArrivals[index];
-			} else {
-				outwardArrivals[index] = -1.0F;
-				float inwardArrival = entryTick + travelTicks;
-				armFinishes[index] = centerArrival < inwardArrival
-						? (entryTick + centerArrival + travelTicks) * 0.5F : inwardArrival;
-			}
-			anyArm = true;
-			maxTicks = Math.max(maxTicks, armFinishes[index]);
-		}
-		if (!anyArm && maxTicks <= 0.0F) {
-			maxTicks = isBlastIgnited() ? blastBurnTicks : Math.max(1.0F, tierBurnTicks * 0.5F);
-		}
-		burnDuration = Math.max(1.0F, maxTicks);
+		timing.update(armEntryTicks, getTierBurnTicks(), blastBurnTicks);
 		timingState = state;
 	}
 
@@ -435,22 +390,13 @@ public class FuseWireBlockEntity extends BlockEntity {
 	}
 
 	private void propagateArms(Level world, int elapsed, boolean finishing) {
+		refreshBurnTiming();
 		for (Direction dir : Direction.Plane.HORIZONTAL) {
 			int index = dir.get2DDataValue();
 			int bit = 1 << index;
 			int mask = world.isClientSide ? clientPropagatedMask : propagatedMask;
-			if ((mask & bit) != 0) {
+			if (!timing.shouldSpread(index, mask, elapsed, finishing)) {
 				continue;
-			}
-			if (finishing) {
-				if (sideFor(dir) == RedstoneSide.NONE || armEntryTicks[index] >= 0) {
-					continue;
-				}
-			} else {
-				float arrival = armOutwardArriveTicks(dir);
-				if (arrival < 0.0F || elapsed < arrival) {
-					continue;
-				}
 			}
 			if (world.isClientSide) {
 				clientPropagatedMask |= bit;
@@ -518,11 +464,11 @@ public class FuseWireBlockEntity extends BlockEntity {
 				entity -> entity.isAlive() && !(entity instanceof BigRedFirecracker));
 		for (var red : BigRedFirecracker.near(server, activationBox)) {
 			if (red.touches(activationBox)) {
-				activateTargetEntity(server, red);
+				ChainIgnition.fromWire(server, red, worldPosition, ownerUuid);
 			}
 		}
 		for (Entity entity : entities) {
-			activateTargetEntity(server, entity);
+			ChainIgnition.fromWire(server, entity, worldPosition, ownerUuid);
 		}
 	}
 
@@ -534,33 +480,6 @@ public class FuseWireBlockEntity extends BlockEntity {
 		if (state.getBlock() instanceof TntBlock tnt) {
 			tnt.onCaughtFire(state, server, pos, null, ownerUuid == null ? null : server.getServer().getPlayerList().getPlayer(ownerUuid));
 			server.removeBlock(pos, false);
-		}
-	}
-
-	private void activateTargetEntity(ServerLevel server, Entity entity) {
-		BigRedFirecracker red = BigRedFirecracker.from(entity);
-		if (red != null) {
-			// 以引线的位置选择最近的节段，使火从实际接触处开始传递。
-			red.igniteNear(server, ownerUuid, worldPosition.getCenter(), 1);
-			return;
-		}
-		switch (entity) {
-			case ThrownFirecracker thrown when !thrown.isLit() -> {
-				ItemStack lit = thrown.getItem().copyWithCount(1);
-				lit.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, 1));
-				thrown.setItem(lit);
-				PyroProgress.fuseLit(server, FuseStackUtil.explosiveFuse(lit));
-				thrown.checkFuse(server);
-				YearEchoSounds.ignite(server, thrown);
-			}
-			case FirecrackerChainEntity simple when !simple.isBurning() -> simple.igniteFromWire(server, ownerUuid);
-			case RocketChairEntity chair -> chair.launch();
-			case FireworkCarrierEntity carrier when !carrier.isIgnited() && !carrier.isSpentTube() -> {
-				carrier.igniteFromWire(ownerUuid);
-				YearEchoSounds.ignite(server, carrier);
-			}
-			case null, default -> {
-			}
 		}
 	}
 

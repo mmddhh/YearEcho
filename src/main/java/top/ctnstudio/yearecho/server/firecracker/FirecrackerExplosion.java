@@ -35,21 +35,19 @@ import java.util.List;
 import java.util.UUID;
 
 public class FirecrackerExplosion {
-	public static final float DAMAGE_LIGHT = 1.0F;
-	public static final float DAMAGE_SNAP = DAMAGE_LIGHT * 0.5F;
-	public static final float SNAP_POWER = 0.6F;
-	public static final double SNAP_KNOCKBACK = 0.14;
-	public static final double SNAP_LIFT = 0.04;
-	public static final float DAMAGE_STANDARD = 3.0F;
-	public static final float DAMAGE_LARGE_CRACKER = DAMAGE_STANDARD * 2.0F;
-	public static final float DAMAGE_HEAVY = 4.0F;
-	public static final float DAMAGE_PEAK = 5.0F;
+	public static final float DAMAGE_LIGHT = BlastDamage.DAMAGE_LIGHT;
+	public static final float DAMAGE_SNAP = BlastDamage.DAMAGE_SNAP;
+	public static final float SNAP_POWER = BlastDamage.SNAP_POWER;
+	public static final double SNAP_KNOCKBACK = BlastDamage.SNAP_KNOCKBACK;
+	public static final double SNAP_LIFT = BlastDamage.SNAP_LIFT;
+	public static final float DAMAGE_STANDARD = BlastDamage.DAMAGE_STANDARD;
+	public static final float DAMAGE_LARGE_CRACKER = BlastDamage.DAMAGE_LARGE_CRACKER;
+	public static final float DAMAGE_HEAVY = BlastDamage.DAMAGE_HEAVY;
+	public static final float DAMAGE_PEAK = BlastDamage.DAMAGE_PEAK;
 	private static final float RETREAT_RADIUS = 6.0F;
 	private static final int RETREAT_DISTANCE = 8;
 	private static final int RETREAT_HEIGHT = 4;
 	private static final double RETREAT_SPEED = 1.3;
-	private static final double BLAST_FISHING_RADIUS = 4.0;
-	private static final float BLAST_FISHING_DAMAGE = 6.0F;
 	private static final double KNOCKBACK_RADIUS = 3.0;
 	private static final double KNOCKBACK_STRENGTH = 0.32;
 	private static final double KNOCKBACK_MIN_LIFT = 0.10;
@@ -57,7 +55,7 @@ public class FirecrackerExplosion {
 	private static final double LIGHT_KNOCKBACK_RADIUS = 2.5;
 	private static final double LIGHT_KNOCKBACK_STRENGTH = 0.28;
 	private static final double LIGHT_KNOCKBACK_MIN_LIFT = 0.08;
-	private static final double CHAIN_RADIUS = 1.75;
+	private static final double CHAIN_RADIUS = BlastDamage.STRING_RADIUS;
 	private static final double BIG_RED_CHAIN_RADIUS = 0.25;
 
 	public static Style ordinaryStyle(@Nullable FuseState fuse) {
@@ -94,11 +92,7 @@ public class FirecrackerExplosion {
 					target.applyBlastImpulse(field, CHAIN_RADIUS, 0.5F, 1);
 				}
 			}
-			for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(CHAIN_RADIUS),
-					entity -> canKnockback(entity, pos, CHAIN_RADIUS))) {
-				double falloff = 1.0 - living.distanceToSqr(pos) / (CHAIN_RADIUS * CHAIN_RADIUS);
-				pushAway(living, field, 0.06, 0.012, falloff);
-			}
+			BlastDamage.pushStringTargets(level, field);
 			sendEffect(level, pos, style);
 			return;
 		}
@@ -161,7 +155,7 @@ public class FirecrackerExplosion {
 		double scanRadius = Math.max(RETREAT_RADIUS, knockbackRadius);
 		// 背包爆炸没有投掷实体，不能把负责伤害归属的点燃者排除在外。
 		List<Entity> affected = level.getEntities(source, new AABB(pos, pos).inflate(scanRadius),
-				entity -> canRetreat(entity, pos) || canKnockback(entity, pos, knockbackRadius));
+				entity -> canRetreat(entity, pos) || BlastDamage.canKnockback(entity, pos, knockbackRadius));
 		var fragile = explosion.getToBlow();
 		FragileBlocks.collect(level, pos, explosionRadius, igniter, fragile);
 		EventHooks.onExplosionDetonate(level, explosion, affected, scanRadius);
@@ -170,9 +164,9 @@ public class FirecrackerExplosion {
 		boolean inWater = level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER);
 		for (Entity entity : affected) {
 			if (entity instanceof LivingEntity living && living.level() == level
-					&& canKnockback(living, pos, knockbackRadius)) {
-				applyBlastImpact(level, explosion, living, explosion.field, damageSource, knockbackRadius, knockbackStrength,
-						knockbackMinLift, inWater && living instanceof AbstractFish ? 0.0F : maxDamage);
+					&& BlastDamage.canKnockback(living, pos, knockbackRadius)) {
+				BlastDamage.applyBlastImpact(level, explosion, living, explosion.field, damageSource, knockbackRadius, knockbackStrength,
+						knockbackMinLift, BlastDamage.ordinaryDamage(maxDamage, inWater, living instanceof AbstractFish));
 			}
 			if (entity instanceof PathfinderMob mob && mob.level() == level && canRetreat(mob, pos)) {
 				retreat(level, mob, pos, owner);
@@ -200,11 +194,11 @@ public class FirecrackerExplosion {
 		level.sendParticles(ParticleTypes.SPLASH, pos.x, pos.y + 0.3, pos.z, 20, 0.9, 0.4, 0.9, 0.2);
 
 		List<AbstractFish> fishes = level.getEntitiesOfClass(AbstractFish.class,
-				new AABB(pos, pos).inflate(BLAST_FISHING_RADIUS),
-				fish -> fish.isAlive() && fish.distanceToSqr(pos) <= BLAST_FISHING_RADIUS * BLAST_FISHING_RADIUS);
+				new AABB(pos, pos).inflate(BlastDamage.BLAST_FISHING_RADIUS),
+				fish -> fish.isAlive() && fish.distanceToSqr(pos) <= BlastDamage.BLAST_FISHING_RADIUS * BlastDamage.BLAST_FISHING_RADIUS);
 		boolean hitAny = false;
 		for (AbstractFish fish : fishes) {
-			if (fish.hurt(damageSource, BLAST_FISHING_DAMAGE)) {
+			if (hurt(level, fish, damageSource, BlastDamage.BLAST_FISHING_DAMAGE)) {
 				hitAny = true;
 			}
 			fish.push(0.0, 0.45, 0.0);
@@ -242,47 +236,8 @@ public class FirecrackerExplosion {
 				&& entity.isAlive() && entity.distanceToSqr(pos) <= RETREAT_RADIUS * RETREAT_RADIUS;
 	}
 
-	private static boolean canKnockback(Entity entity, Vec3 pos, double knockbackRadius) {
-		return entity instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
-				&& living.distanceToSqr(pos) <= knockbackRadius * knockbackRadius;
-	}
-
-	private static void applyBlastImpact(
-			ServerLevel level, Explosion explosion,
-			LivingEntity living,
-			BlastField field,
-			DamageSource damageSource,
-			double knockbackRadius, double knockbackStrength,
-			double knockbackMinLift, float maxDamage) {
-		Vec3 pos = field.origin();
-		double distance = Math.sqrt(living.distanceToSqr(pos));
-		double falloff = 1.0 - distance / knockbackRadius;
-		if (falloff <= 0.0) {
-			return;
-		}
-		if (maxDamage > 0.0F) {
-			float damage = (float) (maxDamage * falloff);
-			if (damage > 0.0F && living.hurt(damageSource, damage)) {
-				PyroProgress.harmed(level, explosion, living);
-			}
-		}
-		if (!living.isAlive()) {
-			return;
-		}
-		pushAway(living, field, knockbackStrength, knockbackMinLift, falloff);
-	}
-
-	private static void pushAway(LivingEntity living, BlastField field, double knockbackStrength,
-	                             double knockbackMinLift, double falloff) {
-		Vec3 delta = living.getBoundingBox().getCenter().subtract(field.origin());
-		double length = delta.length();
-		double strength = knockbackStrength * falloff;
-		double pushX = length > 1.0E-4 ? (delta.x / length) * strength : 0.0;
-		double pushY = Math.max(knockbackMinLift * falloff, length > 1.0E-4 ? (delta.y / length) * strength : 0.0);
-		double pushZ = length > 1.0E-4 ? (delta.z / length) * strength : 0.0;
-		Vec3 impulse = field.focus(living.getBoundingBox(), new Vec3(pushX, pushY, pushZ));
-		living.push(impulse.x, impulse.y, impulse.z);
-		living.hurtMarked = true;
+	static boolean hurt(ServerLevel level, LivingEntity living, DamageSource source, float amount) {
+		return living.hurt(source, amount);
 	}
 
 	private static class Burst extends Explosion {

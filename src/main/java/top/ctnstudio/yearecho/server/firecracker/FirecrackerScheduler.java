@@ -20,8 +20,7 @@ import top.ctnstudio.yearecho.world.item.firework.LongFireworkTubeItem;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.world.item.firecracker.SparklerItem;
-import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.server.firecracker.FuseInventory;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
 import java.util.ArrayList;
@@ -107,27 +106,28 @@ public class FirecrackerScheduler {
 
 	private static void consumePlayer(ServerLevel level, ServerPlayer player, long now,
 			Set<UUID> consumed, List<Runnable> bursts) {
-		if (!player.isAlive()) return;
+		if (!player.isAlive()) {
+			return;
+		}
 
 		Inventory inventory = player.getInventory();
 		AbstractContainerMenu menu = player.containerMenu;
-		var fuse = YearEchoDataComponents.FUSE.get();
 		StackTicker ticker = null;
 		boolean changed = false;
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			ItemStack held = inventory.getItem(slot);
-			if (held.isEmpty() || !held.has(fuse)) continue;
+			if (held.isEmpty() || !FuseInventory.has(held)) {
+				continue;
+			}
 
 			if (ticker == null) {
 				ticker = playerTicker(level, player, now, consumed, bursts);
 			}
-			boolean inHand = slot == inventory.selected || slot == Inventory.SLOT_OFFHAND;
-			changed |= inHand && !player.isSpectator() ? FuseExposure.tickStack(level, held, player)
-					: FuseExposure.clearEnvironmentExposure(held);
+			changed |= FuseInventory.tickExposure(level, player, slot, held);
 			changed |= ticker.tickSlot(inventory, slot);
 		}
 		ItemStack carried = menu.getCarried();
-		if (!carried.isEmpty() && carried.has(fuse)) {
+		if (!carried.isEmpty() && FuseInventory.has(carried)) {
 			if (ticker == null) {
 				ticker = playerTicker(level, player, now, consumed, bursts);
 			}
@@ -150,17 +150,10 @@ public class FirecrackerScheduler {
 				return;
 			}
 			ItemStack snapshot = stack.copy();
-			bursts.add(() -> {
-				FirecrackerContainerIndex.settleStack(level, pos, snapshot, fuse, null);
-				if (!scrambled[0]) {
-					FestivalProgress.trigger(player, "hand_blast_warning");
-					scrambled[0] = true;
-					FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, snapshot.getCount());
-				}
-			});
+			bursts.add(() -> settlePlayerBlast(level, player, pos, snapshot, fuse, scrambled));
 		});
 		return (stack, replace) -> {
-			if (stack.is(YearEchoItems.FIRECRACKER_CHAIN.get()) && (FirecrackerChainEntity.isPopping(stack)
+			if (FuseInventory.isChainSlot(player, stack) && (FirecrackerChainEntity.isPopping(stack)
 					|| player.getMainHandItem() == stack || player.getOffhandItem() == stack)) {
 				return FirecrackerChainEntity.tickHeld(level, player, stack, now);
 			}
@@ -171,13 +164,25 @@ public class FirecrackerScheduler {
 		};
 	}
 
+	private static void settlePlayerBlast(ServerLevel level, ServerPlayer player, Vec3 pos, ItemStack snapshot,
+			FuseState fuse, boolean[] scrambled) {
+		FirecrackerContainerIndex.settleStack(level, pos, snapshot, fuse, null);
+		if (!scrambled[0]) {
+			FestivalProgress.trigger(player, "hand_blast_warning");
+			scrambled[0] = true;
+			FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, snapshot.getCount());
+		}
+	}
+
 	private static void consumeDrops(
 			ServerLevel level,
 			LevelState state,
 			long now,
 			Set<UUID> consumed,
 			List<Runnable> bursts) {
-		if (state.drops.isEmpty()) return;
+		if (state.drops.isEmpty()) {
+			return;
+		}
 
 		for (UUID id : List.copyOf(state.drops)) {
 			if (!(level.getEntity(id) instanceof ItemEntity item) || item.isRemoved()) {
@@ -200,7 +205,9 @@ public class FirecrackerScheduler {
 					continue;
 				}
 			}
-			if (!fuse.isDue(now)) continue;
+			if (!fuse.isDue(now)) {
+				continue;
+			}
 
 			StackTicker ticker = fuseTicker(now, consumed, (triggered, expired) -> {
 				ItemStack snapshot = triggered.copy();
@@ -219,7 +226,7 @@ public class FirecrackerScheduler {
 	}
 
 	static boolean inChunk(BlockPos pos, ChunkPos chunk) {
-		return (pos.getX() >> 4) == chunk.x && (pos.getZ() >> 4) == chunk.z;
+		return (pos.getX() & ~15) == chunk.getMinBlockX() && (pos.getZ() & ~15) == chunk.getMinBlockZ();
 	}
 
 	private static void removeChunk(ServerLevel level, ChunkPos chunk) {
