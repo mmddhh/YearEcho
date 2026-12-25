@@ -79,7 +79,7 @@ public class EntityMovementContacts {
 	}
 
 	public static boolean isPlayerBoxClear(ServerLevel level, Entity mover, AABB box) {
-		if (PhysicsWorld.blocks(level, mover, box).iterator().hasNext()
+		if (!PhysicsWorld.noBlockCollision(level, mover, box)
 				|| !ordinaryShapes(level, mover, box).isEmpty()) {
 			return false;
 		}
@@ -227,12 +227,17 @@ public class EntityMovementContacts {
 		return hit > 0 && hit <= 1;
 	}
 
-	public static List<VoxelShape> movementObstacles(Entity mover, Vec3 motion, AABB box,
-			Level level, List<VoxelShape> shapes) {
+	public static AABB movementBounds(Entity mover, Vec3 motion, AABB box) {
 		AABB swept = box.expandTowards(motion);
 		if (mover instanceof Player && motion.y <= 0 && motion.horizontalDistanceSqr() > 0) {
 			swept = swept.expandTowards(0, mover.maxUpStep(), 0);
 		}
+		return swept;
+	}
+
+	public static List<VoxelShape> movementObstacles(Entity mover, Vec3 motion, AABB box,
+			Level level, List<VoxelShape> shapes) {
+		AABB swept = movementBounds(mover, motion, box);
 		List<VoxelShape> obstacles = new ArrayList<>(shapes);
 		var border = level.getWorldBorder();
 		if (border.isInsideCloseToBorder(mover, swept)) { obstacles.add(border.getCollisionShape()); }

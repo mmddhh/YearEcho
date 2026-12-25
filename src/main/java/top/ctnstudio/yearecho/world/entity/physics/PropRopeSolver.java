@@ -626,6 +626,16 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		return alongZ < 0.0 ? 4 : 5;
 	}
 
+	// 绳索只提供拉力，松弛或两端都固定时无需投影。
+	static double ropePull(double stretch, double inverseMass, double multiplier, boolean rigid, double dt) {
+		if (stretch <= 0 || inverseMass <= 0) {
+			return 0;
+		}
+
+		double compliance = rigid ? 0.0 : ROPE_COMPLIANCE / (dt * dt);
+		return Math.max(0.0, stretch - compliance * multiplier) / (inverseMass + compliance);
+	}
+
 	private static double effectiveMass(Body first, Vec3 firstArm, @Nullable Body second, Vec3 secondArm, Vec3 axis) {
 		return first.inverseEffectiveMass(firstArm, axis)
 				+ (second == null ? 0.0 : second.inverseEffectiveMass(secondArm, axis));
@@ -1034,15 +1044,12 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 				return 0.0;
 			}
 			double stretch = distance - constraintLength;
-			double compliance = rigid ? 0.0 : ROPE_COMPLIANCE / (dt * dt);
-			double residual = stretch - compliance * multiplier;
-			if (residual <= 0.0) {
-				return stretch;
-			}
-
 			Vec3 normal = delta.scale(1.0 / distance);
 			double inverseMass = effectiveMass(child, childArm, parent, parentArm, normal);
-			double pull = residual / (inverseMass + compliance);
+			double pull = ropePull(stretch, inverseMass, multiplier, rigid, dt);
+			if (pull <= 0.0) {
+				return stretch;
+			}
 			multiplier += pull;
 			child.project(childArm, normal.scale(-pull));
 			if (parent != null) {

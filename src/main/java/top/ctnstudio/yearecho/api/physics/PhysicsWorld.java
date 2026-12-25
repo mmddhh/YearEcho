@@ -63,4 +63,16 @@ public class PhysicsWorld {
 	public static @Nullable Entity indirect(Explosion explosion) {
 		return explosion.getIndirectSourceEntity();
 	}
+
+	public static boolean noBlockCollision(Level level, Entity mover, AABB box) {
+		return level.noBlockCollision(mover, box);
+	}
+
+	public static long chunkKey(Entity anchor) {
+		return anchor.chunkPosition().toLong();
+	}
+
+	public static boolean entitiesLoaded(ServerLevel level, long chunk) {
+		return level.areEntitiesLoaded(chunk);
+	}
 }

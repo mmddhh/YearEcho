@@ -153,7 +153,7 @@ public class OrientedBox {
 
 	public @Nullable Vec3 minimumTranslationVector(OrientedBox other) {
 		if (isHollow() || other.isHollow()) {
-			return deepestPartCorrection(other);
+			return separateParts(other);
 		}
 		Vec3 centerDelta = center.subtract(other.center);
 		double bestOverlap = Double.POSITIVE_INFINITY;
@@ -198,7 +198,29 @@ public class OrientedBox {
 		return bestAxis.scale(bestOverlap + MTV_SKIN);
 	}
 
-	// 组合体每轮修正最深接触，其余接触由求解器后续迭代处理。
+	// 同时触底和触壁时，每次在已修正的位置重新选择接触面。
+	private @Nullable Vec3 separateParts(OrientedBox other) {
+		Vec3 first = deepestPartCorrection(other);
+		if (first == null) {
+			return null;
+		}
+
+		Vec3 total = first;
+		for (int pass = 1; pass < 8; pass++) {
+			Vec3 next = move(total).deepestPartCorrection(other);
+			if (next == null) {
+				return total;
+			}
+			Vec3 candidate = total.add(next);
+			// 对向夹持时避免累加相互抵消的位移，交由外层物理求解器继续处理。
+			if (candidate.lengthSqr() <= total.lengthSqr() && next.dot(total) < 0) {
+				return first;
+			}
+			total = candidate;
+		}
+		return total;
+	}
+
 	private @Nullable Vec3 deepestPartCorrection(OrientedBox other) {
 		Vec3 correction = null;
 		for (OrientedBox part : parts()) {

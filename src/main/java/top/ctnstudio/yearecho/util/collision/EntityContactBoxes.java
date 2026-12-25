@@ -167,7 +167,7 @@ public class EntityContactBoxes {
 			Vec3 normal = faceX <= faceY && faceX <= faceZ ? part.axisX().scale(Math.copySign(1.0, localHit.x))
 					: faceY <= faceZ ? part.axisY().scale(Math.copySign(1.0, localHit.y))
 					: part.axisZ().scale(Math.copySign(1.0, localHit.z));
-			Vec3 worldHit = part.center().add(part.axisX().scale(localHit.x))
+			Vec3 worldHit = localHit == localStart ? start : part.center().add(part.axisX().scale(localHit.x))
 					.add(part.axisY().scale(localHit.y)).add(part.axisZ().scale(localHit.z));
 			nearest = new ContactRayHit(worldHit, normal);
 			nearestDistance = distance;

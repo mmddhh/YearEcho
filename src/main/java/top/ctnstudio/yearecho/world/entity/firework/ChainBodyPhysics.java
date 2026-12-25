@@ -133,10 +133,10 @@ public class ChainBodyPhysics {
 	}
 
 	private void collide(int index, List<AABB> blocks, boolean fixedLength) {
+		Axis lastFace = null;
 		for (AABB box : blocks) {
 			Vec3 p = nodes[index];
-			if (p.x <= box.minX || p.x >= box.maxX || p.y <= box.minY || p.y >= box.maxY
-					|| p.z <= box.minZ || p.z >= box.maxZ) {
+			if (!inside(p, box)) {
 				continue;
 			}
 			// 方块形状已扩张节点半径，优先从进入的面推出，避免薄墙吸到另一侧。
@@ -149,19 +149,87 @@ public class ChainBodyPhysics {
 			double dz = fixedLength && Math.abs(z - from.z) > LINK_LENGTH ? Double.MAX_VALUE : Math.abs(z - p.z);
 			Axis axis = dy <= dx && dy <= dz ? Axis.Y : dx <= dz ? Axis.X : Axis.Z;
 			double plane = axis.choose(x, y, z);
-			nodes[index] = p.with(axis, plane);
 			if (fixedLength) {
-				// 最后一轮在碰撞面与定长球的交圆上取点，沿切向消化法向修正。
-				double height = plane - from.get(axis);
-				double radius = Math.sqrt(Math.max(0, LINK_LENGTH * LINK_LENGTH - height * height));
-				Vec3 tangent = p.subtract(from).with(axis, 0).normalize();
-				if (tangent.lengthSqr() == 0) {
-					tangent = axis == Axis.X ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
-				}
-				nodes[index] = from.add(tangent.scale(radius)).with(axis, plane);
+				lastFace = axis;
+				nodes[index] = projectLink(from, p, axis, plane);
+			} else {
+				nodes[index] = p.with(axis, plane);
 			}
 			contact[index] = true;
 		}
+		if (lastFace != null && blocks.size() > 1) {
+			resolveCorner(index, lastFace, blocks);
+		}
+	}
+
+	// 在碰撞面与定长球的交圆上取与原方向最近的点。
+	private static Vec3 projectLink(Vec3 from, Vec3 point, Axis axis, double plane) {
+		double height = plane - from.get(axis);
+		double radius = Math.sqrt(Math.max(0, LINK_LENGTH * LINK_LENGTH - height * height));
+		Vec3 tangent = point.subtract(from).with(axis, 0).normalize();
+		if (tangent.lengthSqr() == 0) {
+			tangent = axis == Axis.X ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
+		}
+		return from.add(tangent.scale(radius)).with(axis, plane);
+	}
+
+	// 最后一次定长投影可能重新进入已处理的墙面。沿两平面的交线求定长球交点。
+	private void resolveCorner(int index, Axis face, List<AABB> blocks) {
+		Vec3 p = nodes[index];
+		Vec3 from = nodes[index - 1];
+		for (AABB box : blocks) {
+			if (!inside(p, box)) {
+				continue;
+			}
+
+			Vec3 best = null;
+			for (Axis axis : Axis.values()) {
+				if (axis == face) {
+					continue;
+				}
+				double plane = face(p.get(axis), from.get(axis), box.min(axis), box.max(axis));
+				Vec3 hit = edgePoint(from, p, face, axis, plane, blocks);
+				if (hit != null && (best == null || hit.distanceToSqr(p) < best.distanceToSqr(p))) {
+					best = hit;
+				}
+			}
+			if (best != null) {
+				nodes[index] = best;
+				return;
+			}
+		}
+	}
+
+	private static Vec3 edgePoint(Vec3 from, Vec3 p, Axis first, Axis second, double plane, List<AABB> blocks) {
+		Axis free = first != Axis.X && second != Axis.X ? Axis.X
+				: first != Axis.Y && second != Axis.Y ? Axis.Y : Axis.Z;
+		Vec3 base = p.with(second, plane).with(free, from.get(free));
+		double remaining = LINK_LENGTH * LINK_LENGTH - base.distanceToSqr(from);
+		if (remaining < 0) {
+			return null;
+		}
+
+		double offset = Math.copySign(Math.sqrt(remaining), p.get(free) - from.get(free));
+		Vec3 near = base.with(free, from.get(free) + offset);
+		Vec3 far = base.with(free, from.get(free) - offset);
+		if (clear(near, blocks)) {
+			return near;
+		}
+		return clear(far, blocks) ? far : null;
+	}
+
+	private static boolean clear(Vec3 point, List<AABB> blocks) {
+		for (AABB obstacle : blocks) {
+			if (inside(point, obstacle)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean inside(Vec3 point, AABB box) {
+		return point.x > box.minX && point.x < box.maxX && point.y > box.minY && point.y < box.maxY
+				&& point.z > box.minZ && point.z < box.maxZ;
 	}
 
 	private static double face(double pos, double from, double min, double max) {
