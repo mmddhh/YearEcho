@@ -6,6 +6,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from shared_methods import merge_methods
+
 SOURCE = Path(__file__).resolve().parents[1]
 JAVA = Path("src/main/java/top/ctnstudio/yearecho")
 SHARED = (
@@ -87,6 +89,8 @@ SHARED = (
     JAVA / "util/server/firecracker/FuseStackUtil.java",
     Path("src/verification/java/top/ctnstudio/yearecho/world/entity/physics/PhysicsChecks.java"),
     Path("src/verification/java/top/ctnstudio/yearecho/server/firecracker/PyroChecks.java"),
+    Path("src/verification/java/top/ctnstudio/yearecho/server/firecracker/SimulationChecks.java"),
+    Path("src/verification/java/top/ctnstudio/yearecho/client/render/granular/GrainSimulationChecks.java"),
     Path("src/verification/java/top/ctnstudio/yearecho/server/firecracker/RocketChairChecks.java"),
 )
 LANG = Path("src/generated/resources/assets/yearecho/lang")
@@ -189,19 +193,39 @@ def checked_changes(root, changes):
 
 
 def plan(target, base, *, source=SOURCE, pair=False):
-    paths = ((JAVA / k, JAVA / k) for k in PAIR) if pair else files(version(target))
+    port = version(target)
+    paths = [(JAVA / k, JAVA / k) for k in PAIR] if pair else list(files(port))
+    manifest = json.loads(load(SOURCE, Path("tools/shared_methods.json")))
+    selected = {}
+    for group in (("pair",) if pair else ("all", port)):
+        for name, members in manifest[group].items():
+            path = Path(name)
+            if path.suffix != ".java" or not path.is_relative_to("src"):
+                raise ValueError(f"Unexpected method file: {path}")
+            selected.setdefault(path, []).extend(members)
+    if set(selected).intersection(dest for _, dest in paths):
+        raise ValueError("Cannot mix whole-file and method sync")
     changes = []
-    for origin, path in paths:
+    for origin, path in [*paths, *((path, path) for path in selected)]:
+        if path in selected and len(set(selected[path])) != len(selected[path]):
+            raise ValueError(f"Duplicate sync entry: {path}")
         raw = load(target, path)
         current = data(raw, path)
         incoming = data(load(source, origin), origin)
-        if current == incoming:
+        if path in selected:
+            updated = merge_methods(path, selected[path], current, incoming, None)
+            if updated == current:
+                continue
+        elif current == incoming:
             continue
         previous = None
         if base:
             blob = subprocess.check_output(["git", "-C", source, "show", f"{base}:{origin.as_posix()}"])
             previous = data(blob, origin)
-        if path.parent == LANG:
+        if path in selected:
+            if base:
+                updated = merge_methods(path, selected[path], current, incoming, previous)
+        elif path.parent == LANG:
             updated = language_update(current, incoming, previous)
         else:
             if base and current != previous:

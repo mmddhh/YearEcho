@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import sync_shared as sync
+from shared_methods import merge_methods
 
 
 class PortChecks(unittest.TestCase):
@@ -28,6 +29,20 @@ class PortChecks(unittest.TestCase):
                 self.assertTrue((sync.SOURCE / origin).is_file())
         sync.check_translations()
 
+    def test_methods(self):
+        source = b'class A {\n\tvoid work() {\n\t\tprint("}"); /* { */\n\t}\n\tint hook() { return 1; }\n}'
+        current = source.replace(b'print("}")', b'old()').replace(b'return 1', b'return 2')
+        change = lambda text, base: merge_methods("A.java", ["work"], text, source, base)
+        result = change(current, current)
+        self.assertEqual(result, source.replace(b'return 1', b'return 2'))
+        self.assertEqual(change(result, current), result)
+        with self.assertRaisesRegex(ValueError, "diverged"):
+            change(current.replace(b"old()", b"peer()"), current)
+        with self.assertRaisesRegex(ValueError, "overloaded"):
+            change(current.replace(b"int hook()", b"int work(int n)"), current)
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            change(current.replace(b"void work()", b"void other()"), current)
+
     def test_plan(self):
         source, target = sync.SOURCE, Path("peer")
         original, alias = Path("src/new.png"), Path("src/old.png")
@@ -35,7 +50,7 @@ class PortChecks(unittest.TestCase):
         contents = {source: incoming, target: previous}
         with patch.object(sync, "version", return_value="1.20.1"), \
                 patch.object(sync, "files", return_value=[(original, alias)]), \
-                patch.object(sync, "load", side_effect=lambda root, path: contents[root]), \
+                patch.object(sync, "load", side_effect=lambda root, path: b'{"all": {}, "1.20.1": {}}' if path.name == "shared_methods.json" else contents[root]), \
                 patch.object(sync.subprocess, "check_output", return_value=previous), \
                 patch.object(sync, "git", return_value="") as git:
             self.assertEqual(sync.plan(target, "base"), [(target / alias, previous, incoming)])

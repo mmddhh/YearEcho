@@ -37,18 +37,20 @@ CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecra
 在 1.21.1 仓库根目录运行以下命令。两个目标参数可替换为对应仓库目录，也可以只传一个。默认只检查，有差异时退出码为 1。
 
 ```powershell
-py -X utf8 tools/sync_shared.py ../YearEcho_1.20.1_Forge ../YearEcho_26.1.2_NeoForge
+py -B -X utf8 tools/sync_shared.py ../YearEcho_1.20.1_Forge ../YearEcho_26.1.2_NeoForge
 ```
 
 确认其他分支与当前提交一致后，用 `$base = git rev-parse HEAD` 记下共同基线，再修改本分支。改动共用文案时同时更新中英文语言生成器和生成资源。运行以下命令分发改动。
 
 ```powershell
-py -X utf8 tools/sync_shared.py --apply-from $base ../YearEcho_1.20.1_Forge ../YearEcho_26.1.2_NeoForge
+py -B -X utf8 tools/sync_shared.py --apply-from $base ../YearEcho_1.20.1_Forge ../YearEcho_26.1.2_NeoForge
 ```
 
 `tools/shared_assets.json` 以 1.21.1 为键，两个目标路径依次对应 1.20.1、26.1.2。只映射经过核对的同内容资源，不按文件名猜测。中英文按键合并，保留目标独有翻译。26.1.2 的额外条目由 `PortZhCnLanguageProvider` 和 `PortEnUsLanguageProvider` 提供。配方、战利品、进度等格式不同的资源仍经 `preparePortResources` 和目标端 DataGen 处理。
 
-仅 1.20.1 与 26.1.2 共有的六个文件以 1.20.1 为维护入口。传入两个目标即可一起检查。单独分发这组文件时，将 `--apply-from` 换为 `--pair-from`，基线使用 1.20.1 的修改前提交。这不会改动 1.21.1 或其他文件。
+仅 1.20.1 与 26.1.2 共有的六个文件和下述 `pair` 方法以 1.20.1 为维护入口。传入两个目标即可一起检查。单独分发这组文件时，将 `--apply-from` 换为 `--pair-from`，基线使用 1.20.1 的修改前提交。这不会改动 1.21.1 或其他文件。
+
+`tools/shared_methods.json` 只登记保留平台差异的类中已核对相同的方法。`all` 使用 1.21.1 向两端分发，`1.20.1`、`26.1.2` 只分发给指定版本，`pair` 仅在 1.20.1 和 26.1.2 之间分发。修改名称、重载、注解或导入时，需逐端检查并更新清单。工具按类的第一层、单个制表符缩进和唯一方法名定位声明及方法体，不复制上方的注解、字段或其他平台方法。不要将有版本分歧的方法加入清单。使用 `py -B -X utf8 tools/test_sync_shared.py` 验证同步工具。
 
 若目标内容已偏离基线，或待写文件有未提交改动，先核对差异。同步后复查各分支的 Git 差异，分别运行 `verifySimulation` 和提交检查。工具不会暂存、提交或推送。
 
