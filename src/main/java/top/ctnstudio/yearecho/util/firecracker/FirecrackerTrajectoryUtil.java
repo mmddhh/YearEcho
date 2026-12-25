@@ -26,7 +26,7 @@ public class FirecrackerTrajectoryUtil {
 	}
 
 	public static Vec3 bounceVelocity(Vec3 velocity, Direction face) {
-		Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
+		Vec3 normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
 		double normalSpeed = velocity.dot(normal);
 		Vec3 normalComponent = normal.scale(normalSpeed);
 		Vec3 tangentComponent = velocity.subtract(normalComponent);
