@@ -159,7 +159,8 @@ public class FirecrackerExplosion {
 		level.gameEvent(directSource, GameEvent.EXPLODE, pos);
 
 		double scanRadius = Math.max(RETREAT_RADIUS, knockbackRadius);
-		List<Entity> affected = level.getEntities(directSource, new AABB(pos, pos).inflate(scanRadius),
+		// 背包爆炸没有投掷实体，不能把负责伤害归属的点燃者排除在外。
+		List<Entity> affected = level.getEntities(source, new AABB(pos, pos).inflate(scanRadius),
 				entity -> canRetreat(entity, pos) || canKnockback(entity, pos, knockbackRadius));
 		var fragile = explosion.getToBlow();
 		FragileBlocks.collect(level, pos, explosionRadius, igniter, fragile);
