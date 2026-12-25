@@ -168,7 +168,7 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 		if (!isIgnited() && PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
 			return InteractionResult.PASS;
 		}
-		if (!isIgnited() && getPassengers().isEmpty() && PropInteractionUtil.canRecover(player, hand)) {
+		if (!isIgnited() && getPassengers().isEmpty() && PropInteractionUtil.hasEmptyInteractionHand(player, hand)) {
 			return PropInteractionUtil.recover(this, player, hand, recoveryStack(),
 					SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
 		}
