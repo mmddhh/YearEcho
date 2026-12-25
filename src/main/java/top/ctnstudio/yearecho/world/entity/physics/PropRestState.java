@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.world.entity.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -41,7 +42,7 @@ class PropRestState {
 			double radius,
 			@Nullable Vec3 anchorPoint,
 			@Nullable Vec3 supportPoint) {
-		double dot = Math.clamp(Math.abs(orientation.dot(rotation)), 0.0, 1.0);
+		double dot = net.minecraft.util.Mth.clamp(Math.abs(orientation.dot(rotation)), 0.0, 1.0);
 		double rimTravel = 2.0 * radius * Math.sqrt(1.0 - dot * dot);
 		return !(current.distanceTo(position) + rimTravel <= TOLERANCE)
 				|| pointMoved(anchor, anchorPoint) || pointMoved(support, supportPoint);
@@ -73,7 +74,9 @@ class PropRestState {
 		int maxX = Mth.floor(bounds.maxX + TOLERANCE);
 		int maxY = Mth.floor(bounds.maxY + TOLERANCE);
 		int maxZ = Mth.floor(bounds.maxZ + TOLERANCE);
-		if (!level.hasChunksAt(minX, minZ, maxX, maxZ)) return false;
+		if (!PhysicsWorld.loaded(level, minX, minZ, maxX, maxZ)) {
+			return false;
+		}
 
 		int count = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
 		watchedPositions = new BlockPos[count];
@@ -93,10 +96,14 @@ class PropRestState {
 	boolean blocksUnchanged(Level level) {
 		BlockPos min = watchedPositions[0];
 		BlockPos max = watchedPositions[watchedPositions.length - 1];
-		if (!level.hasChunksAt(min.getX(), min.getZ(), max.getX(), max.getZ())) return false;
+		if (!PhysicsWorld.loaded(level, min.getX(), min.getZ(), max.getX(), max.getZ())) {
+			return false;
+		}
 
 		for (int i = 0; i < watchedPositions.length; i++) {
-			if (level.getBlockState(watchedPositions[i]) != watchedStates[i]) return false;
+			if (level.getBlockState(watchedPositions[i]) != watchedStates[i]) {
+				return false;
+			}
 		}
 		return true;
 	}

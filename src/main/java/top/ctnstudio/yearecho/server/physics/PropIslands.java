@@ -83,9 +83,11 @@ public class PropIslands {
 					+ extent.getSize() + 0.25);
 			connectCells(index, area);
 		}
-		if (!hasAnchors || components == 1) return;
+		if (!hasAnchors || components == 1) {
+			return;
+		}
 
-		Map<UUID, Integer> indices = HashMap.newHashMap(bodies.size());
+		Map<UUID, Integer> indices = new HashMap<>(bodies.size());
 		for (int index = 0; index < bodies.size(); index++) {
 			indices.put(bodies.get(index).getUUID(), index);
 		}
@@ -115,11 +117,15 @@ public class PropIslands {
 	}
 
 	private void join(int index, int other) {
-		if (other < 0 || components == 1) return;
+		if (other < 0 || components == 1) {
+			return;
+		}
 
 		int first = root(index);
 		int second = root(other);
-		if (first == second) return;
+		if (first == second) {
+			return;
+		}
 
 		parents[first] = second;
 		components--;

@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.server.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -24,18 +25,18 @@ import java.util.List;
 public class BlastPhysics {
 	/** 按爆炸现场调整受影响实体并结算冲量，返回用于连锁进度归属的发射者。 */
 	public static @Nullable ServerPlayer apply(ServerLevel server, Explosion explosion, List<Entity> affected) {
-		if (explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
+		if (PhysicsWorld.direct(explosion) instanceof PrimedTnt tnt) {
 			FlyingBasinEntity.updateTntBasins(server, tnt);
 		}
-		Vec3 center = explosion.center();
-		float power = Math.max(FirecrackerExplosion.SNAP_POWER, explosion.radius());
+		Vec3 center = PhysicsWorld.center(explosion);
+		float power = Math.max(FirecrackerExplosion.SNAP_POWER, PhysicsWorld.radius(explosion));
 		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
 		double range = field.range();
 		double rangeSqr = range * range;
-		ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
+		ServerPlayer launcher = PhysicsWorld.indirect(explosion) instanceof ServerPlayer player ? player : null;
 
 		AABB area = new AABB(center, center).inflate(range);
-		List<Entity> bodies = server.getEntities((Entity) null, area,
+		List<Entity> bodies = PhysicsWorld.entities(server, (Entity) null, area,
 				entity -> entity instanceof IPhysicsBody && !(entity instanceof BigRedFirecracker)
 						&& entity.isAlive() && entity.position().distanceToSqr(center) <= rangeSqr);
 		bodies.addAll(BigRedFirecracker.near(server, area));
@@ -61,7 +62,7 @@ public class BlastPhysics {
 	}
 
 	private static void applyImpulses(Explosion explosion, List<Entity> bodies, BlastField field, @Nullable ServerPlayer launcher) {
-		if (explosion.getDirectSourceEntity() instanceof FireworkCarrierEntity carrier) {
+		if (PhysicsWorld.direct(explosion) instanceof FireworkCarrierEntity carrier) {
 			FlyingBasinEntity carried = carrier.carriedBasin();
 			if (carried != null) {
 				carried.releaseFromFireworkBlast(field, launcher);
@@ -72,11 +73,11 @@ public class BlastPhysics {
 				basin.launchFromBlast(field, launcher);
 				continue;
 			}
-			if (body == explosion.getDirectSourceEntity() || !(body instanceof IPhysicsBody prop)) {
+			if (body == PhysicsWorld.direct(explosion) || !(body instanceof IPhysicsBody prop)) {
 				continue;
 			}
 			boolean pushed = prop.applyBlastImpulse(field, 1.0F, 1.2F);
-			if (pushed && body instanceof FireworkCarrierEntity firework && explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
+			if (pushed && body instanceof FireworkCarrierEntity firework && PhysicsWorld.direct(explosion) instanceof PrimedTnt tnt) {
 				firework.markTntImpulse(tnt);
 			}
 		}

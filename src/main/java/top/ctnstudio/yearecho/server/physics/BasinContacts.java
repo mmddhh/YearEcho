@@ -86,7 +86,9 @@ public class BasinContacts {
 			snapshot = List.copyOf(basins);
 		}
 		for (FlyingBasinEntity basin : snapshot) {
-			if (basin.needsMotionSampling()) return true;
+			if (basin.needsMotionSampling()) {
+				return true;
+			}
 		}
 		return false;
 	}
@@ -148,9 +150,13 @@ public class BasinContacts {
 			var candidates = new LinkedHashSet<Entity>(server.getEntitiesOfClass(LivingEntity.class, landing.bounds));
 			candidates.addAll(EntityMotion.movingThrough(server, landing.bounds));
 			for (Entity entity : candidates) {
-				if (!(entity instanceof LivingEntity target) || target.level() != server) continue;
+				if (!(entity instanceof LivingEntity target) || target.level() != server) {
+					continue;
+				}
 
-				if (!target.isAlive() || target.isSpectator() || EntityMotion.isDiscontinuous(server, target)) continue;
+				if (!target.isAlive() || target.isSpectator() || EntityMotion.isDiscontinuous(server, target)) {
+					continue;
+				}
 
 				LivingMotion motion = motions.computeIfAbsent(target, living -> new LivingMotion(server, living));
 				if (!landing.bounds.intersects(motion.bounds) || !motion.isCurrent()) {

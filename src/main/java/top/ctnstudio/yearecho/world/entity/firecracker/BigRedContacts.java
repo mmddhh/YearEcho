@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.world.entity.firecracker;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -49,7 +50,7 @@ public class BigRedContacts {
 			}
 		}
 		active.clear();
-		Grid blocks = new Grid(area -> server.getBlockCollisions(null, area));
+		Grid blocks = new Grid(area -> PhysicsWorld.blocks(server, null, area));
 		for (int pass = 0; pass < 2; pass++) {
 			for (int i = 0; i < count; i++) {
 				insert(entries.get(i), blocks);
@@ -84,15 +85,24 @@ public class BigRedContacts {
 						active.computeIfAbsent(key, ignored -> new ArrayList<>()).add(area);
 						continue;
 					}
-					var boxes = active.get(key);
-					if (boxes != null) {
-						for (AABB box : boxes) {
-							if (box.intersects(area)) {
-								return true;
-							}
-						}
+					if (intersectsActive(key, area)) {
+						return true;
 					}
 				}
+			}
+		}
+		return false;
+	}
+
+	private boolean intersectsActive(long key, AABB area) {
+		var boxes = active.get(key);
+		if (boxes == null) {
+			return false;
+		}
+
+		for (AABB box : boxes) {
+			if (box.intersects(area)) {
+				return true;
 			}
 		}
 		return false;
@@ -105,19 +115,23 @@ public class BigRedContacts {
 		for (int x = cell(p.x - RX); x <= cell(p.x + RX); x++) {
 			for (int y = cell(p.y - RY); y <= cell(p.y + RY); y++) {
 				for (int z = cell(p.z - RX); z <= cell(p.z + RX); z++) {
-					for (Entry b = buckets.get(key(x, y, z)); b != null; b = b.next) {
-						if (a.chain == b.chain && Math.abs(a.index - b.index) < 3) {
-							continue;
-						}
-						if (separate(node, b.chain.section(b.index), blocks)) {
-							a.touched = b.touched = true;
-						}
-					}
+					resolveBucket(a, node, blocks, key(x, y, z));
 				}
 			}
 		}
 		p = node.pos;
 		a.next = buckets.put(key(cell(p.x), cell(p.y), cell(p.z)), a);
+	}
+
+	private void resolveBucket(Entry a, Section node, Grid blocks, long bucket) {
+		for (Entry b = buckets.get(bucket); b != null; b = b.next) {
+			if (a.chain == b.chain && Math.abs(a.index - b.index) < 3) {
+				continue;
+			}
+			if (separate(node, b.chain.section(b.index), blocks)) {
+				a.touched = b.touched = true;
+			}
+		}
 	}
 
 	private static int cell(double coordinate) {

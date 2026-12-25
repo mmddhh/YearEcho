@@ -80,7 +80,9 @@ public class OrientedBox {
 	}
 
 	private static boolean orthonormal(Vec3 x, Vec3 y, Vec3 z) {
-		if (!isUnit(x) || !isUnit(y) || !isUnit(z)) return false;
+		if (!isUnit(x) || !isUnit(y) || !isUnit(z)) {
+			return false;
+		}
 
 		return Math.abs(x.dot(y)) <= BASIS_TOLERANCE && Math.abs(x.dot(z)) <= BASIS_TOLERANCE
 				&& Math.abs(y.dot(z)) <= BASIS_TOLERANCE;
@@ -151,16 +153,7 @@ public class OrientedBox {
 
 	public @Nullable Vec3 minimumTranslationVector(OrientedBox other) {
 		if (isHollow() || other.isHollow()) {
-			Vec3 correction = null;
-			for (OrientedBox part : parts()) {
-				for (OrientedBox target : other.parts()) {
-					Vec3 overlap = part.minimumTranslationVector(target);
-					if (overlap != null && (correction == null || overlap.lengthSqr() > correction.lengthSqr())) {
-						correction = overlap;
-					}
-				}
-			}
-			return correction;
+			return deepestPartCorrection(other);
 		}
 		Vec3 centerDelta = center.subtract(other.center);
 		double bestOverlap = Double.POSITIVE_INFINITY;
@@ -168,43 +161,32 @@ public class OrientedBox {
 		double bestUpOverlap = Double.POSITIVE_INFINITY;
 		Vec3 bestUpAxis = null;
 
-		for (int face = 0; face < 6; face++) {
-			Vec3 axis = face < 3 ? axes[face] : other.axes[face - 3];
+		for (int candidate = 0; candidate < 15; candidate++) {
+			Vec3 axis;
+			double bias = 0;
+			if (candidate < 6) {
+				axis = candidate < 3 ? axes[candidate] : other.axes[candidate - 3];
+			} else {
+				Vec3 cross = axes[(candidate - 6) / 3].cross(other.axes[candidate % 3]);
+				double lengthSquared = cross.lengthSqr();
+				if (lengthSquared <= MIN_AXIS_LENGTH_SQUARED) {
+					continue;
+				}
+				axis = cross.scale(1.0 / Math.sqrt(lengthSquared));
+				bias = EDGE_AXIS_BIAS;
+			}
 			double overlap = overlapOnUnitAxis(other, centerDelta, axis);
 			if (overlap <= 0.0) {
 				return null;
 			}
 			Vec3 pushDir = orientPushAxis(axis, centerDelta);
-			if (overlap < bestOverlap) {
+			if (overlap < bestOverlap - bias) {
 				bestOverlap = overlap;
 				bestAxis = pushDir;
 			}
-			if (pushDir.y > UPWARD_NORMAL_THRESHOLD && overlap < bestUpOverlap) {
+			if (pushDir.y > UPWARD_NORMAL_THRESHOLD && overlap < bestUpOverlap - bias) {
 				bestUpOverlap = overlap;
 				bestUpAxis = pushDir;
-			}
-		}
-		for (Vec3 axis : axes) {
-			for (Vec3 otherAxis : other.axes) {
-				Vec3 cross = axis.cross(otherAxis);
-				double lenSqr = cross.lengthSqr();
-				if (lenSqr <= MIN_AXIS_LENGTH_SQUARED) {
-					continue;
-				}
-				Vec3 unit = cross.scale(1.0 / Math.sqrt(lenSqr));
-				double overlap = overlapOnUnitAxis(other, centerDelta, unit);
-				if (overlap <= 0.0) {
-					return null;
-				}
-				Vec3 pushDir = orientPushAxis(unit, centerDelta);
-				if (overlap < bestOverlap - EDGE_AXIS_BIAS) {
-					bestOverlap = overlap;
-					bestAxis = pushDir;
-				}
-				if (pushDir.y > UPWARD_NORMAL_THRESHOLD && overlap < bestUpOverlap - EDGE_AXIS_BIAS) {
-					bestUpOverlap = overlap;
-					bestUpAxis = pushDir;
-				}
 			}
 		}
 		if (bestAxis == null) {
@@ -214,6 +196,20 @@ public class OrientedBox {
 			return bestUpAxis.scale(bestUpOverlap + MTV_SKIN);
 		}
 		return bestAxis.scale(bestOverlap + MTV_SKIN);
+	}
+
+	// 组合体每轮修正最深接触，其余接触由求解器后续迭代处理。
+	private @Nullable Vec3 deepestPartCorrection(OrientedBox other) {
+		Vec3 correction = null;
+		for (OrientedBox part : parts()) {
+			for (OrientedBox target : other.parts()) {
+				Vec3 overlap = part.minimumTranslationVector(target);
+				if (overlap != null && (correction == null || overlap.lengthSqr() > correction.lengthSqr())) {
+					correction = overlap;
+				}
+			}
+		}
+		return correction;
 	}
 
 	public Vec3 sharedContactPoint(OrientedBox other, Vec3 pushOutNormal) {
@@ -283,8 +279,12 @@ public class OrientedBox {
 			for (OrientedBox obstacle : target.parts()) {
 				interval.reset();
 				double time = part.sweepInterval(obstacle, travel, interval);
-				if (time < -1.0E-8 || time > 1.0 || interval.exit <= 0.0) continue;
-				if (best != null && time >= best.time()) continue;
+				if (time < -1.0E-8 || time > 1.0 || interval.exit <= 0.0) {
+					continue;
+				}
+				if (best != null && time >= best.time()) {
+					continue;
+				}
 
 				best = new Impact(Math.max(0.0, time), interval.normal());
 			}
@@ -300,7 +300,9 @@ public class OrientedBox {
 			}
 		}
 		// 两个轴对齐盒的另外三个面轴和非零叉积轴都与已检查的轴平行。
-		if (axes == WORLD_AXES && target.axes == WORLD_AXES) return overlapTime.entry;
+		if (axes == WORLD_AXES && target.axes == WORLD_AXES) {
+			return overlapTime.entry;
+		}
 
 		for (Vec3 axis : target.axes) {
 			if (clipAxis(target, separation, relativeDisplacement, axis, overlapTime)) {

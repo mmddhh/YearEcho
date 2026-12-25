@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.server.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
+import top.ctnstudio.yearecho.api.physics.PhysicsEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
@@ -48,7 +50,7 @@ public class PropTicks {
 	}
 
 	public static void track(ServerLevel level, PhysicsPropEntity prop) {
-		if (prop.isAddedToLevel()) {
+		if (PhysicsEntities.added(prop)) {
 			register(level, prop);
 			wakeForTopologyChange(level, prop);
 		}
@@ -57,7 +59,7 @@ public class PropTicks {
 	private static void wakeForTopologyChange(ServerLevel level, PhysicsPropEntity prop) {
 		prop.wakePhysics();
 		UUID anchorId = prop.ropeAnchorId();
-		if (anchorId != null && level.getEntity(anchorId) instanceof PhysicsPropEntity anchor) {
+		if (anchorId != null && PhysicsWorld.find(level, anchorId) instanceof PhysicsPropEntity anchor) {
 			anchor.wakePhysics();
 		}
 	}
@@ -65,10 +67,14 @@ public class PropTicks {
 	public static void wakeSleepingGroup(PhysicsPropEntity prop) {
 		//noinspection SuspiciousMethodCalls
 		Participants participants = LEVELS.get(prop.level());
-		if (participants == null) return;
+		if (participants == null) {
+			return;
+		}
 
 		SleepingGroup group = participants.sleeping.get(prop);
-		if (group == null) return;
+		if (group == null) {
+			return;
+		}
 
 		// 先解除整组关系，避免成员在 wakePhysics 中递归唤醒同一组。
 		participants.unregisterGroup(group);
@@ -133,13 +139,17 @@ public class PropTicks {
 				participants.afterMotion.remove(prop);
 			}
 		}
-		if (participants == null) return;
+		if (participants == null) {
+			return;
+		}
 
 		Set<UUID> children = participants.children.get(entity.getUUID());
-		if (children == null) return;
+		if (children == null) {
+			return;
+		}
 
 		for (UUID child : List.copyOf(children)) {
-			if (level.getEntity(child) instanceof PhysicsPropEntity prop) {
+			if (PhysicsWorld.find(level, child) instanceof PhysicsPropEntity prop) {
 				prop.wakePhysics();
 			}
 		}
@@ -179,7 +189,7 @@ public class PropTicks {
 			while (participants.fixed.remove(child)) {
 				chain.push(child);
 				UUID parent = child.ropeAnchorId();
-				if (parent == null || !(level.getEntity(parent) instanceof PhysicsPropEntity prop)) {
+				if (parent == null || !(PhysicsWorld.find(level, parent) instanceof PhysicsPropEntity prop)) {
 					break;
 				}
 				child = prop;
@@ -209,7 +219,9 @@ public class PropTicks {
 
 	public static void levelUnloaded(ServerLevel level) {
 		Participants participants = LEVELS.remove(level);
-		if (participants == null) return;
+		if (participants == null) {
+			return;
+		}
 
 		for (PhysicsPropEntity member : participants.sleeping.keySet()) {
 			member.wakePhysics();

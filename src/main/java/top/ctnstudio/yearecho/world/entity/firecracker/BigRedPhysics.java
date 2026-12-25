@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.world.entity.firecracker;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsTags;
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -28,7 +30,7 @@ public class BigRedPhysics {
 	static Vec3 feedPoint(Level level, Vec3 from, Vec3 target) {
 		var node = new Section(from);
 		Vec3 delta = target.subtract(from).normalize().scale(BigRedFirecracker.SECTION_STEP);
-		node.move(new Grid(area -> level.getBlockCollisions(null, area)), delta);
+		node.move(new Grid(area -> PhysicsWorld.blocks(level, null, area)), delta);
 		return node.pos;
 	}
 
@@ -36,7 +38,7 @@ public class BigRedPhysics {
 		Grid grid = new Grid(terrain);
 		integrate(nodes, grid);
 		for (int pass = 0; pass < PASSES; pass++) {
-			var tail = nodes.getLast();
+			var tail = nodes.get(nodes.size() - 1);
 			if (hand != null && !tail.pinned()) {
 				Vec3 pull = hand.subtract(tail.pos);
 				double length = pull.length();
@@ -45,10 +47,12 @@ public class BigRedPhysics {
 				}
 			}
 			boolean corrected = constrainLinks(nodes, grid, pass % 2 == 0);
-			if (!corrected && hand == null) break;
+			if (!corrected && hand == null) {
+				break;
+			}
 		}
 		// 最后一轮节距约束后收回松弛量，避免手不动时重力反复拉出新节。
-		Section end = nodes.getLast();
+		Section end = nodes.get(nodes.size() - 1);
 		if (hand != null && !end.pinned()) {
 			Vec3 delta = hand.subtract(end.pos);
 			double distance = delta.length();
@@ -83,7 +87,9 @@ public class BigRedPhysics {
 		for (int j = 1; j < nodes.size(); j++) {
 			int i = reverse ? nodes.size() - j : j;
 			Section a = nodes.get(i - 1), b = nodes.get(i);
-			if (a.pinned() && b.pinned()) continue;
+			if (a.pinned() && b.pinned()) {
+				continue;
+			}
 
 			Vec3 span = b.pos.subtract(a.pos);
 			double length = span.length();
@@ -119,10 +125,10 @@ public class BigRedPhysics {
 	// 对绝对坐标取整再差分，避免长串累计量化误差。常规每节三个字节。
 	public static CompoundTag encode(List<Section> nodes) {
 		var tag = new CompoundTag();
-		Vec3 origin = nodes.getFirst().pos;
-		tag.putDouble("X", origin.x);
-		tag.putDouble("Y", origin.y);
-		tag.putDouble("Z", origin.z);
+		Vec3 origin = nodes.get(0).pos;
+		PhysicsTags.writeDouble(tag, "X", origin.x);
+		PhysicsTags.writeDouble(tag, "Y", origin.y);
+		PhysicsTags.writeDouble(tag, "Z", origin.z);
 		var bytes = ByteBuffer.allocate(1 + (nodes.size() - 1) * 7);
 		bytes.put((byte) nodes.size());
 		int x = 0, y = 0, z = 0;
@@ -139,7 +145,7 @@ public class BigRedPhysics {
 			y = ny;
 			z = nz;
 		}
-		tag.putByteArray("D", Arrays.copyOf(bytes.array(), bytes.position()));
+		PhysicsTags.writeByteArray(tag, "D", Arrays.copyOf(bytes.array(), bytes.position()));
 		return tag;
 	}
 
@@ -211,7 +217,7 @@ public class BigRedPhysics {
 		}
 
 		void project(Level level, Vec3 correction) {
-			project(new Grid(area -> level.getBlockCollisions(null, area)), correction);
+			project(new Grid(area -> PhysicsWorld.blocks(level, null, area)), correction);
 		}
 
 		void project(Grid grid, Vec3 correction) {
@@ -323,7 +329,7 @@ public class BigRedPhysics {
 				predict(nodes, terrain);
 			}
 			if (hand != null) {
-				followHand(nodes.getLast(), hand, terrain);
+				followHand(nodes.get(nodes.size() - 1), hand, terrain);
 			}
 			age++;
 		}
@@ -332,7 +338,9 @@ public class BigRedPhysics {
 			if (age == 1) {
 				prepareWindow(nodes);
 			}
-			if (window.isEmpty()) return;
+			if (window.isEmpty()) {
+				return;
+			}
 
 			advance(window, terrain, null);
 			for (int i = 0; i < window.size(); i++) {
@@ -390,11 +398,15 @@ public class BigRedPhysics {
 		}
 
 		private void followHand(Section tail, Vec3 hand, Terrain terrain) {
-			if (tail.pinned()) return;
+			if (tail.pinned()) {
+				return;
+			}
 
 			Vec3 pull = hand.subtract(tail.renderTo);
 			double distance = pull.length();
-			if (distance <= BigRedFirecracker.SECTION_STEP) return;
+			if (distance <= BigRedFirecracker.SECTION_STEP) {
+				return;
+			}
 
 			var tip = new Section(tail.renderTo);
 			double lead = Math.min(MAX_HAND_LEAD, distance - BigRedFirecracker.SECTION_STEP);
@@ -426,15 +438,7 @@ public class BigRedPhysics {
 			for (int x = Mth.floor(p.x - RADIUS + Math.min(0, delta.x)); x <= maxX; x++) {
 				for (int y = Mth.floor(p.y - RADIUS + Math.min(0, delta.y)); y <= maxY; y++) {
 					for (int z = Mth.floor(p.z - RADIUS + Math.min(0, delta.z)); z <= maxZ; z++) {
-						long key = BlockPos.asLong(x, y, z);
-						List<AABB> boxes = cells.get(key);
-						if (boxes == null) {
-							boxes = new ArrayList<>();
-							for (VoxelShape shape : terrain.collisions(new AABB(x, y, z, x + 1, y + 1, z + 1))) {
-								boxes.addAll(shape.toAabbs());
-							}
-							cells.put(key, boxes);
-						}
+						List<AABB> boxes = cellBoxes(x, y, z);
 						for (int i = 0; i < boxes.size(); i++) {
 							hits.add(boxes.get(i));
 						}
@@ -442,6 +446,19 @@ public class BigRedPhysics {
 				}
 			}
 			return hits;
+		}
+
+		private List<AABB> cellBoxes(int x, int y, int z) {
+			long key = BlockPos.asLong(x, y, z);
+			List<AABB> boxes = cells.get(key);
+			if (boxes == null) {
+				boxes = new ArrayList<>();
+				for (VoxelShape shape : terrain.collisions(new AABB(x, y, z, x + 1, y + 1, z + 1))) {
+					boxes.addAll(shape.toAabbs());
+				}
+				cells.put(key, boxes);
+			}
+			return boxes;
 		}
 	}
 
@@ -452,11 +469,11 @@ public class BigRedPhysics {
 		final int count;
 
 		Positions(CompoundTag tag) {
-			bytes = ByteBuffer.wrap(tag.getByteArray("D"));
+			bytes = ByteBuffer.wrap(PhysicsTags.readByteArray(tag, "D"));
 			count = Byte.toUnsignedInt(bytes.get());
-			x = tag.getDouble("X");
-			y = tag.getDouble("Y");
-			z = tag.getDouble("Z");
+			x = PhysicsTags.readDouble(tag, "X");
+			y = PhysicsTags.readDouble(tag, "Y");
+			z = PhysicsTags.readDouble(tag, "Z");
 		}
 
 		Vec3 next() {

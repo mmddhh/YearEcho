@@ -39,7 +39,9 @@ public class ContactManifold {
 	}
 
 	public static Vec3 centroid(List<Vec3> vertices) {
-		if (vertices.size() == 1) return vertices.getFirst();
+		if (vertices.size() == 1) {
+			return vertices.get(0);
+		}
 
 		double x = 0, y = 0, z = 0;
 		for (int i = 0; i < vertices.size(); i++) {
@@ -65,13 +67,17 @@ public class ContactManifold {
 		vertices.add(plus.subtract(v));
 
 		for (int i = 0; i < 3; i++) {
-			if (i == face) continue;
+			if (i == face) {
+				continue;
+			}
 
 			Vec3 side = axis(reference, i);
 			double half = half(reference, i);
 			clip(vertices, scratch, reference.center(), side, half);
 			clip(scratch, vertices, reference.center(), side.scale(-1), half);
-			if (vertices.isEmpty()) break;
+			if (vertices.isEmpty()) {
+				break;
+			}
 		}
 		projectFace(vertices, faceCenter(reference, face, outward), outward);
 		if (vertices.isEmpty()) {
@@ -81,9 +87,11 @@ public class ContactManifold {
 
 	private static void clip(List<Vec3> polygon, List<Vec3> result, Vec3 origin, Vec3 axis, double distance) {
 		result.clear();
-		if (polygon.isEmpty()) return;
+		if (polygon.isEmpty()) {
+			return;
+		}
 
-		Vec3 previous = polygon.getLast();
+		Vec3 previous = polygon.get(polygon.size() - 1);
 		double from = projection(previous, origin, axis) - distance;
 		for (int i = 0; i < polygon.size(); i++) {
 			Vec3 point = polygon.get(i);
@@ -110,7 +118,7 @@ public class ContactManifold {
 			}
 		}
 		while (vertices.size() > kept) {
-			vertices.removeLast();
+			vertices.remove(vertices.size() - 1);
 		}
 	}
 

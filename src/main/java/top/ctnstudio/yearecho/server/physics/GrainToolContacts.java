@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.server.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
+import top.ctnstudio.yearecho.api.physics.PhysicsEntities;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -85,7 +87,9 @@ public class GrainToolContacts {
 	}
 
 	private boolean canInteract(ServerLevel level, Player player) {
-		if (!player.isAlive() || player.isSpectator() || !player.mayBuild()) return false;
+		if (!player.isAlive() || player.isSpectator() || !player.mayBuild()) {
+			return false;
+		}
 
 		return dimension == level.dimension() && !EntityMotion.isDiscontinuous(level, player);
 	}
@@ -116,11 +120,11 @@ public class GrainToolContacts {
 	}
 
 	private void pushNearby(ServerLevel level, Player player, List<Surface> surfaces) {
-		AABB bounds = surfaces.getFirst().box.bounds();
+		AABB bounds = surfaces.get(0).box.bounds();
 		for (int i = 1; i < surfaces.size(); i++) {
 			bounds = bounds.minmax(surfaces.get(i).box.bounds());
 		}
-		for (Entity body : level.getEntities(player, bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
+		for (Entity body : PhysicsWorld.entities(level, player, bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
 				entity -> entity instanceof PhysicsPropEntity || entity instanceof PhysicsItemEntity)) {
 			if (!body.isAlive() || body.isPassenger() || body.noPhysics) {
 				continue;
@@ -219,7 +223,9 @@ public class GrainToolContacts {
 		Vec3 motion = body instanceof PhysicsPropEntity prop ? prop.velocityAt(point)
 				: ((PhysicsItemEntity) body).velocityAtOffset(arm);
 		double closing = Math.min(speed, speed - motion.dot(direction));
-		if (closing <= .001) return 0;
+		if (closing <= .001) {
+			return 0;
+		}
 
 		// 手部质量有限，接触点也会产生转动，两者共同限制重物或擦边命中时的加速度。
 		return closing * direction.dot(normal) / (mass.inverseEffectiveMass(shape, arm, direction) + 1.5);
@@ -230,7 +236,7 @@ public class GrainToolContacts {
 		if (hand == InteractionHand.OFF_HAND && player.isShiftKeyDown() && player.getMainHandItem().is(YearEchoItems.BROOM.get())) {
 			SweepPath path = stroke;
 			if (path == null) {
-				var hit = player.pick(player.blockInteractionRange(), 1, false);
+				var hit = PhysicsEntities.pick(player);
 				if (hit.getType() != HitResult.Type.BLOCK) {
 					return null;
 				}

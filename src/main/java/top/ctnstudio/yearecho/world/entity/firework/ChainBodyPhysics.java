@@ -61,7 +61,7 @@ public class ChainBodyPhysics {
 	public void recoil(int section, long seed) {
 		// 两端按同一响序生成侧向冲量，不消耗世界随机数。
 		var random = new Random(seed);
-		double angle = random.nextDouble() * Math.TAU;
+		double angle = random.nextDouble() * (2 * Math.PI);
 		Vec3 impulse = new Vec3(Math.cos(angle) * 0.12, 0.045, Math.sin(angle) * 0.12);
 		int end = section + 1;
 		previous[end] = previous[end].subtract(impulse);
@@ -74,6 +74,51 @@ public class ChainBodyPhysics {
 		if (nodes[0].distanceToSqr(anchor) > 4) {
 			reset(anchor, down);
 		}
+		integrateNodes();
+		nodes[0] = pinned ? anchor : nodes[0].lerp(anchor, 0.32);
+		int passes = 8;
+		for (int pass = 0; pass < passes; pass++) {
+			solveLinks(down, pinned, blocks, pass == passes - 1);
+		}
+	}
+
+	private void solveLinks(Vec3 down, boolean pinned, List<AABB> blocks, boolean last) {
+		if (!pinned) {
+			collide(0, blocks, false);
+		}
+		for (int i = 1; i <= SECTIONS; i++) {
+			Vec3 start = nodes[i - 1];
+			Vec3 direction = linkDirection(i, down);
+			Vec3 target = start.add(direction.scale(LINK_LENGTH));
+			if (!last && (i > 1 || !pinned)) {
+				Vec3 correction = target.subtract(nodes[i]).scale(0.5);
+				nodes[i - 1] = start.subtract(correction);
+				nodes[i] = nodes[i].add(correction);
+			} else {
+				nodes[i] = target;
+			}
+			collide(i, blocks, last);
+		}
+	}
+
+	private Vec3 linkDirection(int i, Vec3 down) {
+		Vec3 start = nodes[i - 1];
+		Vec3 direction = nodes[i].subtract(start).normalize();
+		if (direction.lengthSqr() == 0) {
+			direction = down;
+		}
+		if (i > 1) {
+			Vec3 axis = start.subtract(nodes[i - 2]).normalize();
+			double bend = direction.dot(axis);
+			if (bend < 0) {
+				Vec3 side = direction.subtract(axis.scale(bend)).normalize();
+				direction = side.lengthSqr() == 0 ? axis : side;
+			}
+		}
+		return direction;
+	}
+
+	private void integrateNodes() {
 		for (int i = 0; i <= SECTIONS; i++) {
 			Vec3 point = nodes[i];
 			Vec3 velocity = point.subtract(previous[i]).scale(contact[i] ? 0.62 : 0.96).add(0, -0.035, 0);
@@ -84,36 +129,6 @@ public class ChainBodyPhysics {
 				velocity = velocity.normalize().scale(2 * NODE_RADIUS);
 			}
 			nodes[i] = point.add(velocity);
-		}
-		nodes[0] = pinned ? anchor : nodes[0].lerp(anchor, 0.32);
-		for (int pass = 0; pass < 8; pass++) {
-			if (!pinned) {
-				collide(0, blocks, false);
-			}
-			for (int i = 1; i <= SECTIONS; i++) {
-				Vec3 start = nodes[i - 1];
-				Vec3 direction = nodes[i].subtract(start).normalize();
-				if (direction.lengthSqr() == 0) {
-					direction = down;
-				}
-				if (i > 1) {
-					Vec3 axis = start.subtract(nodes[i - 2]).normalize();
-					double bend = direction.dot(axis);
-					if (bend < 0) {
-						Vec3 side = direction.subtract(axis.scale(bend)).normalize();
-						direction = side.lengthSqr() == 0 ? axis : side;
-					}
-				}
-				Vec3 target = start.add(direction.scale(LINK_LENGTH));
-				if (pass < 7 && (i > 1 || !pinned)) {
-					Vec3 correction = target.subtract(nodes[i]).scale(0.5);
-					nodes[i - 1] = start.subtract(correction);
-					nodes[i] = nodes[i].add(correction);
-				} else {
-					nodes[i] = target;
-				}
-				collide(i, blocks, pass == 7);
-			}
 		}
 	}
 

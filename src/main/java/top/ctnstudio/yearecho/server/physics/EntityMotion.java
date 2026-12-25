@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.server.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
+import top.ctnstudio.yearecho.api.physics.PhysicsEntities;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
@@ -48,7 +50,7 @@ public class EntityMotion {
 
 	public static void activate(ServerLevel server) {
 		if (frame(server) == null) {
-			FRAMES.put(server, new Frame(server.getServer().getTickCount()));
+			FRAMES.put(server, new Frame(PhysicsWorld.tick(server)));
 		}
 		FRAMES.get(server).allEntities = true;
 	}
@@ -137,7 +139,7 @@ public class EntityMotion {
 			WakeState state = WAKE_STATES.get(server);
 			if (state != null && state.sleepers.containsKey(prop)) {
 				state.removeSleeper(prop);
-				if (!prop.isRemoved() && prop.isAddedToLevel()) {
+				if (!prop.isRemoved() && PhysicsEntities.added(prop)) {
 					state.samples.computeIfAbsent(prop, ignored -> new Sample()).capture(prop);
 				}
 			}
@@ -198,7 +200,7 @@ public class EntityMotion {
 		finishWakeSamples(server);
 		BasinContacts.beforeLevelTick(server);
 		if (SEGMENTS.containsKey(server)) {
-			int tick = server.getServer().getTickCount();
+			int tick = PhysicsWorld.tick(server);
 			if (frame(server) == null) {
 				FRAMES.put(server, new Frame(tick));
 			}
@@ -257,7 +259,9 @@ public class EntityMotion {
 			List<PhysicsPropEntity> pending = List.copyOf(state.freeWakes);
 			state.freeWakes.clear();
 			for (PhysicsPropEntity prop : pending) {
-				if (prop.isRemoved() || prop.level() != server) continue;
+				if (prop.isRemoved() || prop.level() != server) {
+					continue;
+				}
 
 				if (!state.sleepers.isEmpty()) {
 					state.samples.put(prop, new Sample().capture(prop));
@@ -273,14 +277,18 @@ public class EntityMotion {
 
 	private static void finishWakeSamples(ServerLevel server) {
 		WakeState state = WAKE_STATES.get(server);
-		if (state == null) return;
+		if (state == null) {
+			return;
+		}
 
 		drainWakeSamples(server, state, state.landings, false);
 		drainWakeSamples(server, state, state.passengers, true);
 	}
 
 	private static void drainWakeSamples(ServerLevel server, WakeState state, Set<Entity> queued, boolean allowSweep) {
-		if (queued.isEmpty()) return;
+		if (queued.isEmpty()) {
+			return;
+		}
 
 		var pending = new ArrayList<>(queued);
 		queued.clear();
@@ -290,9 +298,13 @@ public class EntityMotion {
 	}
 
 	private static void sampleWakeMotion(ServerLevel server, WakeState state, Entity entity, boolean allowSweep) {
-		if (state.sleepers.isEmpty() || entity instanceof ISegmentedBody) return;
+		if (state.sleepers.isEmpty() || entity instanceof ISegmentedBody) {
+			return;
+		}
 
-		if (!activeIn(server, entity) || entity.isSpectator() || state.sleepers.containsKey(entity)) return;
+		if (!activeIn(server, entity) || entity.isSpectator() || state.sleepers.containsKey(entity)) {
+			return;
+		}
 
 		Sample current = state.scratch.capture(entity);
 		Sample previous = state.samples.put(entity, current);
@@ -323,13 +335,17 @@ public class EntityMotion {
 		OrientedBox start = null;
 		for (Entity sleeper : candidates) {
 			OrientedBox target = state.sleepers.get(sleeper);
-			if (!canWake(server, entity, sleeper, target, bounds)) continue;
+			if (!canWake(server, entity, sleeper, target, bounds)) {
+				continue;
+			}
 
 			if (end == null) {
 				end = EntityContactBoxes.at(entity);
 				start = previous != null ? previous.restoreBox(entity, current, end) : null;
 			}
-			if (!wakeContact(start, end, target, sideContactOnly(entity, sleeper))) continue;
+			if (!wakeContact(start, end, target, sideContactOnly(entity, sleeper))) {
+				continue;
+			}
 
 			if (sleeper instanceof PhysicsPropEntity prop) {
 				prop.wakePhysics();
@@ -342,19 +358,25 @@ public class EntityMotion {
 	}
 
 	private static boolean activeIn(ServerLevel server, Entity entity) {
-		return entity.isAlive() && entity.level() == server && entity.isAddedToLevel();
+		return entity.isAlive() && entity.level() == server && PhysicsEntities.added(entity);
 	}
 
 	private static boolean canWake(ServerLevel server, Entity entity, Entity sleeper, @Nullable OrientedBox target, AABB bounds) {
-		if (target == null || !bounds.intersects(target.bounds()) || !activeIn(server, sleeper)) return false;
+		if (target == null || !bounds.intersects(target.bounds()) || !activeIn(server, sleeper)) {
+			return false;
+		}
 
-		if (sleeper instanceof PhysicsPropEntity prop && !EntityMovementContacts.canWakeSleepingProp(entity, prop)) return false;
+		if (sleeper instanceof PhysicsPropEntity prop && !EntityMovementContacts.canWakeSleepingProp(entity, prop)) {
+			return false;
+		}
 
 		return !(sleeper instanceof ISegmentedBody) || entity instanceof LivingEntity || entity instanceof IPhysicsBody;
 	}
 
 	private static boolean sideContactOnly(Entity mover, Entity sleeper) {
-		if (!(sleeper instanceof PhysicsPropEntity prop) || mover instanceof PhysicsPropEntity) return false;
+		if (!(sleeper instanceof PhysicsPropEntity prop) || mover instanceof PhysicsPropEntity) {
+			return false;
+		}
 
 		return EntityMovementContacts.yieldsToOrdinaryEntities(prop) && !EntityMovementContacts.canCollide(prop, mover);
 	}
@@ -367,11 +389,15 @@ public class EntityMotion {
 		if (sideOnly ? hasSideContact(end, target) : Double.isFinite(end.sweep(target, Vec3.ZERO))) {
 			return true;
 		}
-		if (start == null) return false;
+		if (start == null) {
+			return false;
+		}
 
 		var from = start.parts();
 		var to = end.parts();
-		if (from.size() != to.size()) return false;
+		if (from.size() != to.size()) {
+			return false;
+		}
 
 		var obstacles = target.parts();
 		for (int index = 0; index < from.size(); index++) {
@@ -504,7 +530,7 @@ public class EntityMotion {
 
 	private static @Nullable Frame frame(ServerLevel server) {
 		Frame frame = FRAMES.get(server);
-		return frame != null && frame.tick == server.getServer().getTickCount() ? frame : null;
+		return frame != null && frame.tick == PhysicsWorld.tick(server) ? frame : null;
 	}
 
 	private static boolean samePose(OrientedBox first, OrientedBox second) {
@@ -516,7 +542,7 @@ public class EntityMotion {
 
 	public static Vec3 playerStep(ServerPlayer player) {
 		PlayerStep step = PLAYER_STEPS.get(player);
-		if (step == null || step.tick != player.serverLevel().getServer().getTickCount() || step.teleport != teleportSequence(player)) {
+		if (step == null || step.tick != PhysicsWorld.tick(player) || step.teleport != teleportSequence(player)) {
 			return Vec3.ZERO;
 		}
 		return step.movement;
@@ -685,7 +711,9 @@ public class EntityMotion {
 					result = collectRow(range, x, y, result);
 				}
 			}
-			if (result != null) return result;
+			if (result != null) {
+				return result;
+			}
 
 			return large.isEmpty() ? List.of() : new ArrayList<>(large);
 		}
@@ -693,7 +721,9 @@ public class EntityMotion {
 		private @Nullable Set<Entity> collectRow(SectionRange range, int x, int y, @Nullable Set<Entity> result) {
 			for (int z = range.minZ; z <= range.maxZ; z++) {
 				Set<Entity> occupants = sections.get(SectionPos.asLong(x, y, z));
-				if (occupants == null) continue;
+				if (occupants == null) {
+					continue;
+				}
 
 				if (result == null) {
 					result = new LinkedHashSet<>(large);

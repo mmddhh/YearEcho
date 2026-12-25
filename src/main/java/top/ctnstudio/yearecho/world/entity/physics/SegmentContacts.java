@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.world.entity.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -24,7 +25,7 @@ public class SegmentContacts {
 		var candidates = new LinkedHashSet<>(EntityMotion.movingThrough(level, area));
 		candidates.removeIf(entity -> !collidable(entity));
 		if (!body.isPhysicsSleeping()) {
-			candidates.addAll(level.getEntities((Entity) null, area, SegmentContacts::collidable));
+			candidates.addAll(PhysicsWorld.entities(level, (Entity) null, area, SegmentContacts::collidable));
 		}
 		boolean changed = false;
 		for (var entity : candidates) {
@@ -32,14 +33,20 @@ public class SegmentContacts {
 			var start = EntityMotion.startBox(level, entity, shape);
 			Vec3 motion = start == null ? Vec3.ZERO : shape.center().subtract(start.center());
 			AABB swept = shape.bounds().expandTowards(motion.reverse());
-			if (!swept.intersects(area)) continue;
+			if (!swept.intersects(area)) {
+				continue;
+			}
 			PhysicsMaterial material = entity instanceof PhysicsPropEntity prop ? prop.physicsMaterial() : PhysicsMaterial.DEFAULT;
 			BodyMass mass = new BodyMass(shape, material);
 			for (int i = 0; i < body.size(); i++) {
-				if (!body.sectionMayIntersect(i, swept)) continue;
+				if (!body.sectionMayIntersect(i, swept)) {
+					continue;
+				}
 				var section = body.sectionBox(i, 1);
 				Vec3 travel = body.sectionTravel(i);
-				if (!section.bounds().expandTowards(travel.reverse()).intersects(swept)) continue;
+				if (!section.bounds().expandTowards(travel.reverse()).intersects(swept)) {
+					continue;
+				}
 				changed |= contact(body, i, section, travel.subtract(motion), entity, shape, mass, material);
 			}
 		}
@@ -59,13 +66,17 @@ public class SegmentContacts {
 				correction = impact.normal().scale(penetration);
 			}
 		}
-		if (correction == null || correction.lengthSqr() < 1E-12) return false;
+		if (correction == null || correction.lengthSqr() < 1E-12) {
+			return false;
+		}
 		Vec3 normal = correction.scale(1 / correction.length());
 		Vec3 point = section.center().add(correction).subtract(normal.scale(section.projectedRadius(normal)));
 		Vec3 arm = point.subtract(mass.center);
 		boolean movable = !(entity instanceof PhysicsPropEntity prop) || prop.ropeMovable();
 		double inverse = body.inverseMass(i);
-		if (!movable && inverse == 0) return false;
+		if (!movable && inverse == 0) {
+			return false;
+		}
 		Vec3 surface = entity instanceof PhysicsPropEntity prop ? prop.velocityAt(point)
 				: ((PhysicsItemEntity) entity).velocityAtOffset(arm);
 		Vec3 relative = body.sectionVelocity(i).subtract(surface);

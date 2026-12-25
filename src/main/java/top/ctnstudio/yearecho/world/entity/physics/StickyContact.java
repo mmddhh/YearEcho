@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.world.entity.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -34,14 +35,14 @@ class StickyContact {
 		OrientedBox box = EntityContactBoxes.at(body);
 		StickyContact hit = new StickyContact(box, travel);
 		AABB bounds = box.bounds().expandTowards(travel).inflate(INSET);
-		for (var shape : body.level().getBlockCollisions(body, bounds)) {
+		for (var shape : PhysicsWorld.blocks(body.level(), body, bounds)) {
 			for (AABB obstacle : shape.toAabbs()) {
 				if (bounds.intersects(obstacle)) {
 					hit.consider(OrientedBox.fromAabb(obstacle), null, obstacle);
 				}
 			}
 		}
-		for (Entity entity : body.level().getEntities(body, bounds, other -> canStick(body, other))) {
+		for (Entity entity : PhysicsWorld.entities(body.level(), body, bounds, other -> canStick(body, other))) {
 			for (OrientedBox part : EntityContactBoxes.at(entity).parts()) {
 				hit.consider(part, entity, null);
 			}
@@ -103,7 +104,8 @@ class StickyContact {
 		if (block == null) {
 			return false;
 		}
-		Direction face = Direction.getNearest(normal.x, normal.y, normal.z);
+
+		Direction face = PhysicsWorld.nearest(normal);
 		Vec3 inside = new Vec3(Mth.clamp(point.x, block.minX + INSET, block.maxX - INSET),
 				Mth.clamp(point.y, block.minY + INSET, block.maxY - INSET),
 				Mth.clamp(point.z, block.minZ + INSET, block.maxZ - INSET));

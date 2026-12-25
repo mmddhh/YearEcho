@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.world.entity.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -35,7 +36,7 @@ class FreeMotion {
 	static @Nullable OrientedBox.Impact sweep(PhysicsPropEntity body, OrientedBox box, Vec3 travel) {
 		var bounds = box.bounds().expandTowards(travel).inflate(SKIN);
 		OrientedBox.Impact first = null;
-		for (var shape : body.level().getBlockCollisions(body, bounds)) {
+		for (var shape : PhysicsWorld.blocks(body.level(), body, bounds)) {
 			for (var obstacle : shape.toAabbs()) {
 				if (!bounds.intersects(obstacle)) {
 					continue;
@@ -69,7 +70,7 @@ class FreeMotion {
 
 	private static Vec3 deepestPenetration(PhysicsPropEntity body, OrientedBox box) {
 		Vec3 correction = Vec3.ZERO;
-		for (var shape : body.level().getBlockCollisions(body, box.bounds())) {
+		for (var shape : PhysicsWorld.blocks(body.level(), body, box.bounds())) {
 			for (var obstacle : shape.toAabbs()) {
 				Vec3 delta = box.minimumTranslationVector(OrientedBox.fromAabb(obstacle));
 				if (delta != null && delta.lengthSqr() > correction.lengthSqr()) {

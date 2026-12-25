@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.world.entity.physics;
 
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
+import top.ctnstudio.yearecho.api.physics.PhysicsEntities;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
@@ -77,7 +79,7 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			Vec3 previousAnchorPoint = anchorPoint;
 			if (child.prop.ropeAnchorId() != null) {
 				Entity anchor = child.prop.isPhysicsSleeping()
-						? level.getEntity(child.prop.ropeAnchorId()) : child.prop.resolveRopeAnchor(level);
+						? PhysicsWorld.find(level, child.prop.ropeAnchorId()) : child.prop.resolveRopeAnchor(level);
 				if (anchor == null || anchor == child.prop) {
 					continue;
 				}
@@ -104,6 +106,10 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 				ropes.add(rope);
 			}
 		}
+		return orderRopes(ropes, children);
+	}
+
+	private static int orderRopes(List<Rope> ropes, Map<Body, List<Rope>> children) {
 		ArrayDeque<Rope> pending = new ArrayDeque<>();
 		for (Rope rope : ropes) {
 			if (rope.parent == null || rope.parent.connection == null) {
@@ -192,13 +198,17 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			}
 			// 碰撞会唤醒休眠道具，必须在本轮碰撞处理后重新统计。
 			Projection projection = projectRopes(ropes, pass, progress, dt);
-			iterations = Math.clamp(projection.active * 3, ITERATIONS, MAX_POSITION_ITERATIONS);
-			if (pass + 1 >= ITERATIONS && projection.error < ROPE_TOLERANCE) break;
+			iterations = net.minecraft.util.Mth.clamp(projection.active * 3, ITERATIONS, MAX_POSITION_ITERATIONS);
+			if (pass + 1 >= ITERATIONS && projection.error < ROPE_TOLERANCE) {
+				break;
+			}
 		}
 		// 相邻接触点可能拉动已处理的关节，交替投影直到剩余张力足够小。
 		int passes = Math.min(ropes.size() * 2, MAX_POSITION_ITERATIONS);
 		for (int pass = 0; pass < passes; pass++) {
-			if (projectRopes(ropes, pass, progress, dt).error < ROPE_TOLERANCE) break;
+			if (projectRopes(ropes, pass, progress, dt).error < ROPE_TOLERANCE) {
+				break;
+			}
 		}
 		return iterations;
 	}
@@ -208,7 +218,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		int active = 0;
 		for (int i = 0; i < ropes.size(); i++) {
 			Rope rope = ropes.get((pass & 1) == 0 ? i : ropes.size() - 1 - i);
-			if (rope.child.prop.isPhysicsSleeping()) continue;
+			if (rope.child.prop.isPhysicsSleeping()) {
+				continue;
+			}
 
 			active++;
 			error = Math.max(error, rope.project(progress, dt));
@@ -223,7 +235,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		if (warmSubsteps > 0) {
 			contacts.warmStart(warmSubsteps);
 		}
-		if (taut.isEmpty() && contacts.ordered.isEmpty()) return;
+		if (taut.isEmpty() && contacts.ordered.isEmpty()) {
+			return;
+		}
 
 		for (int pass = 0; pass < iterations; pass++) {
 			for (int i = 0; i < taut.size(); i++) {
@@ -238,7 +252,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 	private static void prepareVelocities(List<Body> dynamic, ContactSet contacts, List<Rope> ropes,
 										  List<Rope> taut, double progress) {
 		for (Body body : dynamic) {
-			if (body.prop.isPhysicsSleeping()) continue;
+			if (body.prop.isPhysicsSleeping()) {
+				continue;
+			}
 
 			body.velocity = body.velocity.multiply(body.damping);
 			body.spin = body.spin.scale(body.angularDamping);
@@ -290,6 +306,13 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		for (Body body : bodies) {
 			body.sleepCandidate = !body.prop.isPhysicsSleeping();
 		}
+		linkRopeSupports(ropes, supports);
+		linkContactSupports(contacts, supports);
+		propagateSupport(bodies, supports);
+		commitSleepGroups(level, bodies);
+	}
+
+	private static void linkRopeSupports(List<Rope> ropes, SupportEdges supports) {
 		for (Rope rope : ropes) {
 			Body child = rope.child;
 			if (!child.sleepCandidate || rope.broken) {
@@ -305,19 +328,22 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 				child.linkSleepComponent(parent);
 				if (bearing) {
 					supports.add(parent, child);
-				} else {
-					if (rope.multiplier > 0.0 && lift.y < -EPSILON) {
-						supports.add(child, parent);
-					}
 				}
+				if (rope.multiplier > 0.0 && lift.y < -EPSILON) {
+					supports.add(child, parent);
+				}
+				continue;
+			}
+
+			if (rope.parent == null && rope.anchorPoint.distanceToSqr(rope.previousAnchorPoint) <= EPSILON * EPSILON) {
+				child.supported |= bearing;
 			} else {
-				if (rope.parent == null && rope.anchorPoint.distanceToSqr(rope.previousAnchorPoint) <= EPSILON * EPSILON) {
-					child.supported |= bearing;
-				} else {
-					child.blocked = true;
-				}
+				child.blocked = true;
 			}
 		}
+	}
+
+	private static void linkContactSupports(ContactSet contacts, SupportEdges supports) {
 		for (Contact contact : contacts.ordered) {
 			Body first = contact.first;
 			Body second = contact.second;
@@ -328,19 +354,22 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 				first.linkSleepComponent(second);
 				if (contact.normal.y > 0.65) {
 					supports.add(second, first);
-				} else {
-					if (contact.normal.y < -0.65) {
-						supports.add(first, second);
-					}
 				}
+				if (contact.normal.y < -0.65) {
+					supports.add(first, second);
+				}
+				continue;
+			}
+
+			if (contact.external == null && contact.second == null) {
+				first.supported |= contact.normal.y > 0.65;
 			} else {
-				if (contact.external == null && contact.second == null) {
-					first.supported |= contact.normal.y > 0.65;
-				} else {
-					first.blocked = true;
-				}
+				first.blocked = true;
 			}
 		}
+	}
+
+	private static void propagateSupport(List<Body> bodies, SupportEdges supports) {
 		ArrayDeque<Body> queue = new ArrayDeque<>();
 		for (Body body : bodies) {
 			if (body.supported) {
@@ -356,6 +385,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 				}
 			}
 		}
+	}
+
+	private static void commitSleepGroups(ServerLevel level, List<Body> bodies) {
 		for (Body body : bodies) {
 			if (!body.sleepCandidate) {
 				continue;
@@ -531,8 +563,12 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			int ownPartIndex, int targetPartIndex,
 			Vec3 correction,
 			ContactSet contacts) {
-		if (body.prop.isRemoved() || (other != null && other.prop.isRemoved())) return false;
-		if (correction.lengthSqr() <= EPSILON * EPSILON) return false;
+		if (body.prop.isRemoved() || (other != null && other.prop.isRemoved())) {
+			return false;
+		}
+		if (correction.lengthSqr() <= EPSILON * EPSILON) {
+			return false;
+		}
 		if (external instanceof PhysicsPropEntity prop
 				&& (prop.hasTopSupport(body.prop) || body.prop.defersToFreeLanding(prop, correction))) return false;
 
@@ -767,7 +803,7 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			}
 			// 即使发生侧向位置修正或反弹，也要消去继续拉伸绷紧关节的速度分量。
 			double travelled = center.subtract(initialCenter).dot(result);
-			double retained = Math.clamp(travelled / speedSquared, 0.0, 1.0);
+			double retained = net.minecraft.util.Mth.clamp(travelled / speedSquared, 0.0, 1.0);
 			return result.scale(0.25 + 0.75 * retained);
 		}
 
@@ -837,18 +873,18 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			}
 			neighborhood = box.inflate(0.35);
 			blocks.clear();
-			for (var shape : level.getBlockCollisions(prop, neighborhood)) {
+			for (var shape : PhysicsWorld.blocks(level, prop, neighborhood)) {
 				for (AABB part : shape.toAabbs()) {
 					blocks.add(OrientedBox.fromAabb(part));
 				}
 			}
 			//noinspection SuspiciousMethodCalls
-			neighbors = level.getEntities(prop, neighborhood.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
+			neighbors = PhysicsWorld.entities(level, prop, neighborhood.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
 					entity -> entity.isAlive() && !bodies.containsKey(entity)
 							&& (entity instanceof PhysicsPropEntity other
 							? other.participatesInObbContact() && !(other.usesRopeSolver() && other.ropeMovable())
 							: EntityMovementContacts.yieldsToOrdinaryEntities(prop)
-							? EntityMovementContacts.canCollide(prop, entity) : entity.canBeCollidedWith()));
+							? EntityMovementContacts.canCollide(prop, entity) : PhysicsEntities.collidable(entity, prop)));
 		}
 
 		private void reportImpact() {
@@ -861,7 +897,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		}
 
 		private List<OrientedBox> parts() {
-			if (cachedParts != null) return cachedParts;
+			if (cachedParts != null) {
+				return cachedParts;
+			}
 
 			OrientedBox outer = shell();
 			if (!(prop instanceof FlyingBasinEntity)) {
@@ -896,7 +934,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		}
 
 		private AABB sweptBounds() {
-			if (travel == Vec3.ZERO) return bounds();
+			if (travel == Vec3.ZERO) {
+				return bounds();
+			}
 
 			if (cachedSweep == null) {
 				cachedSweep = bounds().expandTowards(-travel.x, -travel.y, -travel.z);
@@ -996,7 +1036,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			double stretch = distance - constraintLength;
 			double compliance = rigid ? 0.0 : ROPE_COMPLIANCE / (dt * dt);
 			double residual = stretch - compliance * multiplier;
-			if (residual <= 0.0) return stretch;
+			if (residual <= 0.0) {
+				return stretch;
+			}
 
 			Vec3 normal = delta.scale(1.0 / distance);
 			double inverseMass = effectiveMass(child, childArm, parent, parentArm, normal);
@@ -1016,13 +1058,17 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 
 		// 速度迭代只改线速度和角速度。每个子步的位置投影结束后重建一次关节几何。
 		private boolean prepareVelocity(double progress) {
-			if (broken) return false;
+			if (broken) {
+				return false;
+			}
 
 			childArm = rotate(child.rotation, childPoint);
 			parentArm = parent == null ? Vec3.ZERO : rotate(parent.rotation, anchorPoint);
 			Vec3 delta = child.center.add(childArm).subtract(anchorPosition(parentArm, progress));
 			double distance = delta.length();
-			if (distance < EPSILON || (distance < constraintLength - EPSILON && multiplier == 0.0)) return false;
+			if (distance < EPSILON || (distance < constraintLength - EPSILON && multiplier == 0.0)) {
+				return false;
+			}
 
 			axis = delta.scale(1.0 / distance);
 			axisMass = effectiveMass(child, childArm, parent, parentArm, axis);
@@ -1035,7 +1081,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		private void solveVelocity() {
 			Vec3 anchor = parent == null ? anchorVelocity : parent.pointVelocity(parentArm);
 			double separatingSpeed = child.pointVelocity(childArm).subtract(anchor).dot(axis);
-			if (separatingSpeed <= EPSILON) return;
+			if (separatingSpeed <= EPSILON) {
+				return;
+			}
 
 			Vec3 impulse = axis.scale(separatingSpeed / axisMass);
 			child.impulse(childArm, impulse.scale(-1.0));
@@ -1070,7 +1118,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		private boolean refresh(int index) {
 			CellRange current = ranges[index];
 			AABB bounds = bodies.get(index).sweptBounds();
-			if (current.indexedBounds == bounds) return false;
+			if (current.indexedBounds == bounds) {
+				return false;
+			}
 
 			pending.set(bounds);
 			if (current.sameCells(pending)) {
@@ -1097,7 +1147,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		}
 
 		private void updateBucket(int index, int x, int y, int z, CellRange excluded, boolean adding) {
-			if (excluded.contains(x, y, z)) return;
+			if (excluded.contains(x, y, z)) {
+				return;
+			}
 
 			long key = BlockPos.asLong(x, y, z);
 			IntArrayList bucket = cells.get(key);
@@ -1124,16 +1176,20 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 				for (int cellY = range.minY; cellY <= range.maxY; cellY++) {
 					for (int cellZ = range.minZ; cellZ <= range.maxZ; cellZ++) {
 						IntArrayList bucket = cells.get(BlockPos.asLong(cellX, cellY, cellZ));
-						for (int entry = 0; entry < bucket.size(); entry++) {
-							int otherIndex = bucket.getInt(entry);
-							if (otherIndex > index) {
-								candidates.set(otherIndex);
-							}
-						}
+						collectLaterContacts(bucket, index);
 					}
 				}
 			}
 			return candidates;
+		}
+
+		private void collectLaterContacts(IntArrayList bucket, int index) {
+			for (int entry = 0; entry < bucket.size(); entry++) {
+				int otherIndex = bucket.getInt(entry);
+				if (otherIndex > index) {
+					candidates.set(otherIndex);
+				}
+			}
 		}
 	}
 
@@ -1179,7 +1235,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		}
 
 		private void save(Contact contact) {
-			if (points.size() == MAX_POINTS) return;
+			if (points.size() == MAX_POINTS) {
+				return;
+			}
 
 			ContactKey key = contact.feature;
 			points.add(new SavedPoint(contact.collider(), key.ownPart, key.targetPart, key.faces,
@@ -1193,7 +1251,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			Object collider = contact.collider();
 			for (int i = 0; i < points.size(); i++) {
 				SavedPoint saved = points.get(i);
-				if (!saved.matches(contact, collider)) continue;
+				if (!saved.matches(contact, collider)) {
+					continue;
+				}
 
 				double distance = saved.firstArm.distanceToSqr(contact.firstLocalArm)
 						+ saved.secondArm.distanceToSqr(contact.secondLocalArm);
@@ -1202,7 +1262,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 					best = distance;
 				}
 			}
-			if (nearest < 0) return;
+			if (nearest < 0) {
+				return;
+			}
 
 			// 一份支撑冲量只能交给一个新接触点。步长改变时按 dt 比例缩放。
 			SavedPoint saved = points.remove(nearest);
@@ -1215,8 +1277,12 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 							  double frictionX, double frictionY, double frictionZ) {
 		private boolean matches(Contact contact, Object target) {
 			ContactKey key = contact.feature;
-			if (ownPart != key.ownPart || targetPart != key.targetPart || faces != key.faces) return false;
-			if (!collider.equals(target) || normal.dot(contact.normal) < ContactSet.MIN_NORMAL_DOT) return false;
+			if (ownPart != key.ownPart || targetPart != key.targetPart || faces != key.faces) {
+				return false;
+			}
+			if (!collider.equals(target) || normal.dot(contact.normal) < ContactSet.MIN_NORMAL_DOT) {
+				return false;
+			}
 
 			return firstArm.distanceToSqr(contact.firstLocalArm) <= ContactSet.POINT_TOLERANCE_SQUARED
 					&& secondArm.distanceToSqr(contact.secondLocalArm) <= ContactSet.POINT_TOLERANCE_SQUARED;
@@ -1240,8 +1306,12 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 
 		private void warmStart(int substeps) {
 			for (Contact contact : ordered) {
-				if (!contact.persistent || !contact.first.continuous) continue;
-				if (contact.second != null && !contact.second.continuous) continue;
+				if (!contact.persistent || !contact.first.continuous) {
+					continue;
+				}
+				if (contact.second != null && !contact.second.continuous) {
+					continue;
+				}
 
 				ContactHistory history = contact.first.previous.contacts;
 				if (history != null) {
@@ -1252,7 +1322,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 
 		private void saveHistory(int substeps) {
 			for (Contact contact : ordered) {
-				if (!contact.persistent || contact.load <= EPSILON) continue;
+				if (!contact.persistent || contact.load <= EPSILON) {
+					continue;
+				}
 
 				Body owner = contact.first;
 				if (owner.saved == null) {
@@ -1459,7 +1531,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 			Vec3 relative = relativeVelocity();
 			double previous = load;
 			load = Math.max(0, previous + (rebound - relative.dot(normal)) * normalMass);
-			if (load == 0 && previous == 0) return;
+			if (load == 0 && previous == 0) {
+				return;
+			}
 
 			double delta = load - previous;
 			if (delta != 0 && applyPair(normal.x * delta, normal.y * delta, normal.z * delta)) {
@@ -1496,7 +1570,9 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		}
 
 		private boolean applyPair(double x, double y, double z) {
-			if (x * x + y * y + z * z < 1.0E-24) return false;
+			if (x * x + y * y + z * z < 1.0E-24) {
+				return false;
+			}
 
 			first.impulse(firstArm, x, y, z);
 			if (second != null) {

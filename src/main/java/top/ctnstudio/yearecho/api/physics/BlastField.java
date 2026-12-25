@@ -104,7 +104,7 @@ public class BlastField {
 		BlockPos center = BlockPos.containing(origin);
 		for (Direction side : Direction.Plane.HORIZONTAL) {
 			BlockPos neighbor = center.relative(side);
-			if (level.hasChunkAt(neighbor) && level.getBlockState(neighbor)
+			if (PhysicsWorld.loaded(level, neighbor) && level.getBlockState(neighbor)
 					.isFaceSturdy(level, neighbor, side.getOpposite())) {
 				walls++;
 			}
