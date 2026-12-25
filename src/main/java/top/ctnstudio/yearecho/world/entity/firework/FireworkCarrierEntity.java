@@ -38,7 +38,6 @@ import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.server.physics.BasinContacts;
-import top.ctnstudio.yearecho.server.physics.EntityMotion;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
@@ -48,13 +47,10 @@ import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.common.collision.OrientedBox;
-import top.ctnstudio.yearecho.util.entity.BasinHeadLandingUtil;
 import top.ctnstudio.yearecho.util.entity.PropInteractionUtil;
 import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements IChainIgnitable, IPyroAnimatable {
@@ -66,7 +62,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	private static final EntityDataAccessor<ItemStack> LOAD = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Integer> FIRED = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> FUSE_TOTAL_TICKS = SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.INT);
-	private static final double CONTACT_MARGIN = 0.1;
 	private static final double MOUTH_CONTACT_DEPTH = 0.04;
 	private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
 
@@ -118,9 +113,9 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	private static OrientedBox mouthZone(OrientedBox carrier) {
 		Vec3 half = carrier.halfExtents();
-		Vec3 center = mouthCenter(carrier).add(carrier.axisY().scale((CONTACT_MARGIN - MOUTH_CONTACT_DEPTH) * 0.5));
+		Vec3 center = mouthCenter(carrier).add(carrier.axisY().scale((BasinCapture.CONTACT_MARGIN - MOUTH_CONTACT_DEPTH) * 0.5));
 		return new OrientedBox(center,
-				new Vec3(half.x - 0.05, (CONTACT_MARGIN + MOUTH_CONTACT_DEPTH) * 0.5, half.z - 0.05),
+				new Vec3(half.x - 0.05, (BasinCapture.CONTACT_MARGIN + MOUTH_CONTACT_DEPTH) * 0.5, half.z - 0.05),
 				carrier.axisX(), carrier.axisY(), carrier.axisZ());
 	}
 
@@ -542,7 +537,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 			return;
 		}
 		OrientedBox top = mouthZone(EntityContactBoxes.at(this));
-		catchBasin(server, top, top);
+		BasinCapture.catchBasin(this, server, top, top);
 	}
 
 	@Override
@@ -566,12 +561,12 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 		if (carriedBasin() != null || level() != server || BasinContacts.movedDiscontinuously(this, oldPosition)) return false;
 
-		boolean caught = catchBasin(server, oldTop, newTop);
+		boolean caught = BasinCapture.catchBasin(this, server, oldTop, newTop);
 		if (!caught) {
 			Vec3 endPosition = position();
 			BasinContacts.queueCarrierCatch(server, () -> {
 				if (isAlive() && level() == server && carriedBasin() == null && position().equals(endPosition)) {
-					catchBasin(server, oldTop, newTop);
+					BasinCapture.catchBasin(this, server, oldTop, newTop);
 				}
 			});
 		}
@@ -587,48 +582,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		return caught;
 	}
 
-	private boolean catchBasin(ServerLevel server, OrientedBox topStart, OrientedBox topEnd) {
-		AABB bounds = BasinHeadLandingUtil.sweptBounds(topStart, topEnd);
-		var candidates = new LinkedHashSet<>(server.getEntitiesOfClass(FlyingBasinEntity.class,
-				bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN)));
-		if (topStart != topEnd) {
-			candidates.addAll(BasinContacts.movingBasins(server, bounds));
-		}
-		return candidates.stream().filter(basin -> basin.isAlive() && basin.level() == server
-						&& !basin.isPassenger() && !basin.isGlued() && !basin.isAirborne() && !basin.wasReleasedThisTick()
-						&& !EntityMotion.isDiscontinuous(server, basin))
-				.map(basin -> Map.entry(basin, catchTime(server, topStart, topEnd, bounds, basin)))
-				.filter(candidate -> Double.isFinite(candidate.getValue()))
-				.anyMatch(candidate -> attachBasin(candidate.getKey()));
-	}
-
-	private double catchTime(
-			ServerLevel server,
-			OrientedBox topStart,
-			OrientedBox topEnd,
-			AABB bounds,
-			FlyingBasinEntity basin) {
-		OrientedBox basinEnd = EntityContactBoxes.at(basin);
-		OrientedBox bottomEnd = BasinHeadLandingUtil.faceLayer(basinEnd, false);
-		if (topStart == topEnd) {
-			return topEnd.intersects(bottomEnd) ? 0.0 : Double.POSITIVE_INFINITY;
-		}
-		OrientedBox basinStart = BasinContacts.startBox(server, basin, basinEnd);
-		if (basinStart == null) {
-			return topEnd.intersects(bottomEnd) ? 1.0 : Double.POSITIVE_INFINITY;
-		}
-		OrientedBox bottomStart = BasinHeadLandingUtil.faceLayer(basinStart, false);
-		Vec3 up = topStart.axisY();
-		double startGap = bottomStart.center().subtract(topStart.center()).dot(up);
-		double endGap = bottomEnd.center().subtract(topEnd.center()).dot(up);
-		if (startGap < -CONTACT_MARGIN || endGap >= startGap
-				|| !bounds.intersects(BasinHeadLandingUtil.sweptBounds(bottomStart, bottomEnd))) {
-			return Double.POSITIVE_INFINITY;
-		}
-		return topStart.sweep(topEnd, bottomStart, bottomEnd);
-	}
-
-	private boolean attachBasin(FlyingBasinEntity basin) {
+	boolean attachBasin(FlyingBasinEntity basin) {
 		if (isSalvo()) {
 			return false;
 		}

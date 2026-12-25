@@ -286,7 +286,7 @@ public class FuseWireBlockEntity extends BlockEntity {
 		resetArmEntries();
 	}
 
-	private boolean igniteClientNeighborWire(Level clientLevel, BlockPos nextPos, Direction entryFrom) {
+	boolean igniteClientNeighborWire(Level clientLevel, BlockPos nextPos, Direction entryFrom) {
 		if (!clientLevel.hasChunkAt(nextPos)) {
 			return false;
 		}
@@ -403,38 +403,8 @@ public class FuseWireBlockEntity extends BlockEntity {
 			} else {
 				propagatedMask |= bit;
 			}
-			propagateDirection(world, dir);
+			WirePropagation.spread(this, world, dir, ownerUuid);
 		}
-	}
-
-	private void propagateDirection(Level world, Direction dir) {
-		BlockPos sidePos = worldPosition.relative(dir);
-		Direction entry = dir.getOpposite();
-		boolean canClimb = sideFor(dir) == RedstoneSide.UP && FuseWireBlock.isOpenToWire(world, worldPosition.above());
-		if (propagateTo(world, sidePos, entry)) {
-			return;
-		}
-		if (canClimb) {
-			propagateTo(world, sidePos.above(), entry);
-		}
-		if (FuseWireBlock.isOpenToWire(world, sidePos)) {
-			propagateTo(world, sidePos.below(), entry);
-		}
-	}
-
-	private boolean propagateTo(Level world, BlockPos nextPos, Direction entryFrom) {
-		if (!(world instanceof ServerLevel server)) {
-			return igniteClientNeighborWire(world, nextPos, entryFrom);
-		}
-		activateTargetBlock(server, nextPos);
-		if (!server.hasChunkAt(nextPos)) {
-			return false;
-		}
-		BlockState nextState = server.getBlockState(nextPos);
-		if (nextState.getBlock() instanceof FuseWireBlock) {
-			return FuseWireBlock.ignite(server, nextPos, entryFrom, ownerUuid);
-		}
-		return false;
 	}
 
 	private void finishAndRemove(ServerLevel server) {
@@ -472,7 +442,7 @@ public class FuseWireBlockEntity extends BlockEntity {
 		}
 	}
 
-	private void activateTargetBlock(ServerLevel server, BlockPos pos) {
+	void activateTargetBlock(ServerLevel server, BlockPos pos) {
 		if (!server.hasChunkAt(pos)) {
 			return;
 		}

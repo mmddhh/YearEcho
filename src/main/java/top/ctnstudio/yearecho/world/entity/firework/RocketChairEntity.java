@@ -554,37 +554,14 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 			}
 			return;
 		}
-		handleLanding(motion);
+		ChairLanding.handle(this, motion);
 	}
 
-	private void handleLanding(Vec3 motion) {
-		Vec3 after = getDeltaMovement();
-		if (verticalCollision) { setDeltaMovement(after.x, 0, after.z); }
-		if (isInWater()) { return; }
-		double wall = horizontalCollision ? motion.subtract(after).horizontalDistance() : 0;
-		double impact = Math.max(wall, verticalCollision ? Math.abs(motion.y) : 0);
-		if (impact > 0.7) {
-			setDeltaMovement(after.x * 0.7 - (motion.x - after.x) * 0.48, Math.min(0.42, impact * 0.28),
-					after.z * 0.7 - (motion.z - after.z) * 0.48);
-		}
-		if (!(level() instanceof ServerLevel server)) {
-			return;
-		}
-		if (onGround() && motion.y < -0.12) {
-			kickRate = 4;
-		}
-		if (impact > 0.7) {
-			server.broadcastEntityEvent(this, (byte) 61);
-			if (isVehicle()) {
-				getFirstPassenger().hurt(damageSources().flyIntoWall(), (float) ((impact - 0.55) * (bamboo() ? 5 : 4)));
-			}
-		}
-		if (impact > 0.7 || onGround() && motion.horizontalDistance() > 0.28) {
-			impactEffects(server, impact > 0.7);
-		}
+	void kickOnLanding() {
+		kickRate = 4;
 	}
 
-	private void impactEffects(ServerLevel server, boolean hard) {
+	void impactEffects(ServerLevel server, boolean hard) {
 		if (hard) {
 			playSound(SoundEvents.WOOD_BREAK, 1, 0.7F);
 		}

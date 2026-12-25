@@ -52,7 +52,6 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.yearecho.world.entity.physics.BodyMass;
 import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import top.ctnstudio.yearecho.server.physics.BasinContacts;
@@ -79,11 +78,9 @@ import java.util.UUID;
 public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	public static final String BUCKET_NAME_KEY = "entity.yearecho.flying_basin.bucket";
 	private static final double PLAYER_STRIKE_SPEED = 0.55;
-	private static final double PLAYER_STRIKE_SPIN_FACTOR = 0.30;
 	private static final float FALL_HEAD_CHANCE = 0.45F;
 	private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
 	private static final double DAMAGING_IMPACT_SPEED = 0.60;
-	private static final double IMPACT_CONTACT_PROBE = 0.001;
 	private static final double CLANG_APPROACH_SPEED = 0.22;
 	private static final double CLANG_CONTACT_MARGIN = 0.04;
 	private static final double REPEATED_CLANG_RANGE_SQR = 0.125 * 0.125;
@@ -145,24 +142,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		AABB search = new AABB(new Vec3(tnt.xo, tnt.yo, tnt.zo), tnt.position()).inflate(1.5);
 		return level.getEntitiesOfClass(FlyingBasinEntity.class, search,
 				basin -> basin.isAlive() && basin.entityData.get(TNT_SUPPORT).filter(tnt.getUUID()::equals).isPresent());
-	}
-
-	private static Vec3 impactContactDirection(
-			OrientedBox start, OrientedBox end,
-			OrientedBox targetStart, OrientedBox targetEnd,
-			Vec3 targetMovement) {
-		double hit = start.sweep(end, targetStart, targetEnd);
-		if (!Double.isFinite(hit)) {
-			return Vec3.ZERO;
-		}
-		Vec3 relativeMovement = end.center().subtract(start.center()).subtract(targetMovement);
-		Vec3 atImpact = relativeMovement.scale(hit);
-		Vec3 probe = atImpact.add(relativeMovement.normalize().scale(IMPACT_CONTACT_PROBE));
-		Vec3 separation = start.move(probe).minimumTranslationVector(targetStart);
-		if (separation != null) {
-			return separation.normalize().scale(-1.0);
-		}
-		return targetStart.center().subtract(start.center()).subtract(atImpact).normalize();
 	}
 
 	public GrainSnapshot cargo() {
@@ -646,7 +625,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			OrientedBox sampledStart = BasinContacts.startBox(server, target, targetEnd);
 			OrientedBox targetStart = sampledStart == null ? targetEnd : sampledStart;
 			Vec3 targetMovement = targetEnd.center().subtract(targetStart.center());
-			Vec3 contactDirection = impactContactDirection(start, end, targetStart, targetEnd, targetMovement);
+			Vec3 contactDirection = BasinImpact.impactContactDirection(start, end, targetStart, targetEnd, targetMovement);
 			if (vel.subtract(target.getDeltaMovement()).dot(contactDirection) >= CLANG_APPROACH_SPEED
 					&& soundingContacts.add(target.getUUID())) {
 				playBounceClang(0.55F, 1.55F);
@@ -751,7 +730,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			return;
 		}
 		Vec3 strikeVelocity = view.scale(PLAYER_STRIKE_SPEED);
-		Vec3 angularDelta = strikeAngularVelocityDegrees(hit.position(), strikeVelocity);
+		Vec3 angularDelta = BasinImpact.strikeAngularVelocityDegrees(EntityContactBoxes.at(this), hit.position(), strikeVelocity);
 		stopRiding();
 		if (isPassenger()) {
 			return;
@@ -763,14 +742,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		setAngularVelocity(getAngVelX() + (float) angularDelta.x, getAngVelY() + (float) angularDelta.y,
 				getAngVelZ() + (float) angularDelta.z);
 		playContactClang(0.7F, 1.1F, true);
-	}
-
-	private Vec3 strikeAngularVelocityDegrees(Vec3 hitPosition, Vec3 strikeVelocity) {
-		OrientedBox body = EntityContactBoxes.at(this);
-		BodyMass mass = new BodyMass(body);
-		Vec3 impulse = strikeVelocity.scale(PLAYER_STRIKE_SPIN_FACTOR / mass.inverseMass);
-		Vec3 torque = hitPosition.subtract(mass.center).cross(impulse);
-		return mass.angularResponse(body, torque).scale(180.0 / Math.PI);
 	}
 
 	@Override

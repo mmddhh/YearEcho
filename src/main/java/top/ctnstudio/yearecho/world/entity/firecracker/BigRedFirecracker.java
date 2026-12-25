@@ -31,12 +31,10 @@ import top.ctnstudio.yearecho.world.entity.physics.ISegmentedBody;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.world.item.firecracker.BigRedFirecrackerItem;
 import top.ctnstudio.yearecho.server.physics.EntityMotion;
-import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
-import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
@@ -321,7 +319,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		if (sleeping && (tickCount + getId()) % 10 != 0) {
 			if ((tickCount + getId()) % 4 != 0) return;
 
-			burn(server);
+			BigRedBurn.tick(this, server, random);
 			if (dirty) {
 				sync();
 			}
@@ -335,7 +333,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		}
 		double motion = BigRedPhysics.advance(sections, area -> server.getBlockCollisions(null, area), hand);
 		refreshBounds();
-		burn(server);
+		BigRedBurn.tick(this, server, random);
 		if (isRemoved()) {
 			return;
 		}
@@ -545,7 +543,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		return closest(point).pos.distanceToSqr(point) <= squaredRadius;
 	}
 
-	private boolean light(ServerLevel server, Section node, @Nullable UUID owner, int ticks) {
+	boolean light(ServerLevel server, Section node, @Nullable UUID owner, int ticks) {
 		if (isRemoved() || node.burning()) return false;
 		node.fuseTotalTicks = Math.max(1, ticks);
 		node.fuseDeadline = server.getGameTime() + node.fuseTotalTicks;
@@ -558,7 +556,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		return true;
 	}
 
-	private void extinguish(Section node) {
+	void extinguish(Section node) {
 		node.fuseTotalTicks = 0;
 		node.fuseDeadline = 0;
 		node.burnOwner = null;
@@ -577,53 +575,7 @@ public class BigRedFirecracker extends Entity implements ISegmentedBody {
 		return out;
 	}
 
-	private void burn(ServerLevel server) {
-		long now = server.getGameTime();
-		boolean scan = (tickCount + getId()) % 4 == 0;
-		BitSet popped = new BitSet();
-		for (int i = 0; i < size(); i++) {
-			Section node = section(i);
-			if (scan && !node.burning() && FuseIgnitionUtil.sectionHazard(server, node.bounds())) {
-				light(server, node, null, INITIAL_DELAY);
-			}
-			if (!node.burning()) {
-				continue;
-			}
-			if (!node.waxed) {
-				float chance = FuseExposure.exposure(server, node.pos, node.bounds());
-				boolean entered = !node.environmentExposed && chance > 0;
-				node.environmentExposed = chance > 0;
-				if (entered && FuseExposure.roll(server, chance, node.pos)) {
-					extinguish(node);
-					continue;
-				}
-			}
-			if (now >= node.fuseDeadline) {
-				popped.set(i);
-			}
-		}
-		if (popped.isEmpty()) {
-			return;
-		}
-		int remaining = size();
-		for (int i = popped.nextSetBit(0); i >= 0; i = popped.nextSetBit(i + 1)) {
-			Section node = section(i);
-			PyroProgress.stringPop(server, this, node.burnOwner);
-			for (int j = i - 1; j <= i + 1; j += 2) {
-				if (j < 0 || j >= size() || popped.get(j)) {
-					continue;
-				}
-				Section neighbor = section(j);
-				light(server, neighbor, node.burnOwner, POP_INTERVAL);
-				neighbor.impulse(new Vec3(random.triangle(0, 0.13), 0.09, random.triangle(0, 0.13)));
-			}
-			FirecrackerExplosion.burstLight(server, node.pos, this, node.burnOwner,
-					--remaining == 0 ? Style.STRING_FINALE : Style.STRING_POP);
-		}
-		splitIntoRuns(server, popped, -1);
-	}
-
-	private void splitIntoRuns(ServerLevel server, BitSet removed, int cut) {
+	void splitIntoRuns(ServerLevel server, BitSet removed, int cut) {
 		List<Section> original = new ArrayList<>(sections);
 		int offset = firstIndex;
 		int start = 0;
