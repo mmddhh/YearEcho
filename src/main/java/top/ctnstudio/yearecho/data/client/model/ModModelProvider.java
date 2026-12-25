@@ -140,7 +140,10 @@ public final class ModModelProvider extends BlockStateProvider {
 				continue;
 			}
 			String path = item.getId().getPath();
-			if (item == YearEchoItems.RED_ENVELOPE) {
+			if (item == YearEchoItems.GUZHENG || item == YearEchoItems.DIZI || item == YearEchoItems.SUONA
+					|| item == YearEchoItems.DALUO || item == YearEchoItems.NAOBO) {
+				itemModels().withExistingParent(path, modLoc("festival/instrument/" + path));
+			} else if (item == YearEchoItems.RED_ENVELOPE) {
 				var sealed = itemModels().withExistingParent("red_envelope_sealed", mcLoc("item/generated"))
 						.texture("layer0", modLoc("item/red_envelope_sealed"));
 				itemModels().withExistingParent(path, mcLoc("item/generated"))

@@ -18,6 +18,7 @@
 		"item.BucketEquipmentMixin"
 	],
 	"client": [
+		"client.MinecraftMixin",
 		"client.PaperPickMixin",
 		"client.ShowBloomMixin",
 		"client.PaperExplosionMixin",

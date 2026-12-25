@@ -13,5 +13,110 @@
     "sounds": [
       "yearecho:sparkler"
     ]
+  },
+  "guzheng.c2": {
+    "sounds": [
+      "yearecho:guzheng/c2"
+    ]
+  },
+  "guzheng.d2": {
+    "sounds": [
+      "yearecho:guzheng/d2"
+    ]
+  },
+  "guzheng.e2": {
+    "sounds": [
+      "yearecho:guzheng/e2"
+    ]
+  },
+  "guzheng.f2": {
+    "sounds": [
+      "yearecho:guzheng/f2"
+    ]
+  },
+  "guzheng.g2": {
+    "sounds": [
+      "yearecho:guzheng/g2"
+    ]
+  },
+  "guzheng.a2": {
+    "sounds": [
+      "yearecho:guzheng/a2"
+    ]
+  },
+  "guzheng.b2": {
+    "sounds": [
+      "yearecho:guzheng/b2"
+    ]
+  },
+  "guzheng.c3": {
+    "sounds": [
+      "yearecho:guzheng/c3"
+    ]
+  },
+  "guzheng.d3": {
+    "sounds": [
+      "yearecho:guzheng/d3"
+    ]
+  },
+  "guzheng.e3": {
+    "sounds": [
+      "yearecho:guzheng/e3"
+    ]
+  },
+  "guzheng.f3": {
+    "sounds": [
+      "yearecho:guzheng/f3"
+    ]
+  },
+  "guzheng.g3": {
+    "sounds": [
+      "yearecho:guzheng/g3"
+    ]
+  },
+  "guzheng.a3": {
+    "sounds": [
+      "yearecho:guzheng/a3"
+    ]
+  },
+  "guzheng.b3": {
+    "sounds": [
+      "yearecho:guzheng/b3"
+    ]
+  },
+  "guzheng.c4": {
+    "sounds": [
+      "yearecho:guzheng/c4"
+    ]
+  },
+  "guzheng.d4": {
+    "sounds": [
+      "yearecho:guzheng/d4"
+    ]
+  },
+  "guzheng.e4": {
+    "sounds": [
+      "yearecho:guzheng/e4"
+    ]
+  },
+  "guzheng.f4": {
+    "sounds": [
+      "yearecho:guzheng/f4"
+    ]
+  },
+  "guzheng.g4": {
+    "sounds": [
+      "yearecho:guzheng/g4"
+    ]
+  },
+  "guzheng.a4": {
+    "sounds": [
+      "yearecho:guzheng/a4"
+    ]
+  },
+  "guzheng.b4": {
+    "sounds": [
+      "yearecho:guzheng/b4"
+    ]
   }
 }

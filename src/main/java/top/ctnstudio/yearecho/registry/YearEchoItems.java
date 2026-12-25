@@ -1,5 +1,10 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.common.item.instrument.InstrumentItem;
+import top.ctnstudio.yearecho.common.item.instrument.SheetMusicItem;
+import top.ctnstudio.yearecho.common.item.instrument.EnsembleScoreItem;
+import top.ctnstudio.yearecho.common.music.InstrumentType;
+
 import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
@@ -67,8 +72,17 @@ public final class YearEchoItems {
 	public static final DeferredItem<BlockItem> TRASH_BIN = ITEMS.registerSimpleBlockItem(YearEchoBlocks.TRASH_BIN);
 	public static final DeferredItem<Item> RED_PAPER = ITEMS.registerSimpleItem("red_paper");
 	public static final DeferredItem<Item> WRITING_BRUSH = ITEMS.registerSimpleItem("writing_brush");
-	public static final DeferredItem<Item> GUZHENG = ITEMS.registerSimpleItem("guzheng");
-	public static final DeferredItem<Item> SHEET_MUSIC = ITEMS.registerSimpleItem("sheet_music");
+	public static final DeferredItem<InstrumentItem> GUZHENG = instrument(InstrumentType.GUZHENG);
+	public static final DeferredItem<InstrumentItem> DIZI = instrument(InstrumentType.DIZI);
+	public static final DeferredItem<InstrumentItem> SUONA = instrument(InstrumentType.SUONA);
+	public static final DeferredItem<InstrumentItem> DALUO = instrument(InstrumentType.DALUO);
+	public static final DeferredItem<InstrumentItem> NAOBO = instrument(InstrumentType.NAOBO);
+	public static final DeferredItem<SheetMusicItem> SHEET_MUSIC = ITEMS.register("sheet_music", () -> new SheetMusicItem(new Item.Properties().stacksTo(1)));
+	public static final DeferredItem<EnsembleScoreItem> ENSEMBLE_SCORE = ITEMS.register("ensemble_score", () -> new EnsembleScoreItem(new Item.Properties().stacksTo(1)));
+
+	private static DeferredItem<InstrumentItem> instrument(InstrumentType type) {
+		return ITEMS.register(type.id(), () -> new InstrumentItem(type, new Item.Properties().stacksTo(1)));
+	}
 	public static final DeferredItem<Item> DUMPLING = dish("dumpling", 5, 0.6F);
 	public static final DeferredItem<Item> CANDY = dish("candy", 1, 0.1F);
 	public static final DeferredItem<Item> RED_DATE = dish("red_date", 2, 0.3F);

@@ -6,6 +6,11 @@ import net.neoforged.fml.common.Mod;
 import top.ctnstudio.yearecho.registry.*;
 import top.ctnstudio.yearecho.events.FestivalChildAttributes;
 import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
+import top.ctnstudio.yearecho.network.instrument.ModNetwork;
+import top.ctnstudio.yearecho.network.instrument.EnsembleSession;
+import top.ctnstudio.yearecho.network.instrument.VillagerInstruments;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 @Mod(YearEcho.MOD_ID)
 public final class YearEcho {
@@ -22,6 +27,10 @@ public final class YearEcho {
 		EnvelopeMenus.MENUS.register(modBus);
 		modBus.addListener(FestivalChildAttributes::register);
 		modBus.addListener(SealEnvelopePayload::register);
+		modBus.addListener(ModNetwork::register);
+		NeoForge.EVENT_BUS.addListener(VillagerInstruments::interact);
+		NeoForge.EVENT_BUS.addListener(EnsembleSession::tick);
+		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> EnsembleSession.clear(event.getServer()));
 		YearEchoCriteriaTriggers.TRIGGERS.register(modBus);
 		YearEchoRecipeSerializers.SERIALIZERS.register(modBus);
 		YearEchoCreativeModeTabs.register(modBus);

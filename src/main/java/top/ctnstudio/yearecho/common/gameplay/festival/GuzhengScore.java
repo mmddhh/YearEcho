@@ -4,26 +4,58 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 
-final class GuzhengScore {
+import top.ctnstudio.yearecho.common.music.MusicSequence;
+import top.ctnstudio.yearecho.common.music.NoteEvent;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import java.util.Comparator;
+
+public final class GuzhengScore {
 	static final int MAX_NOTES = 512;
 	static final int MAX_TICKS = 20 * 180;
 	static final int KEYS = 21;
 	private static final String TAG = "yearecho_guzheng";
-	private static final int[] SCALE = {0, 2, 4, 5, 7, 9, 11};
 
 	// The low byte stores the key. The remaining bits store the server tick offset.
 	static int encode(int tick, int key) {
 		return (tick << 8) | key;
 	}
 
+	public static MusicSequence readLegacy(ItemStack sheet) {
+		int[] notes = read(sheet);
+		if (notes.length == 0) return null;
+		MusicSequence sequence = new MusicSequence();
+		long[] next = new long[KEYS];
+		for (int i = notes.length - 1; i >= 0; i--) {
+			int key = notes[i] & 255;
+			long time = (notes[i] >>> 8) * 50L;
+			long end = next[key] == 0 ? time + 250 : Math.min(time + 250, next[key]);
+			sequence.addEvent(new NoteEvent(time, key / 7, key % 7 + 1, true, 0));
+			sequence.addEvent(new NoteEvent(end, key / 7, key % 7 + 1, false, 0));
+			next[key] = time;
+		}
+		sequence.getEvents().sort(Comparator.comparingLong(NoteEvent::getTimestamp).thenComparing(NoteEvent::isStart));
+		return sequence;
+	}
+
+	public static void clearLegacy(ItemStack sheet) {
+		if (sheet.has(DataComponents.CUSTOM_DATA)) CustomData.update(DataComponents.CUSTOM_DATA, sheet, tag -> tag.remove(TAG));
+	}
+
 	static int[] read(ItemStack sheet) {
 		if (!sheet.is(YearEchoItems.SHEET_MUSIC.get())) return new int[0];
+		if (sheet.has(YearEchoDataComponents.SCORE.get())) {
+			MusicSequence score = MusicSequence.fromNBT(sheet.get(YearEchoDataComponents.SCORE.get()));
+			if (score == null || score.getInstrumentOrdinal() != 0) return new int[0];
+			return score.getEvents().stream().filter(event -> event.isStart() && event.getKey() > 0)
+					.mapToInt(event -> encode((int) ((event.getTimestamp() + 25) / 50), event.getOctave() * 7 + event.getKey() - 1))
+					.toArray();
+		}
 		int[] notes = sheet.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getIntArray(TAG);
 		if (notes.length > MAX_NOTES) return new int[0];
 		int previous = -1;
@@ -47,14 +79,7 @@ final class GuzhengScore {
 	}
 
 	static void play(ServerLevel level, BlockPos pos, int key) {
-		var sound = switch (key / 7) {
-			case 0 -> SoundEvents.NOTE_BLOCK_GUITAR;
-			case 1 -> SoundEvents.NOTE_BLOCK_HARP;
-			default -> SoundEvents.NOTE_BLOCK_FLUTE;
-		};
-		// Vanilla note samples centre on F sharp. Keep pitch inside the sound engine's range.
-		float pitch = (float) Math.pow(2, (SCALE[key % 7] - 6) / 12.0);
-		level.playSound(null, pos, sound.value(), SoundSource.RECORDS, 1.0F, pitch);
+		level.playSound(null, pos, YearEchoSounds.GUZHENG.get(key).get(), SoundSource.RECORDS, 1.0F, 1.0F);
 		level.sendParticles(ParticleTypes.NOTE, pos.getX() + .5, pos.getY() + 1.1, pos.getZ() + .5,
 				0, key / 24.0, 0, 0, 1);
 	}

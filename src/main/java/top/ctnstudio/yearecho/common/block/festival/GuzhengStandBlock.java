@@ -20,6 +20,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import top.ctnstudio.yearecho.common.gameplay.festival.GuzhengMenu;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.client.instrument.ClientEventHandler;
 
 public final class GuzhengStandBlock extends HorizontalDirectionalBlock {
 	public static final MapCodec<GuzhengStandBlock> CODEC = simpleCodec(GuzhengStandBlock::new);
@@ -55,6 +56,13 @@ public final class GuzhengStandBlock extends HorizontalDirectionalBlock {
 				: box(3.5, 0, edge, 12.5, height, 16 - edge);
 	}
 
+	public static boolean playable(Level level, BlockPos pos, Player player) {
+		if (!player.isAlive() || player.isSpectator() || player.level() != level
+				|| !pos.closerToCenterThan(player.position(), 6) || !level.hasChunkAt(pos)) return false;
+		BlockState state = level.getBlockState(pos);
+		return state.getBlock() instanceof GuzhengStandBlock && state.getValue(HAS_GUZHENG);
+	}
+
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (player.isSpectator()) return InteractionResult.PASS;
@@ -71,6 +79,9 @@ public final class GuzhengStandBlock extends HorizontalDirectionalBlock {
 				ItemStack instrument = new ItemStack(YearEchoItems.GUZHENG.get());
 				if (!player.addItem(instrument)) player.drop(instrument, false);
 			}
+		} else if (held.isEmpty() && (player.getOffhandItem().is(YearEchoItems.ENSEMBLE_SCORE.get())
+				|| player.getOffhandItem().is(YearEchoItems.SHEET_MUSIC.get()))) {
+			if (level.isClientSide()) ClientEventHandler.startStand(pos);
 		} else if (held.isEmpty() || held.is(YearEchoItems.SHEET_MUSIC.get())) {
 			if (player instanceof ServerPlayer server) GuzhengMenu.open(server, pos, held);
 		} else {

@@ -19,6 +19,13 @@ public final class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
 		imageHeight = 108;
 	}
 
+	@Override
+	public boolean mouseClicked(double x, double y, int button) {
+		if (button != GLFW.GLFW_MOUSE_BUTTON_RIGHT) return super.mouseClicked(x, y, button);
+		onClose();
+		return true;
+	}
+
 	private int octave() {
 		if (held.contains(GLFW.GLFW_KEY_KP_ADD)) return 2;
 		if (held.contains(GLFW.GLFW_KEY_KP_SUBTRACT)) return 0;

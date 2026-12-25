@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "yearecho:item/guzheng"
-  }
+  "parent": "yearecho:festival/instrument/guzheng"
 }

@@ -11,6 +11,8 @@ import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.yearecho.YearEcho;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 public final class YearEchoSounds {
@@ -19,6 +21,17 @@ public final class YearEchoSounds {
 	public static final Supplier<SoundEvent> IGNITE = register("ignite");
 	public static final Supplier<SoundEvent> BURN = register("burn");
 	public static final Supplier<SoundEvent> FIREWORK_SPARKLER = register("sparkler");
+	public static final List<Supplier<SoundEvent>> GUZHENG = registerGuzheng();
+
+	private static List<Supplier<SoundEvent>> registerGuzheng() {
+		List<Supplier<SoundEvent>> samples = new ArrayList<>();
+		for (int octave = 2; octave <= 4; octave++) {
+			for (char note : "cdefgab".toCharArray()) {
+				samples.add(register("guzheng." + note + octave));
+			}
+		}
+		return List.copyOf(samples);
+	}
 
 	public static void ignite(ServerLevel level, Entity entity) {
 		SoundSource channel = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.BLOCKS;
