@@ -61,7 +61,7 @@ public class RocketChairGameTests {
 				"Dismount must immediately trigger loss of control");
 		for (int i = 0; i < 24 && chair.mode() == RocketChairEntity.OVERHEAT_SPIN; i++) { chair.tick(); }
 		helper.assertTrue(chair.mode() == RocketChairEntity.OVERHEAT_FALL && !chair.launch(), "Blowout did not lock");
-		for (int i = 0; i < 50 && chair.heat() >= 70; i++) { chair.tick(); }
+		for (int i = 0; i < 200 && chair.heat() >= 70; i++) { chair.tick(); }
 		helper.assertTrue(chair.heat() < 70 && chair.fuel() == 0 && !chair.launch(), "Empty chair restarted after blowout");
 		saved.putDouble("Fuel", 0.01);
 		restored.load(saved);

@@ -29,7 +29,7 @@ public class RocketChairEngine<T> {
 	public boolean locked() { return locked; }
 
 	private void refill(int ticks, float temperature) {
-		fuel = Math.min(100, fuel + ticks * BURN / 2);
+		fuel = Math.min(100, fuel + ticks * BURN);
 		heat = Math.min(100, heat + temperature);
 	}
 
@@ -103,14 +103,14 @@ public class RocketChairEngine<T> {
 							   boolean submerged, float environment) {
 		if (submerged) {
 			spin = 0;
-			heat = Math.max(0, heat - 4);
+			heat = Math.max(0, heat - 1);
 		} else {
 			if (spin > 0) {
 				if (--spin > 0) return false;
 				blowout();
 				return true;
 			}
-			float cooling = 0.65F * environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
+			float cooling = 0.1625F * environment * (bamboo ? 1.15F : 1) * (nether ? 0.55F : 1);
 			if (powered && fuel > 0 && !locked) {
 				updatePoweredHeat(automatic, bamboo, nether, cooling);
 			} else {
