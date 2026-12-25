@@ -61,23 +61,6 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 	}
 
 	// 客户端纸屑的扩散半径以格计，速度以格每刻计。
-	public enum Blast {
-		DEFAULT(3, .42, .42),
-		STRING(3, .43, .43),
-		SNAP(3, .43, .46),
-		MATCH(3.4, .48, .55),
-		STANDARD(3.75, .55, .66),
-		LARGE(3.75, 1.10, 1.32);
-
-		public final double radius, speed, grainSpeed;
-
-		Blast(double radius, double speed, double grainSpeed) {
-			this.radius = radius;
-			this.speed = speed;
-			this.grainSpeed = grainSpeed;
-		}
-	}
-
 	public enum Style {
 		STANDARD,
 		WATER,
@@ -98,15 +81,8 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 			return id >= 0 && id < values.length ? values[id] : STANDARD;
 		}
 
-		public Blast blast() {
-			return switch (this) {
-				case STRING_POP, STRING_FINALE -> Blast.STRING;
-				case SNAP -> Blast.SNAP;
-				case MATCH -> Blast.MATCH;
-				case STANDARD, INSTANT, WATER, FIREWORK -> Blast.STANDARD;
-				case LARGE -> Blast.LARGE;
-				default -> Blast.DEFAULT;
-			};
+		public BlastProfile blast() {
+			return BlastProfile.forStyle(this);
 		}
 
 		public boolean isPriming() {

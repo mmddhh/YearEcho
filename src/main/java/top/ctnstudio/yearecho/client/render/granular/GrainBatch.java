@@ -1,5 +1,10 @@
 package top.ctnstudio.yearecho.client.render.granular;
 
+import static top.ctnstudio.yearecho.client.render.granular.GrainLayout.STRIDE;
+import static top.ctnstudio.yearecho.client.render.granular.GrainLayout.PAGE;
+import static top.ctnstudio.yearecho.client.render.granular.GrainLayout.STATE_BYTES;
+import static top.ctnstudio.yearecho.client.render.granular.GrainLayout.MAX_GROUPS;
+import static top.ctnstudio.yearecho.client.render.granular.GrainLayout.STEP;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.system.MemoryUtil;
 
@@ -18,12 +23,7 @@ public class GrainBatch implements AutoCloseable {
 	static final int WORLD = 6;
 	static final int WIDTH = 72;
 	static final int COVERAGE_WORDS = WIDTH * WIDTH * WIDTH / 32;
-	private static final int STRIDE = 36;
-	private static final int PAGE = 128;
-	private static final int STATE_BYTES = 112;
-	private static final int MAX_GROUPS = 60000;
 	private static final int[] FACES = {0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3};
-	private static final double STEP = 1.0 / 120.0;
 	private final int[] buffers = new int[8];
 	private final int[] oldBuffers = new int[7];
 	private final long[] offsets = new long[7], sizes = new long[7];
@@ -83,9 +83,9 @@ public class GrainBatch implements AutoCloseable {
 			throw new IllegalStateException("Missing GL 4.3 storage buffers");
 		}
 		long blockLimit = glGetInteger64(GL_MAX_SHADER_STORAGE_BLOCK_SIZE);
-		hardwareLimit = (int) Math.min(4_194_304, (blockLimit - 32768) / STATE_BYTES);
+		hardwareLimit = GrainLayout.hardwareLimit(blockLimit);
 		limit = Math.min(hardwareLimit, Math.max(1, budget));
-		maxPages = (int) Math.min(blockLimit / STATE_BYTES / PAGE, (hardwareLimit + PAGE - 1) / PAGE + MAX_GROUPS);
+		maxPages = GrainLayout.pageLimit(blockLimit, hardwareLimit);
 		int oldVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
 		try {
 			compute = program("motion.comp");

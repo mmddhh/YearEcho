@@ -18,7 +18,7 @@ import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
-import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
+import top.ctnstudio.yearecho.network.clientbound.BlastProfile;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.common.collision.OrientedBox;
@@ -48,7 +48,7 @@ class GrainEnvironment {
 		this.level = level;
 	}
 
-	static Box impulse(Vec3 center, Blast blast) {
+	static Box impulse(Vec3 center, BlastProfile blast) {
 		return new Box(center, new Vec3(blast.radius, blast.radius, blast.radius), IDENTITY,
 				new Vec3(blast.grainSpeed, 0, 0), BLAST);
 	}

@@ -21,7 +21,7 @@ import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
-import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
+import top.ctnstudio.yearecho.network.clientbound.BlastProfile;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.io.IOException;
@@ -118,7 +118,7 @@ public class GranularPass {
 		}
 	}
 
-	public static void blast(Level source, Vec3 center, Blast blast) {
+	public static void blast(Level source, Vec3 center, BlastProfile blast) {
 		if (source instanceof ClientLevel client && source == Minecraft.getInstance().level) {
 			var impulse = GrainEnvironment.impulse(center, blast);
 			current(client).tools.blast(impulse);
