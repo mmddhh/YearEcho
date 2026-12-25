@@ -12,6 +12,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -101,6 +102,7 @@ import top.ctnstudio.yearecho.client.render.entity.RocketChairRenderer;
 import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
 import top.ctnstudio.yearecho.client.decoration.RocketChairExhaust;
 import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsItemEntity;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public class FirecrackerClientEvents {
@@ -152,6 +154,11 @@ public class FirecrackerClientEvents {
 		}
 		if (event.isAttack()) {
 			GrainControls.toss(event);
+			// 物理掉落物需要能被瞄准以便右键拾取，但服务端会踢出攻击掉落物的玩家。
+			if (Minecraft.getInstance().hitResult instanceof EntityHitResult hit
+					&& hit.getEntity() instanceof PhysicsItemEntity) {
+				event.setCanceled(true);
+			}
 		}
 	}
 
