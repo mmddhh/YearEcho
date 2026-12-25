@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.util.ModStreamCodecs;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -38,7 +39,7 @@ public class YearEchoDataComponents {
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<FuseState>> FUSE =
 			COMPONENTS.registerComponentType("fuse", builder -> builder
 					.persistent(FuseState.CODEC)
-					.networkSynchronized(FuseState.STREAM_CODEC));
+					.networkSynchronized(ModStreamCodecs.FUSE_STREAM_CODEC));
 
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> ARTWORK =
 			COMPONENTS.registerComponentType("artwork", builder -> builder
