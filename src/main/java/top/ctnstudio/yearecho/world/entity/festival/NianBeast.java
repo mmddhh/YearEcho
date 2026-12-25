@@ -47,7 +47,6 @@ import java.util.Set;
 import java.util.UUID;
 
 public class NianBeast extends PathfinderMob implements GeoEntity {
-	private static final int FLIGHT_COOLDOWN = 600;
 	private static final int WINDUP = 100;
 	private static final int STUN = 300;
 	private static final int RETREAT = 60;
@@ -68,14 +67,10 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 	private int stunTicks;
 	private int retreatTicks;
 	private int stealCooldown;
-	private int flightCooldown = FLIGHT_COOLDOWN;
+	private final NianGroundCombat combat = new NianGroundCombat();
 	private int windup;
 	private int flying;
 	private int raid;
-	private int kitchen;
-	private int groundSkill;
-	private int nextAttack = 30;
-	private int followUp;
 	private int poseTicks;
 	private int dive;
 	private int carry;
@@ -94,19 +89,6 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 
 	public static AttributeSupplier.Builder attributes() {
 		return createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.31).add(Attributes.KNOCKBACK_RESISTANCE, 0.6);
-	}
-
-	private static boolean festivalFood(ItemStack food) {
-		return food.is(YearEchoItems.DUMPLING.get()) || food.is(YearEchoItems.TANGYUAN.get())
-				|| food.is(YearEchoItems.YUANXIAO.get()) || food.is(YearEchoItems.CANDY.get())
-				|| food.is(YearEchoItems.RED_DATE.get()) || food.is(YearEchoItems.RICE_CAKE.get())
-				|| food.is(YearEchoItems.POON_CHOI.get()) || food.is(YearEchoItems.WHOLE_FISH.get())
-				|| food.is(YearEchoItems.KITCHEN_GOD_CANDY.get()) || food.is(YearEchoItems.GRANDMAS_PICKLED_GREENS.get())
-				|| food.is(YearEchoItems.BEIJING_SAUCE_PORK.get()) || food.is(YearEchoItems.PINE_NUT_CORN.get())
-				|| food.is(YearEchoItems.GINGER_COLA.get()) || food.is(YearEchoItems.BRAISED_LIONS_HEAD.get())
-				|| food.is(YearEchoItems.CANDIED_SWEET_POTATO.get()) || food.is(YearEchoItems.LANGFANG_PORK_GARLIC_SCAPES.get())
-				|| food.is(YearEchoItems.BAODING_BRAISED_CHICKEN.get()) || food.is(YearEchoItems.CRISPY_PORK.get())
-				|| food.is(YearEchoItems.JIANFU_PORK.get()) || food.is(YearEchoItems.ROAST_CHICKEN.get());
 	}
 
 	private static void lockHotbar(ServerPlayer player) {
@@ -186,7 +168,7 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 	}
 
 	public boolean cooking() {
-		return kitchen > 0;
+		return combat.kitchen > 0;
 	}
 
 	public boolean snowingAt(BlockPos pos) {
@@ -249,7 +231,7 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 			return;
 		}
 		windup = 0;
-		flightCooldown = FLIGHT_COOLDOWN / 2;
+		combat.flightCooldown = NianGroundCombat.FLIGHT_COOLDOWN / 2;
 		setNoGravity(false);
 		setDeltaMovement(0, -0.65, 0);
 		pose(Pose.STARTLE, 16);
@@ -271,7 +253,7 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 
 	private void stopFight() {
 		getNavigation().stop();
-		windup = flying = raid = kitchen = followUp = dive = carry = 0;
+		windup = flying = raid = combat.kitchen = combat.followUp = dive = carry = 0;
 		ejectPassengers();
 		setNoGravity(false);
 		burning.clear();
@@ -294,7 +276,7 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (getEntityData().get(POSE) != Pose.STUNNED.ordinal() || !festivalFood(food)) {
+		if (getEntityData().get(POSE) != Pose.STUNNED.ordinal() || !NianGroundCombat.festivalFood(food)) {
 			return InteractionResult.PASS;
 		}
 		if (player instanceof ServerPlayer feeder && stunTicks > 0) {
@@ -395,8 +377,8 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 		if (throwTicks > 0) {
 			throwTicks--;
 		}
-		if (kitchen > 0) {
-			field.cook(server, blockPosition(), kitchen--);
+		if (combat.kitchen > 0) {
+			field.cook(server, blockPosition(), combat.kitchen--);
 		}
 		if (tickCount % 20 == 0 && !burning.isEmpty()) {
 			burning.removeIf(id -> !(server.getEntity(id) instanceof LivingEntity entity) || !entity.isAlive() || !entity.isOnFire());
@@ -424,12 +406,12 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 			if (takingOff()) {
 				rise();
 			} else {
-				groundAttack(server, target);
+				combat.advance(this, server, target);
 			}
 		}
 	}
 
-	private void circle(LivingEntity target) {
+	void circle(LivingEntity target) {
 		double angle = random.nextDouble() * Math.PI * 2;
 		getNavigation().moveTo(target.getX() + Math.cos(angle) * 5, target.getY(), target.getZ() + Math.sin(angle) * 5, 0.85);
 	}
@@ -438,74 +420,24 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 		interest = Math.min(100, interest + amount);
 	}
 
-	private void groundAttack(ServerLevel server, LivingEntity target) {
-		if (followUp > 0) {
-			if (--followUp == 0) {
-				if (groundSkill == 2) {
-					sweep(server);
-				} else {
-					claw(target, groundSkill == 3);
-				}
-			}
-			return;
+	void prepareFlight() {
+		getNavigation().stop();
+		windup = WINDUP;
+		setNoGravity(true);
+		pose(Pose.ROAR, WINDUP);
+		playSound(SoundEvents.RAVAGER_ROAR, 1, 0.9F);
+	}
+
+	void bite(LivingEntity target) {
+		pose(Pose.BITE, 12);
+		if (hit(target, 5) > 0) {
+			satiety = Math.min(100, satiety + 3);
 		}
-		if (--flightCooldown <= 0 && kitchen == 0) {
-			getNavigation().stop();
-			windup = WINDUP;
-			setNoGravity(true);
-			pose(Pose.ROAR, WINDUP);
-			playSound(SoundEvents.RAVAGER_ROAR, 1, 0.9F);
-			return;
-		}
-		if (--nextAttack > 0) {
-			if (cooking() && nextAttack % 6 == 0) {
-				getNavigation().moveTo(target, 1.65);
-			}
-			if (nextAttack % 20 == 0 && !cooking()) {
-				circle(target);
-			}
-			return;
-		}
-		if (distanceToSqr(target) > 13 || !hasLineOfSight(target)) {
-			if (tickCount % 8 == 0) {
-				getNavigation().moveTo(target, cooking() ? 1.65 : 1.15);
-			}
-			return;
-		}
-		if (cooking()) {
-			claw(target, true);
-			followUp = 12;
-			nextAttack = 16;
-			return;
-		}
-		groundSkill = (groundSkill + 1) % 5;
-		nextAttack = 36 + random.nextInt(20);
-		switch (groundSkill) {
-			case 0 -> {
-				claw(target, false);
-				followUp = 12;
-			}
-			case 1 -> {
-				pose(Pose.BITE, 12);
-				if (hit(target, 5) > 0) {
-					satiety = Math.min(100, satiety + 3);
-				}
-			}
-			case 2 -> {
-				sweep(server);
-				followUp = 12;
-			}
-			case 3 -> {
-				kitchen = 140;
-				getNavigation().moveTo(target, 1.65);
-				claw(target, true);
-				followUp = 12;
-			}
-			case 4 -> {
-				pose(Pose.ROAR, 20);
-				field.snow(server, blockPosition());
-			}
-		}
+	}
+
+	void callSnow(ServerLevel server) {
+		pose(Pose.ROAR, 20);
+		field.snow(server, blockPosition());
 	}
 
 	private float hit(LivingEntity target, float damage) {
@@ -514,7 +446,7 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 		return Math.max(0, before - target.getHealth());
 	}
 
-	private void claw(LivingEntity target, boolean enhanced) {
+	void claw(LivingEntity target, boolean enhanced) {
 		pose(Pose.SWIPE, 10);
 		if (distanceToSqr(target) > 16 || !hasLineOfSight(target)) {
 			return;
@@ -552,7 +484,7 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 				&& (entity.getUUID().equals(opponent) || participants.contains(entity.getUUID()));
 	}
 
-	private void sweep(ServerLevel server) {
+	void sweep(ServerLevel server) {
 		pose(Pose.TAIL, 10);
 		for (LivingEntity victim : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(4, 2, 4), this::enemy)) {
 			boolean airborne = !victim.onGround();
@@ -575,7 +507,7 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 	}
 
 	private void land() {
-		flightCooldown = FLIGHT_COOLDOWN;
+		combat.flightCooldown = NianGroundCombat.FLIGHT_COOLDOWN;
 		windup = flying = carry = dive = raid = 0;
 		ejectPassengers();
 		setNoGravity(false);
@@ -690,13 +622,13 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 		tag.putFloat("Satiety", satiety);
 		tag.putInt("Stun", stunTicks);
 		tag.putInt("Retreat", retreatTicks);
-		tag.putInt("FlightCooldown", flightCooldown);
+		tag.putInt("FlightCooldown", combat.flightCooldown);
 		tag.putInt("Windup", windup);
 		tag.putInt("Flying", flying);
 		tag.putInt("Raid", raid);
-		tag.putInt("Kitchen", kitchen);
+		tag.putInt("Kitchen", combat.kitchen);
 		tag.putInt("StealCooldown", stealCooldown);
-		tag.putInt("GroundSkill", groundSkill);
+		tag.putInt("GroundSkill", combat.groundSkill);
 		tag.putInt("Carry", carry);
 		tag.putBoolean("Sitting", sitting);
 		if (owner != null) {
@@ -719,13 +651,13 @@ public class NianBeast extends PathfinderMob implements GeoEntity {
 		satiety = tag.getFloat("Satiety");
 		stunTicks = tag.getInt("Stun");
 		retreatTicks = tag.getInt("Retreat");
-		flightCooldown = tag.getInt("FlightCooldown");
+		combat.flightCooldown = tag.getInt("FlightCooldown");
 		windup = tag.getInt("Windup");
 		flying = tag.getInt("Flying");
 		raid = tag.getInt("Raid");
-		kitchen = tag.getInt("Kitchen");
+		combat.kitchen = tag.getInt("Kitchen");
 		stealCooldown = tag.getInt("StealCooldown");
-		groundSkill = tag.getInt("GroundSkill");
+		combat.groundSkill = tag.getInt("GroundSkill");
 		carry = tag.getInt("Carry");
 		sitting = tag.getBoolean("Sitting");
 		owner = uuid(tag.getString("NianOwner"));

@@ -6,7 +6,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
 
 public record RocketChairInputPayload(float lookYaw, float lookPitch, boolean ignite, boolean dismountPressed) implements CustomPacketPayload {
 	private static final Type<RocketChairInputPayload> TYPE = new Type<>(YearEcho.id("rocket_chair_input"));
@@ -16,17 +15,8 @@ public record RocketChairInputPayload(float lookYaw, float lookPitch, boolean ig
 			RocketChairInputPayload::new);
 
 	public static void register(RegisterPayloadHandlersEvent event) {
-		event.registrar("2").playToServer(TYPE, CODEC, (packet, context) -> {
-			var player = context.player();
-			if (!(player.getVehicle() instanceof RocketChairEntity chair)) { return; }
-			if (packet.dismountPressed) {
-				player.stopRiding();
-				return;
-			}
-			if (Float.isFinite(packet.lookYaw) && Float.isFinite(packet.lookPitch)) {
-				chair.control(packet);
-			}
-		});
+		event.registrar("2").playToServer(TYPE, CODEC, (packet, context) ->
+			ServerActions.drive(context.player(), packet));
 	}
 
 	@Override
