@@ -19,6 +19,8 @@
 	],
 	"client": [
 		"client.PaperPickMixin",
+		"client.RocketChairTurnMixin",
+
 		"client.ShowBloomMixin",
 		"client.FireworkStarterMixin",
 		"client.FuseWireSoundMixin",

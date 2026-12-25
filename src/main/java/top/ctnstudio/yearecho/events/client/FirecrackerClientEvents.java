@@ -178,6 +178,11 @@ public class FirecrackerClientEvents {
 	}
 
 	@SubscribeEvent
+	public static void cockpit(ViewportEvent.ComputeCameraAngles event) {
+		RocketChairClient.camera(event);
+	}
+
+	@SubscribeEvent
 	public static void rocketChairFov(ViewportEvent.ComputeFov event) {
 		RocketChairClient.fov(event);
 	}

@@ -267,7 +267,7 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 		boolean ignite = !ignitionHeld && input.ignite();
 		ignitionHeld = input.ignite();
 		aimYaw = Mth.wrapDegrees(input.lookYaw());
-		aimPitch = Mth.clamp(input.lookPitch(), -90, 90);
+		aimPitch = Mth.wrapDegrees(input.lookPitch());
 		if (!level().isClientSide && ignite) {
 			launch();
 		}
@@ -484,7 +484,7 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 		} else {
 			if (rider != null && flight != IDLE) {
 				yawRate = Mth.wrapDegrees(aimYaw - headingYaw);
-				pitchRate = aimPitch - flipPitch;
+				pitchRate = Mth.wrapDegrees(aimPitch - flipPitch);
 				headingYaw = aimYaw;
 				flipPitch = aimPitch;
 				rollRate = 0;
@@ -604,7 +604,7 @@ public class RocketChairEntity extends Entity implements IPyroAnimatable {
 	private void bloom(ItemStack star, boolean large) {
 		Vec3 center = position().add(0, SEAT, 0);
 		if (!large) {
-			center = center.subtract(Vec3.directionFromRotation(getXRot(), getYRot()).scale(1.3));
+			center = center.subtract(Vec3.directionFromRotation(flipPitch, headingYaw).scale(1.3));
 		}
 		PacketDistributor.sendToPlayersTrackingEntity(this, new RocketChairBloomPayload(center, large, star));
 	}
