@@ -17,7 +17,7 @@ public class RocketChairEngine<T> {
 	private boolean locked;
 
 	public void restore(double fuel, float heat, int spin, boolean locked) {
-		this.fuel = Math.clamp(fuel, 0, 100);
+		this.fuel = Math.max(0, Math.min(100, fuel));
 		this.heat = heat;
 		this.spin = spin;
 		this.locked = locked;
@@ -50,7 +50,7 @@ public class RocketChairEngine<T> {
 	}
 
 	public T colorSource() {
-		return rockets.isEmpty() ? null : rockets.getLast().star;
+		return rockets.isEmpty() ? null : rockets.get(rockets.size() - 1).star;
 	}
 
 	static float boost(float heat) {

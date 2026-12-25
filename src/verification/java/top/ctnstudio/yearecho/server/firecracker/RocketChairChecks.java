@@ -7,6 +7,12 @@ import java.util.List;
 
 class RocketChairChecks {
 	static void run() {
+		checkLaunchSpeed();
+		checkRefillsAndCooling();
+		checkFlight();
+	}
+
+	private static void checkLaunchSpeed() {
 		close(RocketChairEngine.BASE_SPEED, 1.5);
 		var slow = new RocketChairEngine<Integer>();
 		var full = new RocketChairEngine<Integer>();
@@ -25,7 +31,9 @@ class RocketChairChecks {
 			full.advance(true, ignored -> {});
 			if (slow.fuel() <= 0 || slow.speed() >= full.speed()) { throw new AssertionError("Expected slower low-fuel flight"); }
 		}
-		checkRefillsAndCooling();
+	}
+
+	private static void checkFlight() {
 		var engine = new RocketChairEngine<Integer>();
 		engine.restore(100, 0, 0, false);
 		var blooms = new ArrayList<Integer>();
@@ -50,6 +58,11 @@ class RocketChairChecks {
 			engine.advance(false, blooms::add);
 		}
 		if (!blooms.equals(List.of(1, 2, 3))) { throw new AssertionError("Incorrect star expiry order"); }
+
+		checkOverheat(engine, blooms);
+	}
+
+	private static void checkOverheat(RocketChairEngine<Integer> engine, List<Integer> blooms) {
 		for (int i = 0; i < 55; i++) { engine.rocket(3, null); }
 		close(engine.heat(), 100);
 		close(engine.speed(), 7.5);

@@ -1,14 +1,12 @@
 package top.ctnstudio.yearecho.events.client;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
-import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.world.item.decoration.IncenseItem;
@@ -19,6 +17,7 @@ import top.ctnstudio.yearecho.world.item.firework.RocketChairItem;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 class OperationHints {
 	private static final String PREFIX = "tooltip.yearecho.controls.";
@@ -50,14 +49,14 @@ class OperationHints {
 			Map.entry(YearEchoItems.LANTERN_RIDDLE.get(), List.of("riddle")),
 			Map.entry(YearEchoItems.KITCHEN_GOD_CANDY.get(), List.of("offer")));
 
-	static void append(ItemStack stack, List<Component> lines) {
-		if (stack.has(YearEchoDataComponents.FUSE.get())) {
+	static void append(ItemStack stack, List<Component> lines, boolean lit, BooleanSupplier details) {
+		if (lit) {
 			String hint = FirecrackerItem.isThrowable(stack) ? "burning" : "lit";
 			lines.add(Component.translatable(PREFIX + hint, USE).withStyle(ChatFormatting.GOLD));
 			return;
 		}
 		if (stack.getItem() instanceof RocketChairItem || stack.is(YearEchoItems.BIG_RED_FIRECRACKER.get())) {
-			expanded(stack, lines);
+			expanded(stack, lines, details.getAsBoolean());
 			return;
 		}
 		if (ShowItems.count(stack) > 1) {
@@ -68,6 +67,10 @@ class OperationHints {
 		for (String hint : HINTS.getOrDefault(stack.getItem(), List.of())) {
 			line(lines, hint);
 		}
+		contextual(stack, lines);
+	}
+
+	private static void contextual(ItemStack stack, List<Component> lines) {
 		if (stack.getItem() instanceof PaperItem) {
 			line(lines, "paper");
 		}
@@ -96,8 +99,8 @@ class OperationHints {
 		line(lines, "upright");
 	}
 
-	private static void expanded(ItemStack stack, List<Component> lines) {
-		if (!Screen.hasShiftDown()) {
+	private static void expanded(ItemStack stack, List<Component> lines, boolean show) {
+		if (!show) {
 			lines.add(Component.translatable(PREFIX + "more", Component.literal("Shift").withStyle(ChatFormatting.YELLOW))
 					.withStyle(ChatFormatting.DARK_GRAY));
 			return;

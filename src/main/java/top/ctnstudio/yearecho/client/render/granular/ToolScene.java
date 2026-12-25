@@ -47,7 +47,7 @@ class ToolScene {
 	final Map<Integer, Vessel> vessels = new HashMap<>();
 	private final Map<Integer, Vec3[]> grips = new HashMap<>();
 	private final Map<Integer, Vessel> previous = new HashMap<>();
-	private final List<Box> pans = new ArrayList<>();
+	private final DustpanContacts pans = new DustpanContacts();
 	private final Map<Integer, Stroke> strokes = new HashMap<>();
 	private final List<Box> blasts = new ArrayList<>();
 	private final Map<Integer, Blade> blades = new HashMap<>();
@@ -58,17 +58,7 @@ class ToolScene {
 	}
 
 	boolean inDustpan(Vec3 point) {
-		for (var pan : pans) {
-			if (point.distanceToSqr(pan.center()) > 1) {
-				continue;
-			}
-			var local = pan.rotation().transformInverse(point.subtract(pan.center()).toVector3f());
-			var h = pan.half();
-			if (Math.abs(local.x) <= h.x && Math.abs(local.y) <= h.y && Math.abs(local.z) <= h.z) {
-				return true;
-			}
-		}
-		return false;
+		return pans.contains(point);
 	}
 
 	private static boolean transition(Vessel a, Vessel b) {
@@ -165,7 +155,7 @@ class ToolScene {
 			var facing = cell.getBlockState().getValue(GrainBlock.FACING);
 			Quaternionf rotation = facing(facing.toYRot());
 			Vec3 center = pos.getBottomCenter().add(new Vec3(rotation.transform(0, 2.1f / 16, -1f / 16, new Vector3f())));
-			dustpan(center, rotation);
+			pans.add(boxes, center, rotation);
 		}
 		for (var entity : level.entitiesForRendering()) {
 			if (!(entity instanceof FlyingBasinEntity basin) || !basin.isAlive() || basin.distanceToSqr(eye) > 128 * 128) {
@@ -234,7 +224,7 @@ class ToolScene {
 		if (!grounded && handPoint != null) {
 			center = handPoint.subtract(new Vec3(rotation.transform(0, .9f / 16, 12f / 16, new Vector3f())));
 		}
-		dustpan(center, rotation);
+		pans.add(boxes, center, rotation);
 		Vec3 relative = center.subtract(eye);
 		int light = LevelRenderer.getLightColor(player.level(), BlockPos.containing(center));
 		poses.pushPose();
@@ -244,17 +234,6 @@ class ToolScene {
 		Minecraft.getInstance().getItemRenderer().renderStatic(stack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY,
 				poses, buffers, player.level(), player.getId());
 		poses.popPose();
-	}
-
-	private void dustpan(Vec3 center, Quaternionf rotation) {
-		var pan = new Box(center, new Vec3(.39, .135, .33), rotation, Vec3.ZERO, GrainEnvironment.DUSTPAN);
-		pans.add(pan);
-		boxes.add(pan);
-		for (var part : SweepPath.PAN_WALLS) {
-			Vec3 local = new Vec3(part.x(), part.y(), part.z()).scale(1. / 16);
-			Vec3 at = center.add(new Vec3(rotation.transform(local.toVector3f())));
-			boxes.add(new Box(at, new Vec3(part.width(), part.height(), part.depth()).scale(1. / 16), rotation, Vec3.ZERO, VESSEL));
-		}
 	}
 
 	private void walls(Vessel v, Vessel old, float elapsed) {

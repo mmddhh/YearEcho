@@ -60,56 +60,14 @@ import java.util.Set;
 
 @SuppressWarnings("deprecation")
 public class PropPlacement {
-	private static final Vec3 WORLD_UP = new Vec3(0, 1, 0);
+	static final Vec3 WORLD_UP = new Vec3(0, 1, 0);
 	private static final double SEPARATION = 0.0001;
 	private static final double SEARCH_STEP = 0.125;
 	private static final int SEARCH_STEPS = 6;
 	private static final List<Vec3> FACE_OFFSETS = faceOffsets();
 
 	public static InteractionResult tryStandUpright(PhysicsPropEntity prop, Player player, InteractionHand hand) {
-		if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || player.isShiftKeyDown()
-				|| !player.mayBuild() || player.isSpectator() || FuseIgnitionUtil.isIgniter(player.getOffhandItem())) {
-			return InteractionResult.PASS;
-		}
-		if (!prop.isAlive() || prop.isAirborne() || prop.isGlued() || prop.isPassenger() || prop.isVehicle()
-				|| hasActiveFirework(prop)) {
-			return InteractionResult.PASS;
-		}
-
-		if (prop.level() instanceof ServerLevel server && server.mayInteract(player, prop.blockPosition())) {
-			standUpright(server, prop);
-		}
-		return InteractionResult.SUCCESS;
-	}
-
-	private static boolean hasActiveFirework(PhysicsPropEntity prop) {
-		if (prop instanceof FireworkCarrierEntity carrier) {
-			return carrier.mounted() || carrier.isIgnited();
-		}
-		if (prop instanceof ThrownFirecracker cracker) {
-			return cracker.isLit();
-		}
-		return prop instanceof FirecrackerChainEntity chain && chain.isBurning();
-	}
-
-	private static void standUpright(ServerLevel level, PhysicsPropEntity prop) {
-		// 保持接地高度，先检查回正后的空间，避免长筒穿入天花板。
-		OrientedBox current = EntityContactBoxes.at(prop);
-		Vec3 half = current.halfExtents();
-		Vec3 center = new Vec3(current.center().x, current.bounds().minY + half.y, current.center().z);
-		AABB bounds = new AABB(center.subtract(half), center.add(half));
-		if (!fits(level, OrientedBox.fromAabb(bounds), obstacles(level, prop, null, bounds, 1))) {
-			return;
-		}
-
-		double offset = prop instanceof FlyingBasinEntity basin ? EntityContactBoxes.basinOffsetZ(basin) : 0;
-		prop.setDeltaMovement(Vec3.ZERO);
-		prop.setAngularVelocity(0, 0, 0);
-		prop.setPos(center.x, bounds.minY, center.z - offset);
-		prop.setPhysicsRotation(new Quaternionf());
-		if (prop instanceof FirecrackerChainEntity chain) {
-			chain.resetChainBody();
-		}
+		return PlacementAssist.tryStandUpright(prop, player, hand);
 	}
 
 	public static InteractionResult place(Player player, InteractionHand hand, HitResult hit) {
@@ -279,7 +237,8 @@ public class PropPlacement {
 		if (!isSupportEntity(support)) {
 			return null;
 		}
-		Vec3 end = eye.add(view.scale(player.entityInteractionRange()));
+
+		Vec3 end = eye.add(view.scale(entityReach(player)));
 		BlockHitResult obstacle = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, player));
 		var surface = EntityContactBoxes.clip(EntityContactBoxes.at(support, partialTick), eye,
@@ -290,77 +249,6 @@ public class PropPlacement {
 
 	private static boolean naturalHang(ItemStack stack, Contact contact) {
 		return stack.is(YearEchoItems.FIRECRACKER_CHAIN.get()) && contact.support == null && contact.normal.y < 0.5;
-	}
-
-	private static @Nullable Contact tryCover(Player player, ItemStack stack, PhysicsPropEntity prop,
-	                                           Contact contact, float partialTick) {
-		if (!player.isShiftKeyDown() || !stack.is(YearEchoItems.IRON_BASIN.get())) {
-			return null;
-		}
-
-		Contact target = basinTarget(player, contact, partialTick);
-		if (target == null) {
-			return null;
-		}
-
-		Level level = player.level();
-		Vec3 eye = player.getEyePosition(partialTick);
-		OrientedBox cover = positionProp(prop, target, player, stack, eye);
-		if (fits(level, cover, obstacles(level, prop, null, cover.bounds(), partialTick))) {
-			return target;
-		}
-
-		// 预览实体会复用，吸附受阻时恢复原始落点再走常规放置。
-		positionProp(prop, contact, player, stack, eye);
-		return null;
-	}
-
-	private static @Nullable Contact basinTarget(Player player, Contact hit, float partialTick) {
-		if (hit.support instanceof ThrownFirecracker cracker) {
-			return coverPoint(player, cracker, partialTick);
-		}
-		if (hit.support != null || hit.normal.y < 0.99) {
-			return null;
-		}
-
-		// 只吸附到盆口范围内、与准星落在同一地面上的鞭炮。
-		double radius = YearEchoEntityTypes.BASIN_WIDTH / 32.0;
-		double nearest = radius * radius;
-		Contact selected = null;
-		AABB area = new AABB(hit.point, hit.point).inflate(radius, 0.125, radius);
-		for (var cracker : player.level().getEntitiesOfClass(ThrownFirecracker.class, area)) {
-			OrientedBox body = EntityContactBoxes.at(cracker, partialTick);
-			double distance = body.center().subtract(hit.point).horizontalDistanceSqr();
-			if (distance > nearest || Math.abs(body.bounds().minY - hit.point.y) > 0.125) {
-				continue;
-			}
-			Contact candidate = coverPoint(player, cracker, partialTick);
-			if (candidate != null) {
-				selected = candidate;
-				nearest = distance;
-			}
-		}
-		return selected;
-	}
-
-	private static @Nullable Contact coverPoint(Player player, ThrownFirecracker cracker, float partialTick) {
-		if (!isSupportEntity(cracker) || cracker.isAirborne()) {
-			return null;
-		}
-
-		OrientedBox body = EntityContactBoxes.at(cracker, partialTick);
-		Vec3 top = new Vec3(body.center().x, body.bounds().maxY, body.center().z);
-		Vec3 eye = player.getEyePosition(partialTick);
-		double reach = player.entityInteractionRange();
-		BlockPos pos = BlockPos.containing(top);
-		Level level = player.level();
-		if (eye.distanceToSqr(top) > reach * reach || !level.hasChunkAt(pos) || !level.mayInteract(player, pos)) {
-			return null;
-		}
-
-		BlockHitResult obstacle = level.clip(new ClipContext(eye, body.center(), ClipContext.Block.COLLIDER,
-				ClipContext.Fluid.NONE, player));
-		return obstacle.getType() == HitResult.Type.MISS ? new Contact(pos, top, WORLD_UP, cracker) : null;
 	}
 
 	private static @Nullable Contact resolve(Player player, ItemStack stack, PhysicsPropEntity prop, Contact contact,
@@ -380,7 +268,7 @@ public class PropPlacement {
 		}
 		boolean requiresGlue = FirecrackerAdhesion.isSticky(stack) || player.getOffhandItem().is(Tags.Items.SLIME_BALLS)
 				|| naturalHang(stack, contact);
-		Contact cover = requiresGlue ? null : tryCover(player, stack, prop, contact, partialTick);
+		Contact cover = requiresGlue ? null : PlacementAssist.tryCover(player, stack, prop, contact, partialTick);
 		if (cover != null) {
 			return cover;
 		}
@@ -396,7 +284,7 @@ public class PropPlacement {
 		Vec3 tangent = Math.abs(contact.normal.y) < 0.9 ? WORLD_UP.cross(contact.normal).normalize()
 				: new Vec3(0, 0, 1).cross(contact.normal).normalize();
 		Vec3 bitangent = contact.normal.cross(tangent);
-		double reach = contact.support == null ? player.blockInteractionRange() : player.entityInteractionRange();
+		double reach = contact.support == null ? player.blockInteractionRange() : entityReach(player);
 		for (Vec3 offset : candidateOffsets(originalBody, obstacles, contact.normal, tangent, bitangent)) {
 			Vec3 point = contact.point.add(tangent.scale(offset.x)).add(bitangent.scale(offset.y));
 			Contact candidate = contact.at(point);
@@ -474,7 +362,11 @@ public class PropPlacement {
 		}
 	}
 
-	private static boolean isSupportEntity(Entity support) {
+	static double entityReach(Player player) {
+		return player.entityInteractionRange();
+	}
+
+	static boolean isSupportEntity(Entity support) {
 		if (!support.isAlive() || support.isSpectator()) {
 			return false;
 		}
@@ -498,7 +390,7 @@ public class PropPlacement {
 				.isPresent();
 	}
 
-	private static OrientedBox positionProp(
+	static OrientedBox positionProp(
 			PhysicsPropEntity prop,
 			Contact contact,
 			Player player,
@@ -537,6 +429,10 @@ public class PropPlacement {
 			obstacles.add(new Obstacle(shape, shape.bounds()));
 		}
 		return obstacles;
+	}
+
+	static boolean fitsAt(Level level, PhysicsPropEntity prop, OrientedBox body, float partialTick) {
+		return fits(level, body, obstacles(level, prop, null, body.bounds(), partialTick));
 	}
 
 	private static boolean fits(Level level, OrientedBox body, List<Obstacle> obstacles) {
@@ -644,7 +540,7 @@ public class PropPlacement {
 	private record Obstacle(OrientedBox shape, AABB bounds) {
 	}
 
-	private record Contact(BlockPos block, Vec3 point, Vec3 normal, @Nullable Entity support) {
+	record Contact(BlockPos block, Vec3 point, Vec3 normal, @Nullable Entity support) {
 
 		Direction blockFace() {
 			return Direction.getNearest(normal.x, normal.y, normal.z);
