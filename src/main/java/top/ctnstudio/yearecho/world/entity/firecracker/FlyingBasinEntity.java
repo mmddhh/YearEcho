@@ -49,6 +49,7 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.yearecho.api.physics.BlastField;
 import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.world.entity.physics.BodyMass;
@@ -697,6 +698,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
+		if (!player.isShiftKeyDown()) {
+			return tntSupport == null && !isFireworkCarried()
+					? PropPlacement.tryStandUpright(this, player, hand) : InteractionResult.PASS;
+		}
 		if (!isBucket() && !isRemoved() && !player.isSpectator() && PropInteractionUtil.hasEmptyInteractionHand(player, hand)) {
 			if (level() instanceof ServerLevel server) {
 				var basin = new ItemStack(YearEchoItems.IRON_BASIN.get());

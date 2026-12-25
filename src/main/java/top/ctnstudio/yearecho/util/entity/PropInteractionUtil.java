@@ -12,6 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
@@ -63,6 +65,9 @@ public class PropInteractionUtil {
 			ItemStack item,
 			SoundEvent sound,
 			float volume, float pitch) {
+		if (!player.isShiftKeyDown() && prop instanceof PhysicsPropEntity body) {
+			return PropPlacement.tryStandUpright(body, player, hand);
+		}
 		if (prop.isRemoved() || !canRecover(player, hand)) {
 			return InteractionResult.PASS;
 		}

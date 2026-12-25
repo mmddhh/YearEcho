@@ -194,6 +194,11 @@ public class GranularChecks {
 		}
 		player.setShiftKeyDown(false);
 		basin.interact(player, hand);
+		helper.assertTrue(basin.isAlive() && basin.getPhysicsRotation(1).transformUnitPositiveY(new Vector3f()).y > .999,
+				"Empty hand must right the basin without collecting it");
+		player.setShiftKeyDown(true);
+		basin.interact(player, hand);
+		player.setShiftKeyDown(false);
 		helper.assertTrue(basin.isRemoved() && GrainTool.vesselId(player.getMainHandItem()) == (cargo.empty() ? 0 : 117)
 				&& GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin pickup changed load");
 		if (cargo.empty()) {
@@ -265,7 +270,9 @@ public class GranularChecks {
 		basin.interact(player, hand);
 		helper.assertTrue(powder.getCount() == 2 && basin.isAlive(), "Filled basin from a vanilla stack");
 		player.setItemInHand(hand, ItemStack.EMPTY);
+		player.setShiftKeyDown(true);
 		basin.interact(player, hand);
+		player.setShiftKeyDown(false);
 		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem()) == 117 && !basin.isAlive(), "Basin handoff");
 		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin lost cargo");
 		helper.assertTrue(PropPlacement.place(player, hand, hit) == InteractionResult.PASS, "Loaded basin intercepted pouring");

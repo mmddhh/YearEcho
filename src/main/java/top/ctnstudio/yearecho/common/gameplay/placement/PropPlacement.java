@@ -68,6 +68,52 @@ public class PropPlacement {
 	private static final int SEARCH_STEPS = 6;
 	private static final List<Vec3> FACE_OFFSETS = faceOffsets();
 
+	public static InteractionResult tryStandUpright(PhysicsPropEntity prop, Player player, InteractionHand hand) {
+		if (hand != InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty() || player.isShiftKeyDown()
+				|| !player.mayBuild() || player.isSpectator() || FuseIgnitionUtil.isIgniter(player.getOffhandItem())) {
+			return InteractionResult.PASS;
+		}
+		if (!prop.isAlive() || prop.isAirborne() || prop.isGlued() || prop.isPassenger() || prop.isVehicle()
+				|| hasActiveFirework(prop)) {
+			return InteractionResult.PASS;
+		}
+
+		if (prop.level() instanceof ServerLevel server && server.mayInteract(player, prop.blockPosition())) {
+			standUpright(server, prop);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static boolean hasActiveFirework(PhysicsPropEntity prop) {
+		if (prop instanceof FireworkCarrierEntity carrier) {
+			return carrier.mounted() || carrier.isIgnited();
+		}
+		if (prop instanceof ThrownFirecracker cracker) {
+			return cracker.isLit();
+		}
+		return prop instanceof FirecrackerChainEntity chain && chain.isBurning();
+	}
+
+	private static void standUpright(ServerLevel level, PhysicsPropEntity prop) {
+		// 保持接地高度，先检查回正后的空间，避免长筒穿入天花板。
+		OrientedBox current = EntityContactBoxes.at(prop);
+		Vec3 half = current.halfExtents();
+		Vec3 center = new Vec3(current.center().x, current.bounds().minY + half.y, current.center().z);
+		AABB bounds = new AABB(center.subtract(half), center.add(half));
+		if (!fits(level, OrientedBox.fromAabb(bounds), obstacles(level, prop, null, bounds, 1))) {
+			return;
+		}
+
+		double offset = prop instanceof FlyingBasinEntity basin ? EntityContactBoxes.basinOffsetZ(basin) : 0;
+		prop.setDeltaMovement(Vec3.ZERO);
+		prop.setAngularVelocity(0, 0, 0);
+		prop.setPos(center.x, bounds.minY, center.z - offset);
+		prop.setPhysicsRotation(new Quaternionf());
+		if (prop instanceof FirecrackerChainEntity chain) {
+			chain.resetChainBody();
+		}
+	}
+
 	public static InteractionResult place(Player player, InteractionHand hand, HitResult hit) {
 		if (hand != InteractionHand.MAIN_HAND && !player.getItemInHand(hand).is(YearEchoItems.IRON_BASIN.get())) {
 			return InteractionResult.PASS;
