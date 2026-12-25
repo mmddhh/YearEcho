@@ -140,7 +140,7 @@ public class GrainTool extends Item {
 
 	@Override
 	public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-		if (level instanceof ServerLevel && stack.is(YearEchoItems.DUSTPAN.get())
+		if (level instanceof ServerLevel && (stack.is(YearEchoItems.DUSTPAN.get()) || stack.is(YearEchoItems.IRON_BASIN.get()))
 				&& (GrainSnapshot.hasLoad(stack) || vesselId(stack) != 0)) {
 			identify(stack, 0);
 		}
@@ -162,7 +162,7 @@ public class GrainTool extends Item {
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
 		ItemStack tool = player.getItemInHand(hand);
-		if (tool.is(YearEchoItems.DUSTPAN.get()) || player.isSpectator() || !player.mayBuild()) {
+		if (tool.is(YearEchoItems.DUSTPAN.get()) || tool.is(YearEchoItems.IRON_BASIN.get()) || player.isSpectator() || !player.mayBuild()) {
 			return InteractionResultHolder.pass(tool);
 		}
 		if (hand == InteractionHand.OFF_HAND && player.getMainHandItem().is(YearEchoItems.BROOM.get())) {

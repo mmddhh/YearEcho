@@ -38,8 +38,6 @@ import top.ctnstudio.yearecho.world.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.world.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
-import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 import top.ctnstudio.yearecho.world.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
@@ -164,9 +162,6 @@ public class PropPlacement {
 		// 实体加入世界且未被事件移除后，才能扣除物品并移交点火记录。
 		if (!server.addFreshEntity(prop) || prop.isRemoved()) {
 			return InteractionResult.FAIL;
-		}
-		if (player.getAbilities().instabuild && loadedBasin(stack)) {
-			GrainTool.identify(stack, 0);
 		}
 		if (!player.getAbilities().instabuild || stack.has(YearEchoDataComponents.FUSE.get())) {
 			stack.shrink(1);
@@ -299,7 +294,7 @@ public class PropPlacement {
 
 	private static @Nullable Contact tryCover(Player player, ItemStack stack, PhysicsPropEntity prop,
 	                                           Contact contact, float partialTick) {
-		if (!player.isShiftKeyDown() || !stack.is(YearEchoItems.IRON_BASIN.get()) || loadedBasin(stack)) {
+		if (!player.isShiftKeyDown() || !stack.is(YearEchoItems.IRON_BASIN.get())) {
 			return null;
 		}
 
@@ -573,7 +568,7 @@ public class PropPlacement {
 				up = WORLD_UP;
 				front = wall ? normal : heading;
 			} else {
-			if (player.isShiftKeyDown() && !loadedBasin(stack)) {
+			if (player.isShiftKeyDown()) {
 					up = normal.scale(-1.0);
 				}
 		}
@@ -586,12 +581,8 @@ public class PropPlacement {
 		return stack.is(YearEchoItems.IRON_BASIN.get()) || stack.is(Items.BUCKET);
 	}
 
-	private static boolean loadedBasin(ItemStack stack) {
-		return stack.is(YearEchoItems.IRON_BASIN.get()) && GrainSnapshot.hasLoad(stack);
-	}
-
 	public static boolean canPlace(Player player, ItemStack stack) {
-		return isPlaceable(stack) && (player.isShiftKeyDown() || !stack.is(Items.FIREWORK_ROCKET) && !loadedBasin(stack));
+		return isPlaceable(stack) && (player.isShiftKeyDown() || !stack.is(Items.FIREWORK_ROCKET));
 	}
 
 	public static boolean isPlaceable(ItemStack stack) {
@@ -615,10 +606,6 @@ public class PropPlacement {
 		if (isBasin(stack)) {
 			FlyingBasinEntity basin = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level);
 			basin.setBucket(stack.is(Items.BUCKET));
-			if (!basin.isBucket()) {
-				basin.vesselId(GrainTool.vesselId(stack));
-				basin.cargo(GrainSnapshot.read(stack));
-			}
 			return basin;
 		}
 		if (FirecrackerItem.isThrowable(stack)) {

@@ -7,7 +7,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
@@ -213,6 +212,7 @@ public class GranularChecks {
 		var placed = helper.getLevel().getEntitiesOfClass(FlyingBasinEntity.class, new AABB(hit.getBlockPos().above()));
 		helper.assertTrue(placed.size() == 1, "Expected one basin");
 		var basin = placed.getFirst();
+		helper.assertTrue(basin.cargo().empty() && basin.vesselId() > 0, "Basin inherited item contents");
 		for (var prop : List.of(preview, basin)) {
 			float up = prop.getPhysicsRotation(1).transformUnitPositiveY(new Vector3f()).y;
 			helper.assertTrue(up * expectedUp > .999, "Basin orientation " + up + " expected " + expectedUp);
@@ -224,12 +224,10 @@ public class GranularChecks {
 		player.setShiftKeyDown(true);
 		basin.interact(player, hand);
 		player.setShiftKeyDown(false);
-		helper.assertTrue(basin.isRemoved() && GrainTool.vesselId(player.getMainHandItem()) == (cargo.empty() ? 0 : 117)
-				&& GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin pickup changed load");
-		if (cargo.empty()) {
-			helper.assertTrue(player.getMainHandItem().getMaxStackSize() == 64 && ItemStack.isSameItemSameComponents(
-					player.getMainHandItem(), new ItemStack(YearEchoItems.IRON_BASIN.get())), "Empty basin cannot stack");
-		}
+		helper.assertTrue(basin.isRemoved() && GrainTool.vesselId(player.getMainHandItem()) == 0
+				&& !GrainSnapshot.hasLoad(player.getMainHandItem()), "Picked up basin kept entity cargo");
+		helper.assertTrue(ItemStack.isSameItemSameComponents(player.getMainHandItem(),
+				new ItemStack(YearEchoItems.IRON_BASIN.get())), "Empty basin cannot stack");
 	}
 
 	private static void exercise(GameTestHelper helper) {
@@ -298,16 +296,13 @@ public class GranularChecks {
 		player.setShiftKeyDown(true);
 		basin.interact(player, hand);
 		player.setShiftKeyDown(false);
-		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem()) == 117 && !basin.isAlive(), "Basin handoff");
-		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin lost cargo");
-		helper.assertTrue(PropPlacement.place(player, hand, hit) == InteractionResult.PASS, "Loaded basin intercepted pouring");
-		player.getMainHandItem().useOn(new UseOnContext(player, hand, hit));
-		helper.assertTrue(player.isUsingItem(), "Loaded basin did not tip");
-		player.stopUsingItem();
+		helper.assertTrue(!basin.isAlive() && player.getMainHandItem().is(YearEchoItems.IRON_BASIN.get())
+				&& GrainTool.vesselId(player.getMainHandItem()) == 0 && !GrainSnapshot.hasLoad(player.getMainHandItem()),
+				"Entity contents followed basin into inventory");
 		checkBasinPlacement(helper, player, hit, false, GrainSnapshot.EMPTY, 1);
 		checkBasinPlacement(helper, player, hit, true, GrainSnapshot.EMPTY, -1);
 		checkBasinAim(helper, player, hit);
-		checkBasinPlacement(helper, player, hit, true, cargo, 1);
+		checkBasinPlacement(helper, player, hit, true, cargo, -1);
 		checkDustpanAndBroom(helper, player, origin, hit, cargo);
 		helper.succeed();
 	}

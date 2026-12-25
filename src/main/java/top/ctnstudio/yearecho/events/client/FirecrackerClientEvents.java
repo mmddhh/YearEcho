@@ -52,7 +52,6 @@ import top.ctnstudio.yearecho.client.firework.WorkbenchScreen;
 import top.ctnstudio.yearecho.client.festival.FestivalBook;
 import top.ctnstudio.yearecho.client.firecracker.BigRedFirecrackerControls;
 import top.ctnstudio.yearecho.client.granular.GrainControls;
-import top.ctnstudio.yearecho.client.granular.VesselIcon;
 import top.ctnstudio.yearecho.client.render.blockentity.FuseWireBlockEntityRenderer;
 import top.ctnstudio.yearecho.client.render.blockentity.PorcelainPlateBlockEntityRenderer;
 import top.ctnstudio.yearecho.client.render.entity.BigRedFirecrackerRenderer;
@@ -237,7 +236,6 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerDecorations(RegisterItemDecorationsEvent event) {
-		event.register(YearEchoItems.IRON_BASIN.get(), new VesselIcon());
 		IItemDecorator fuseBar = (graphics, font, stack, itemX, itemY) -> {
 			FirecrackerFuseBar.draw(graphics, stack, itemX + 2, itemY + 13);
 			return false;
