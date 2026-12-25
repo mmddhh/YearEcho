@@ -65,20 +65,7 @@ public class PaperBlock extends Block implements EntityBlock {
 	}
 
 	public static BlockState refresh(BlockState state, LevelReader level, BlockPos pos) {
-		Direction face = face(state);
-		BlockPos back = pos.relative(face.getOpposite());
-		BlockState support = level.getBlockState(back);
-		boolean special = HomeDecoration.chestFront(support, face)
-				|| (support.getBlock() instanceof DoorBlock || support.getBlock() instanceof TrapDoorBlock)
-				&& !support.isFaceSturdy(level, back, face);
-		state = state.setValue(SPECIAL, special);
-		if (state.hasProperty(PART)) {
-			Direction step = along(state);
-			boolean before = matches(state, level.getBlockState(pos.relative(step.getOpposite())));
-			boolean after = matches(state, level.getBlockState(pos.relative(step)));
-			state = state.setValue(PART, part(before, after));
-		}
-		return state;
+		return PaperLayout.refresh(state, level, pos);
 	}
 
 	@Override

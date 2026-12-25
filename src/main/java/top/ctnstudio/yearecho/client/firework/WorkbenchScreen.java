@@ -88,27 +88,6 @@ public class WorkbenchScreen extends Screen {
 		Minecraft.getInstance().setScreen(new WorkbenchScreen(pos, stack));
 	}
 
-	private static int min(int row) {
-		return switch (row) {
-			case 0, 1, 2 -> 0;
-			case 4, 5 -> 2;
-			case 6 -> 12;
-			case 7 -> 8;
-			default -> 1;
-		};
-	}
-
-	private static int max(int row) {
-		return switch (row) {
-			case 0, 1, 2 -> 255;
-			case 3 -> 3;
-			case 6 -> 240;
-			case 7 -> 80;
-			case 8 -> 200;
-			default -> 40;
-		};
-	}
-
 	private void reportPresetError() {
 		var player = Minecraft.getInstance().player;
 		if (player != null) {
@@ -422,11 +401,11 @@ public class WorkbenchScreen extends Screen {
 		int track = right + nameWidth + 15;
 		int length = span - nameWidth - 58;
 		tile(graphics, Tile.TRACK, track, down, length, 13);
-		int offset = (length - 7) * (value - min(row)) / (max(row) - min(row));
+		int offset = (length - 7) * (value - WorkbenchParameters.min(row)) / (WorkbenchParameters.max(row) - WorkbenchParameters.min(row));
 		tile(graphics, dragging == row ? Tile.FOCUS : Tile.KNOB, track + offset, down, 7, 13);
 		text(graphics, display, right + span - 28, down + 3, 28, FestivalWidgets.INK, true);
-		button(graphics, track - 15, down, 14, 13, "−", false, value > min(row) ? () -> slide(row, number(row) - 1) : null);
-		button(graphics, track + length + 1, down, 14, 13, "+", false, value < max(row) ? () -> slide(row, number(row) + 1) : null);
+		button(graphics, track - 15, down, 14, 13, "−", false, value > WorkbenchParameters.min(row) ? () -> slide(row, number(row) - 1) : null);
+		button(graphics, track + length + 1, down, 14, 13, "+", false, value < WorkbenchParameters.max(row) ? () -> slide(row, number(row) + 1) : null);
 		controls.add(new Control(track, down, length, 13, row, () -> {
 			dragging = row;
 			sliderStart = track + 3;
@@ -529,26 +508,17 @@ public class WorkbenchScreen extends Screen {
 	}
 
 	private void slide(int row, int value) {
-		value = Math.max(min(row), Math.min(max(row), value));
-		if (row < 3) {
-			int shift = 16 - row * 8;
-			values[colorTab + 1] = (Math.max(0, values[colorTab + 1]) & ~(255 << shift)) | value << shift;
-		} else {
-			if (row == 8) {
-				fuse = value;
-			} else {
-			if (row == 9) {
-					interval = value;
-				} else {
-					values[row + 3] = value;
-				}
-		}
+		int bounded = WorkbenchParameters.constrain(row, value);
+		switch (row) {
+			case 8 -> fuse = bounded;
+			case 9 -> interval = bounded;
+			default -> WorkbenchParameters.setShot(values, colorTab, row, bounded);
 		}
 		update();
 	}
 
 	private void drag(double across) {
-		slide(dragging, min(dragging) + (int) Math.round((across - sliderStart) / sliderWidth * (max(dragging) - min(dragging))));
+		slide(dragging, WorkbenchParameters.min(dragging) + (int) Math.round((across - sliderStart) / sliderWidth * (WorkbenchParameters.max(dragging) - WorkbenchParameters.min(dragging))));
 	}
 
 	private boolean pixel(int across, int down) {
