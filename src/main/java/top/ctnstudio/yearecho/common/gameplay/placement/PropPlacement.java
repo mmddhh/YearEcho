@@ -297,6 +297,77 @@ public class PropPlacement {
 		return stack.is(YearEchoItems.FIRECRACKER_CHAIN.get()) && contact.support == null && contact.normal.y < 0.5;
 	}
 
+	private static @Nullable Contact tryCover(Player player, ItemStack stack, PhysicsPropEntity prop,
+	                                           Contact contact, float partialTick) {
+		if (!player.isShiftKeyDown() || !stack.is(YearEchoItems.IRON_BASIN.get()) || loadedBasin(stack)) {
+			return null;
+		}
+
+		Contact target = basinTarget(player, contact, partialTick);
+		if (target == null) {
+			return null;
+		}
+
+		Level level = player.level();
+		Vec3 eye = player.getEyePosition(partialTick);
+		OrientedBox cover = positionProp(prop, target, player, stack, eye);
+		if (fits(level, cover, obstacles(level, prop, null, cover.bounds(), partialTick))) {
+			return target;
+		}
+
+		// 预览实体会复用，吸附受阻时恢复原始落点再走常规放置。
+		positionProp(prop, contact, player, stack, eye);
+		return null;
+	}
+
+	private static @Nullable Contact basinTarget(Player player, Contact hit, float partialTick) {
+		if (hit.support instanceof ThrownFirecracker cracker) {
+			return coverPoint(player, cracker, partialTick);
+		}
+		if (hit.support != null || hit.normal.y < 0.99) {
+			return null;
+		}
+
+		// 只吸附到盆口范围内、与准星落在同一地面上的鞭炮。
+		double radius = YearEchoEntityTypes.BASIN_WIDTH / 32.0;
+		double nearest = radius * radius;
+		Contact selected = null;
+		AABB area = new AABB(hit.point, hit.point).inflate(radius, 0.125, radius);
+		for (var cracker : player.level().getEntitiesOfClass(ThrownFirecracker.class, area)) {
+			OrientedBox body = EntityContactBoxes.at(cracker, partialTick);
+			double distance = body.center().subtract(hit.point).horizontalDistanceSqr();
+			if (distance > nearest || Math.abs(body.bounds().minY - hit.point.y) > 0.125) {
+				continue;
+			}
+			Contact candidate = coverPoint(player, cracker, partialTick);
+			if (candidate != null) {
+				selected = candidate;
+				nearest = distance;
+			}
+		}
+		return selected;
+	}
+
+	private static @Nullable Contact coverPoint(Player player, ThrownFirecracker cracker, float partialTick) {
+		if (!isSupportEntity(cracker) || cracker.isAirborne()) {
+			return null;
+		}
+
+		OrientedBox body = EntityContactBoxes.at(cracker, partialTick);
+		Vec3 top = new Vec3(body.center().x, body.bounds().maxY, body.center().z);
+		Vec3 eye = player.getEyePosition(partialTick);
+		double reach = player.entityInteractionRange();
+		BlockPos pos = BlockPos.containing(top);
+		Level level = player.level();
+		if (eye.distanceToSqr(top) > reach * reach || !level.hasChunkAt(pos) || !level.mayInteract(player, pos)) {
+			return null;
+		}
+
+		BlockHitResult obstacle = level.clip(new ClipContext(eye, body.center(), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, player));
+		return obstacle.getType() == HitResult.Type.MISS ? new Contact(pos, top, WORLD_UP, cracker) : null;
+	}
+
 	private static @Nullable Contact resolve(Player player, ItemStack stack, PhysicsPropEntity prop, Contact contact,
 	                                         float partialTick) {
 		Level level = player.level();
@@ -314,6 +385,11 @@ public class PropPlacement {
 		}
 		boolean requiresGlue = FirecrackerAdhesion.isSticky(stack) || player.getOffhandItem().is(Tags.Items.SLIME_BALLS)
 				|| naturalHang(stack, contact);
+		Contact cover = requiresGlue ? null : tryCover(player, stack, prop, contact, partialTick);
+		if (cover != null) {
+			return cover;
+		}
+
 		OrientedBox support = contact.support == null ? null : EntityContactBoxes.at(contact.support, partialTick);
 		if (onSurface(level, contact, support, requiresGlue)
 				&& fits(level, originalBody, obstacles(level, prop, contact.support, originalBody.bounds(), partialTick))) {

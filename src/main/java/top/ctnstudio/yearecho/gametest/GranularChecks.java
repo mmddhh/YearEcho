@@ -174,6 +174,31 @@ public class GranularChecks {
 		PropPhysicsGameTests.inTickingArea(helper, new BlockPos(0, 44, 0), 6, 6, () -> exercise(helper));
 	}
 
+	private static void checkBasinAim(GameTestHelper helper, Player player, BlockHitResult hit) {
+		var level = helper.getLevel();
+		var cracker = new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		Vec3 target = hit.getLocation().add(0.3, 0, 0);
+		cracker.setPos(target.x, target.y, target.z);
+		helper.assertTrue(level.addFreshEntity(cracker), "Missing basin target");
+		var hand = InteractionHand.MAIN_HAND;
+		var stack = new ItemStack(YearEchoItems.IRON_BASIN.get());
+		player.setItemInHand(hand, stack);
+		player.setShiftKeyDown(true);
+		var preview = PropPlacement.createPreview(player, stack);
+		helper.assertTrue(Boolean.TRUE.equals(PropPlacement.updatePreview(player, stack, hit, preview, 1))
+				&& preview.position().subtract(target).horizontalDistanceSqr() < 1E-6, "Basin preview missed nearby cracker");
+		helper.assertTrue(PropPlacement.place(player, hand, hit).consumesAction(), "Basin cover failed");
+		var placed = level.getEntitiesOfClass(FlyingBasinEntity.class, new AABB(hit.getBlockPos().above()));
+		helper.assertTrue(placed.size() == 1, "Missing basin cover");
+		for (var basin : placed) {
+			helper.assertTrue(basin.position().distanceToSqr(preview.position()) < 1E-6
+					&& basin.getPhysicsRotation(1).transformUnitPositiveY(new Vector3f()).y < -.999, "Basin cover disagrees with preview");
+			basin.discard();
+		}
+		cracker.discard();
+		player.setShiftKeyDown(false);
+	}
+
 	private static void checkBasinPlacement(GameTestHelper helper, Player player, BlockHitResult hit,
 	                                        boolean sneak, GrainSnapshot cargo, int expectedUp) {
 		var hand = InteractionHand.MAIN_HAND;
@@ -281,6 +306,7 @@ public class GranularChecks {
 		player.stopUsingItem();
 		checkBasinPlacement(helper, player, hit, false, GrainSnapshot.EMPTY, 1);
 		checkBasinPlacement(helper, player, hit, true, GrainSnapshot.EMPTY, -1);
+		checkBasinAim(helper, player, hit);
 		checkBasinPlacement(helper, player, hit, true, cargo, 1);
 		checkDustpanAndBroom(helper, player, origin, hit, cargo);
 		helper.succeed();
