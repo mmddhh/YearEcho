@@ -102,7 +102,7 @@ public class SegmentContacts {
 				((PhysicsItemEntity) entity).applyContactImpulse(shape, mass, arm, impulse.reverse());
 			}
 		}
-		Vec3 separation = PhysicsPropEntity.limitLength(correction, PhysicsPropEntity.MAX_CONTACT_SEPARATION);
+		Vec3 separation = PropContacts.limitLength(correction, PhysicsPropEntity.MAX_CONTACT_SEPARATION);
 		if (inverse > 0) {
 			body.applyContact(i, separation, impulse);
 			return true;

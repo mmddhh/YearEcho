@@ -13,6 +13,8 @@ SHARED = (
     JAVA / "client/render/granular/DustpanContacts.java",
     JAVA / "common/gameplay/placement/PlacementAssist.java",
     JAVA / "events/client/OperationHints.java",
+    JAVA / "common/gameplay/placement/PlacementSearch.java",
+    JAVA / "world/entity/physics/PropContacts.java",
     JAVA / "client/compat/jei/WorldWaxingCategory.java",
     JAVA / "client/compat/jei/WorldWaxingRecipe.java",
     JAVA / "client/effect/CrossfadeLoopSound.java",

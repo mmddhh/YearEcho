@@ -1467,7 +1467,7 @@ Map<Body, List<Rope>> children = new LinkedHashMap<>();
 		private void prepare() {
 			firstArm = rotate(first.rotation, firstLocalArm);
 			secondArm = second == null ? Vec3.ZERO : rotate(second.rotation, secondLocalArm);
-			externalVelocity = external == null ? Vec3.ZERO : PhysicsPropEntity.contactVelocity(external);
+			externalVelocity = external == null ? Vec3.ZERO : PropContacts.contactVelocity(external);
 			if (external instanceof PhysicsPropEntity prop) {
 				externalVelocity = prop.velocityAt(targetPoint);
 			}

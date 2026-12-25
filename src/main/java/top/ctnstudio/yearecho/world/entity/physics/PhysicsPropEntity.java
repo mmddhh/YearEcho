@@ -55,11 +55,9 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 	static final double MAX_CONTACT_SEPARATION = 0.20;
 	private static final double SUPPORT_REACH = 0.06;
 	private static final double SUPPORT_STEP = 0.16;
-	private static final double BLOCK_MTV_SKIN = 1.0E-4;
 	private static final float SLEEP_SPIN_SQR = 0.25F;
 	private static final double CONTACT_TORQUE_SCALE = 0.55;
 	private static final double STATIC_EQUILIBRIUM_LEVER_SQR = 1.0E-4;
-	private static final double UPWARD_NORMAL_RATIO = 0.5;
 	private static final double CARRY_PROBE_DEPTH = 0.12;
 	private static final float CLIENT_ROTATION_CORRECTION = 0.35F;
 	private static final float CLIENT_ROTATION_CONVERGED_DOT = 0.999999F;
@@ -134,11 +132,6 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		return angX != 0.0F || angY != 0.0F || angZ != 0.0F;
 	}
 
-	static Vec3 limitLength(Vec3 vector, double maximum) {
-		double lengthSqr = vector.lengthSqr();
-		return lengthSqr > maximum * maximum ? vector.scale(maximum / Math.sqrt(lengthSqr)) : vector;
-	}
-
 	private static float spinSpeedSqr(float angX, float angY, float angZ) {
 		return angX * angX + angY * angY + angZ * angZ;
 	}
@@ -153,50 +146,8 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		return Mth.clamp(value, -MAX_ANGULAR_SPEED_DEG, MAX_ANGULAR_SPEED_DEG);
 	}
 
-	private static boolean overlapsFootprint(AABB first, AABB second) {
-		return !(first.maxX > second.minX)
-				|| !(first.minX < second.maxX)
-				|| !(first.maxZ > second.minZ)
-				|| !(first.minZ < second.maxZ);
-	}
-
-	private static double contactInverseInertia(OrientedBox box) {
-		return 0.25 / Math.max(0.02, box.halfExtents().lengthSqr() / 3.0);
-	}
-
-	private static double supportFraction(OrientedBox moving, OrientedBox support, Vec3 down, double referenceDrop) {
-		double earliest = Double.POSITIVE_INFINITY;
-		for (OrientedBox part : moving.parts()) {
-			for (OrientedBox surface : support.parts()) {
-				if (part.center().y - referenceDrop <= surface.center().y) {
-					continue;
-				}
-				double hit = part.sweep(surface, down);
-				if (hit <= 0.0 || hit > 1.0 || hit >= earliest) {
-					continue;
-				}
-				Vec3 normal = part.move(down.scale(hit).add(0.0, -BLOCK_MTV_SKIN, 0.0)).minimumTranslationVector(surface);
-				if (normal != null && normal.y > UPWARD_NORMAL_RATIO * normal.length()) {
-					earliest = hit;
-				}
-			}
-		}
-		return earliest;
-	}
-
 	private static boolean finite(Vec3 vector) {
 		return Double.isFinite(vector.lengthSqr());
-	}
-
-	static Vec3 contactVelocity(Entity other) {
-		if (!(other instanceof Player player)) {
-			return other.getDeltaMovement();
-		}
-		Vec3 travel = player.position().subtract(player.xo, player.yo, player.zo);
-		if (travel.lengthSqr() > 1.0) {
-			return Vec3.ZERO;
-		}
-		return limitLength(travel, 0.38);
 	}
 
 	private boolean hasContactState() {
@@ -1279,12 +1230,12 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		if (support instanceof PhysicsPropEntity || ownShape.isHollow() || supportShape.isHollow()) {
 			OrientedBox previousSupport = supportShape.move(delta.scale(-1.0));
 			Vec3 rise = new Vec3(0.0, SUPPORT_REACH, 0.0);
-			if (!Double.isFinite(supportFraction(ownShape.move(rise), previousSupport, rise.scale(-2.0), rise.y))) {
+			if (!Double.isFinite(PropContacts.supportFraction(ownShape.move(rise), previousSupport, rise.scale(-2.0), rise.y))) {
 				return false;
 			}
 		} else {
 			if (Math.abs(own.minY - previous.maxY) > SUPPORT_REACH
-					|| overlapsFootprint(own, previous) || overlapsFootprint(own, surface)) {
+					|| PropContacts.separateFootprints(own, previous) || PropContacts.separateFootprints(own, surface)) {
 				return false;
 			}
 		}
@@ -1341,7 +1292,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 			}
 			OrientedBox probe = OrientedBox.fromAabb(riderBox.move(0.0, -CARRY_PROBE_DEPTH, 0.0));
 			Vec3 mtv = probe.minimumTranslationVector(prevObb);
-			if (mtv != null && mtv.y > UPWARD_NORMAL_RATIO * mtv.length() && !dependsOnGlueAnchor(rider)) {
+			if (mtv != null && mtv.y > PropContacts.UPWARD_NORMAL_RATIO * mtv.length() && !dependsOnGlueAnchor(rider)) {
 				rider.move(MoverType.SELF, delta);
 				if (delta.y < 0.0) {
 					rider.resetFallDistance();
@@ -1382,7 +1333,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 				continue;
 			}
 			Vec3 normal = mtv.normalize();
-			boolean sideContact = Math.abs(normal.y) <= UPWARD_NORMAL_RATIO;
+			boolean sideContact = Math.abs(normal.y) <= PropContacts.UPWARD_NORMAL_RATIO;
 			if (prop == null && !sideContact && !(EntityMovementContacts.yieldsToOrdinaryEntities(this)
 					&& EntityMovementContacts.canCollide(this, other))) {
 				continue;
@@ -1407,7 +1358,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 				Vec3 away = contactBox.center().subtract(otherContact.center());
 				Vec3 horizontal = new Vec3(away.x, 0.0, away.z);
 				if (horizontal.lengthSqr() < 1.0E-8) {
-					horizontal = contactVelocity(other).multiply(1.0, 0.0, 1.0);
+					horizontal = PropContacts.contactVelocity(other).multiply(1.0, 0.0, 1.0);
 				}
 				if (horizontal.lengthSqr() < 1.0E-8) {
 					continue;
@@ -1415,7 +1366,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 				normal = horizontal.normalize();
 				mtv = normal.scale(Math.min(0.08, mtv.length()));
 			}
-			Vec3 separation = limitLength(mtv, MAX_CONTACT_SEPARATION).scale(movable ? 0.5 : 1.0);
+			Vec3 separation = PropContacts.limitLength(mtv, MAX_CONTACT_SEPARATION).scale(movable ? 0.5 : 1.0);
 			separateContact(separation, contactBox);
 			if (movable) {
 				prop.separateContact(separation.scale(-1.0), otherContact);
@@ -1426,7 +1377,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 
 	boolean defersToFreeLanding(PhysicsPropEntity other, Vec3 separation) {
 		double vertical = separation.y;
-		if (Math.abs(vertical) <= UPWARD_NORMAL_RATIO * separation.length() || Math.abs(vertical) > SUPPORT_REACH) {
+		if (Math.abs(vertical) <= PropContacts.UPWARD_NORMAL_RATIO * separation.length() || Math.abs(vertical) > SUPPORT_REACH) {
 			return false;
 		}
 		PhysicsPropEntity upper = vertical > 0.0 ? this : other;
@@ -1465,14 +1416,14 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		Vec3 point = box.sharedContactPoint(otherBox, normal);
 		Vec3 lever = point.subtract(box.center());
 		Vec3 otherLever = point.subtract(otherBox.center());
-		Vec3 relative = getDeltaMovement().subtract(contactVelocity(other))
+		Vec3 relative = getDeltaMovement().subtract(PropContacts.contactVelocity(other))
 				.add(angularVelocity().scale(Math.PI / 180.0).cross(lever));
-		double inverseInertia = contactInverseInertia(box);
+		double inverseInertia = PropContacts.contactInverseInertia(box);
 		double otherInverseInertia = 0.0;
 		double inverseMass = 1.0;
 		if (movable != null) {
 			relative = relative.subtract(movable.angularVelocity().scale(Math.PI / 180.0).cross(otherLever));
-			otherInverseInertia = contactInverseInertia(otherBox);
+			otherInverseInertia = PropContacts.contactInverseInertia(otherBox);
 			inverseMass += 1.0;
 		}
 		double closing = relative.dot(normal);
@@ -1487,14 +1438,14 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		Vec3 tangentDirection = tangent.normalize();
 		double tangentMass = inverseMass + lever.cross(tangentDirection).lengthSqr() * inverseInertia
 				+ otherLever.cross(tangentDirection).lengthSqr() * otherInverseInertia;
-		Vec3 impulse = normal.scale(magnitude).subtract(limitLength(tangent.scale(1.0 / tangentMass),
+		Vec3 impulse = normal.scale(magnitude).subtract(PropContacts.limitLength(tangent.scale(1.0 / tangentMass),
 				magnitude * PROP_CONTACT_FRICTION));
 		applyLinearImpulse(impulse);
-		addSpin(limitLength(lever.cross(impulse).scale(Math.toDegrees(inverseInertia)), MAX_CONTACT_TORQUE_DEG));
+		addSpin(PropContacts.limitLength(lever.cross(impulse).scale(Math.toDegrees(inverseInertia)), MAX_CONTACT_TORQUE_DEG));
 		if (movable != null) {
 			Vec3 opposite = impulse.scale(-1.0);
 			movable.applyLinearImpulse(opposite);
-			movable.addSpin(limitLength(otherLever.cross(opposite).scale(Math.toDegrees(otherInverseInertia)),
+			movable.addSpin(PropContacts.limitLength(otherLever.cross(opposite).scale(Math.toDegrees(otherInverseInertia)),
 					MAX_CONTACT_TORQUE_DEG));
 		}
 	}
@@ -1502,7 +1453,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 	@Nullable
 	protected Entity findSupportEntity() {
 		SurfaceContact support = findSurfaceContact(SUPPORT_STEP, 0.0);
-		return support == null || (support.entity instanceof PhysicsPropEntity && support.lift > BLOCK_MTV_SKIN)
+		return support == null || (support.entity instanceof PhysicsPropEntity && support.lift > PropContacts.BLOCK_MTV_SKIN)
 				? null : support.entity;
 	}
 
@@ -1516,7 +1467,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 		for (Entity candidate : candidates) {
 			OrientedBox target = EntityContactBoxes.at(candidate);
 			double hit = candidate instanceof PhysicsPropEntity || start.isHollow() || target.isHollow()
-					? supportFraction(start, target, down, raise - descent)
+					? PropContacts.supportFraction(start, target, down, raise - descent)
 					: start.sweep(target, down);
 			if (hit > 0.0 && hit <= 1.0) {
 				double lift = raise + down.y * hit;
@@ -1551,7 +1502,7 @@ public abstract class PhysicsPropEntity extends Entity implements IPhysicsBody {
 
 	private boolean hasBlockSupport(OrientedBox box) {
 		var support = FreeMotion.sweep(this, box, new Vec3(0.0, -0.05, 0.0));
-		return support != null && support.normal().y > UPWARD_NORMAL_RATIO;
+		return support != null && support.normal().y > PropContacts.UPWARD_NORMAL_RATIO;
 	}
 
 	@Override
