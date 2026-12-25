@@ -143,6 +143,44 @@ def check_translations():
         reference = slots
 
 
+REGISTRIES = ("Blocks", "Items", "EntityTypes", "BlockEntityTypes", "Sounds", "RecipeSerializers")
+FIELD = re.compile(r"public static final (?:RegistryObject|DeferredItem|DeferredBlock|DeferredHolder|Supplier)"
+                   r"<[^;=]+?>\s+(\w+)\s*=\s*([^;]+);")
+
+
+def registry_ids(text, blocks):
+    entries = {}
+    for field, expression in FIELD.findall(text):
+        literal = re.search(r'"([a-z0-9_./-]+)"', expression)
+        block = re.search(r"YearEchoBlocks\.(\w+)", expression)
+        name = literal[1] if literal else blocks.get(block[1]) if block else None
+        if not name or field in entries or name in entries.values():
+            raise ValueError(f"Missing or duplicate registration: {field} ({name})")
+        entries[field] = name
+    if not entries:
+        raise ValueError("No public registry entries found")
+    return entries
+
+
+def check_registries(targets):
+    folder = JAVA / "registry"
+    expected = {}
+    for root in [SOURCE, *targets]:
+        tables = {}
+        for kind in REGISTRIES:
+            path = folder / f"YearEcho{kind}.java"
+            entries = registry_ids(load(root, path).decode(), tables.get("Blocks", {}))
+            tables[kind] = entries
+            reference = expected.setdefault(kind, entries)
+            if entries != reference:
+                diff = sorted(entries.items() ^ reference.items())
+                raise ValueError(f"Registry mismatch in {root / path}: {diff}")
+        catalog = load(root, folder / "CreativeCatalog.java").decode()
+        missing = tables["Items"].keys() ^ set(re.findall(r"YearEchoItems\.(\w+)", catalog))
+        if missing:
+            raise ValueError(f"Creative catalog mismatch in {root}: {sorted(missing)}")
+
+
 def files(version):
     for path in SHARED:
         yield path, path
@@ -217,7 +255,7 @@ def plan(target, base, *, source=SOURCE, pair=False):
         current = data(raw, path)
         incoming = data(load(source, origin), origin)
         if path in selected:
-            updated = merge_methods(path, selected[path], current, incoming, None)
+            updated = merge_methods(path, selected[path], current, incoming, None, report=not base)
             if updated == current:
                 continue
         elif current == incoming:
@@ -263,6 +301,8 @@ def main():
     peers = {version(p): p for p in targets}
     if len(peers) != len(targets):
         raise ValueError("Only one target per Minecraft version is allowed")
+    if not (args.apply_from or args.pair_from):
+        check_registries(targets)
     changes = []
     if not args.pair_from:
         check_translations()

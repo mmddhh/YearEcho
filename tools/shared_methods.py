@@ -31,7 +31,7 @@ def methods(text):
     return {name: spans[0] for name, spans in matches.items() if len(spans) == 1}
 
 
-def merge_methods(path, names, current, incoming, previous):
+def merge_methods(path, names, current, incoming, previous, *, report=True):
     target = current.decode("utf-8")
     source = incoming.decode("utf-8")
     base = previous.decode("utf-8") if previous is not None else None
@@ -49,7 +49,8 @@ def merge_methods(path, names, current, incoming, previous):
             continue
         if base is not None and (name not in before or existing != base[slice(*before[name])]):
             raise ValueError(f"Shared method diverged: {label}")
-        print(f"  {label}")
+        if report:
+            print(f"  {label}")
         edits.append((start, end, replacement))
     for start, end, replacement in sorted(edits, reverse=True):
         target = target[:start] + replacement + target[end:]
