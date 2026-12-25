@@ -41,6 +41,10 @@ public class YearEcho {
 	}
 
 	public static ResourceLocation id(String path) {
-		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+		return id(MOD_ID, path);
+	}
+
+	public static ResourceLocation id(String namespace, String path) {
+		return ResourceLocation.fromNamespaceAndPath(namespace, path);
 	}
 }
