@@ -1,6 +1,6 @@
 # YearEcho sound sources
 
-All paths below are relative to `assets/yearecho/sounds/`. All 25 files are mono Ogg Vorbis at 44,100 Hz. The source works are dedicated under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), permitting commercial use and adaptation.
+All paths below are relative to `assets/yearecho/sounds/`. The 25 original sound effects are mono Ogg Vorbis at 44,100 Hz. Their source works are dedicated under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), permitting commercial use and adaptation.
 
 ## Field recordings for the Lunar New Year mix
 
@@ -67,3 +67,142 @@ The [Minetest Game credits][tnt] at revision `9e895af6e9feb98332fa1a778001442f56
 [engine]: https://opengameart.org/content/rocket-engine
 [thruster]: https://opengameart.org/content/thruster
 [fireplace]: https://opengameart.org/content/fireplace-sound-loop
+
+## Instrument samples
+
+See `GUZHENG-CREDITS.txt` and `INSTRUMENT-CREDITS.txt` in the JAR for authors, source links, licenses and edits. The percussion entries list the original recordings and the SoundFont adaptation respectively.
+
+| Path | Source | License |
+| --- | --- | --- |
+| `guzheng/a2.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/a3.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/a4.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/b2.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/b3.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/b4.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/c2.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/c3.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/c4.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/d2.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/d3.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/d4.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/e2.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/e3.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/e4.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/f2.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/f3.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/f4.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/g2.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/g3.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `guzheng/g4.ogg` | Pufermufin / XSXB-Band-Samples | CC0 1.0 |
+| `erhu_stac/a3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/a4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/a5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/b3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/b4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/b5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/c3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/c4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/c5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/d3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/d4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/d5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/e3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/e4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/e5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/f3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/f4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/f5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/g3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/g4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_stac/g5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/a3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/a4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/a5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/b3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/b4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/b5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/c3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/c4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/c5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/d3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/d4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/d5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/e3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/e4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/e5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/f3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/f4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/f5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/g3.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/g4.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `erhu_sus/g5.ogg` | Aliexpress Erhu | CC0 1.0 |
+| `suona/a4.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/a5.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/a6.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/b4.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/b5.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/b6.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/c4.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/c5.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/c6.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/d4.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/d5.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/d6.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/e4.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/e5.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/e6.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/f4.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/f5.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/f6.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/g4.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/g5.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `suona/g6.ogg` | VSCO 2 CE oboe | CC0 1.0 |
+| `dizi/a4.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/a5.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/a6.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/b4.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/b5.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/b6.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/c4.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/c5.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/c6.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/d4.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/d5.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/d6.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/e4.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/e5.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/e6.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/f4.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/f5.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/f6.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/g4.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/g5.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi/g6.ogg` | Dizi-SUTD-Membrane-v2 | CC BY 4.0 |
+| `dizi_fast/a4.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/a5.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/a6.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/b4.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/b5.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/b6.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/c4.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/c5.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/c6.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/d4.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/d5.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/d6.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/e4.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/e5.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/e6.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/f4.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/f5.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/f6.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/g4.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/g5.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `dizi_fast/g6.ogg` | Dizi-SUTD-Membrane-v2, trimmed attack | CC BY 4.0 |
+| `daluo/daluo_44.ogg` | Beijing Opera Percussion / Jingju-Percussion-CCBY3-v2 | CC BY 4.0 / CC BY 3.0 |
+| `daluo/daluo_45.ogg` | Beijing Opera Percussion / Jingju-Percussion-CCBY3-v2 | CC BY 4.0 / CC BY 3.0 |
+| `naobo/naobo_24.ogg` | Beijing Opera Percussion / Jingju-Percussion-CCBY3-v2 | CC BY 4.0 / CC BY 3.0 |
+| `naobo/naobo_57.ogg` | Beijing Opera Percussion / Jingju-Percussion-CCBY3-v2 | CC BY 4.0 / CC BY 3.0 |
+| `xiaoluo/xiaoluo_26.ogg` | Beijing Opera Percussion / Jingju-Percussion-CCBY3-v2 | CC BY 4.0 / CC BY 3.0 |
+| `xiaoluo/xiaoluo_62.ogg` | Beijing Opera Percussion / Jingju-Percussion-CCBY3-v2 | CC BY 4.0 / CC BY 3.0 |

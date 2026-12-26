@@ -429,9 +429,19 @@ public class FixtureChecks {
 	}
 	private static void checkSounds() throws IOException {
 		var definitions = read("sounds");
-		var expected = Set.of("ignite", "burn", "sparkler", "firecracker_pop", "firecracker_large_blast",
+		var effects = Set.of("ignite", "burn", "sparkler", "firecracker_pop", "firecracker_large_blast",
 				"firecracker_snap", "firecracker_string_pop", "firework_launch", "firework_burst",
 				"rocket_chair_ignition", "rocket_chair_thrust", "rocket_chair_boost", "rocket_chair_overheat");
+		var expected = new HashSet<>(effects);
+		var scales = Map.of("guzheng", 2, "erhu_sus", 3, "erhu_stac", 3, "dizi", 4, "dizi_fast", 4, "suona", 4);
+		scales.forEach((instrument, first) -> {
+			for (int octave = first; octave < first + 3; octave++) {
+				for (char note : "cdefgab".toCharArray()) {
+					expected.add(instrument + "." + note + octave);
+				}
+			}
+		});
+		expected.addAll(Set.of("daluo.hit", "xiaoluo.low", "xiaoluo.high", "naobo.low", "naobo.high"));
 		if (!expected.equals(definitions.keySet())) {
 			throw new AssertionError("Unexpected sound events: " + definitions.keySet());
 		}
@@ -448,7 +458,8 @@ public class FixtureChecks {
 			int variants = switch (name) {
 				case "firecracker_pop", "firecracker_string_pop" -> 3;
 				case "rocket_chair_ignition", "rocket_chair_boost", "rocket_chair_overheat" -> 1;
-				default -> 2;
+				case "daluo.hit" -> 2;
+				default -> effects.contains(name) ? 2 : 1;
 			};
 			if (sounds.size() != variants) { throw new AssertionError("Wrong variant count: " + name); }
 			for (var entry : sounds) {
@@ -457,8 +468,13 @@ public class FixtureChecks {
 					throw new AssertionError("Foreign or duplicate sound: " + sound);
 				}
 				String path = sound.substring(sound.indexOf(':') + 1) + ".ogg";
-				if (credits.lines().noneMatch(line -> line.startsWith("| `" + path + "` |") && line.endsWith("| CC0 1.0 |"))) {
-					throw new AssertionError("Missing CC0 credit: " + path);
+				String license = switch (name.split("[.]", 2)[0]) {
+					case "dizi", "dizi_fast" -> "CC BY 4.0";
+					case "daluo", "xiaoluo", "naobo" -> "CC BY 4.0 / CC BY 3.0";
+					default -> "CC0 1.0";
+				};
+				if (credits.lines().noneMatch(line -> line.startsWith("| `" + path + "` |") && line.endsWith("| " + license + " |"))) {
+					throw new AssertionError("Missing " + license + " credit: " + path);
 				}
 				try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "sounds/" + path)) {
 					if (input == null) { throw new AssertionError("Missing sound: " + path); }
