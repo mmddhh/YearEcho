@@ -480,7 +480,8 @@ public class FixtureChecks {
 					if (input == null) { throw new AssertionError("Missing sound: " + path); }
 					try (var stream = new JOrbisAudioStream(input)) {
 						var format = stream.getFormat();
-						if (format.getChannels() != 1 || format.getSampleRate() != 44100) {
+						int expectedRate = name.startsWith("guzheng.") ? 48000 : 44100;
+						if (format.getChannels() != 1 || format.getSampleRate() != expectedRate) {
 							throw new AssertionError(path + " has unexpected format " + format);
 						}
 						int samples = stream.readAll().remaining() / format.getFrameSize();
