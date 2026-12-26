@@ -1,0 +1,26 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.yearecho.pyro.burn": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "body": {
+          "position": ["(query.yearecho_ignited * (0.18 + 0.82 * query.yearecho_urgency)) * (0.12 * math.sin(query.life_time * 1260 + 360 * query.yearecho_fuse_progress) + 0.1 * query.yearecho_urgency * math.sin(query.life_time * 3250))", 0, "(query.yearecho_ignited * (0.18 + 0.82 * query.yearecho_urgency)) * 0.11 * math.cos(query.life_time * 2170)"],
+          "rotation": ["(query.yearecho_ignited * (0.18 + 0.82 * query.yearecho_urgency)) * 1.7 * math.sin(query.life_time * 3250)", 0, "(query.yearecho_ignited * (0.18 + 0.82 * query.yearecho_urgency)) * 2.2 * math.sin(query.life_time * 1260 + 360 * query.yearecho_fuse_progress)"],
+          "scale": ["1 + query.yearecho_ignited * (0.006 * math.sin(query.life_time * 1260 + 360 * query.yearecho_fuse_progress) + query.yearecho_urgency * (0.067 + 0.012 * math.sin(query.life_time * 3250)))", "1 + query.yearecho_ignited * (0.006 * math.sin(query.life_time * 1260 + 360 * query.yearecho_fuse_progress) + query.yearecho_urgency * (0.067 + 0.012 * math.sin(query.life_time * 3250)))", "1 + query.yearecho_ignited * (0.006 * math.sin(query.life_time * 1260 + 360 * query.yearecho_fuse_progress) + query.yearecho_urgency * (0.067 + 0.012 * math.sin(query.life_time * 3250)))"]
+        }
+      }
+    },
+    "animation.yearecho.pyro.recoil": {
+      "loop": false,
+      "animation_length": 0.3,
+      "bones": {
+        "root": {
+          "scale": ["1 + 0.06 * query.yearecho_recoil * math.cos((1 - query.yearecho_recoil) * 360)", "1 - 0.13 * query.yearecho_recoil * math.cos((1 - query.yearecho_recoil) * 360)", "1 + 0.06 * query.yearecho_recoil * math.cos((1 - query.yearecho_recoil) * 360)"],
+          "position": [0, "-0.45 * query.yearecho_recoil * math.cos((1 - query.yearecho_recoil) * 360)", 0]
+        }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-public final class FirecrackerTrajectoryUtil {
+public class FirecrackerTrajectoryUtil {
 	public static final double SURFACE_OFFSET = 0.0625;
 	public static final double NORMAL_RESTITUTION = 0.15;
 	private static final int FULL_CHARGE_TICKS = 20;
@@ -26,7 +26,7 @@ public final class FirecrackerTrajectoryUtil {
 	}
 
 	public static Vec3 bounceVelocity(Vec3 velocity, Direction face) {
-		Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
+		Vec3 normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
 		double normalSpeed = velocity.dot(normal);
 		Vec3 normalComponent = normal.scale(normalSpeed);
 		Vec3 tangentComponent = velocity.subtract(normalComponent);

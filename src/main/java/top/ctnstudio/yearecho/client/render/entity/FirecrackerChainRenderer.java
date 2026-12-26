@@ -1,59 +1,29 @@
 package top.ctnstudio.yearecho.client.render.entity;
 
-import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
+import net.minecraft.resources.ResourceLocation;
+import top.ctnstudio.yearecho.client.decoration.SparklerModel;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 
-public final class FirecrackerChainRenderer extends GeoEntityRenderer<FirecrackerChainEntity> {
-
+public class FirecrackerChainRenderer extends EntityRenderer<FirecrackerChainEntity> {
 	public FirecrackerChainRenderer(EntityRendererProvider.Context context) {
-		super(context, new SimpleGeoModel<>("firecracker_chain"));
-		this.shadowRadius = 0.22F;
+		super(context);
+		shadowRadius = 0.22F;
 	}
 
 	@Override
-	protected void applyRotations(
-			FirecrackerChainEntity animatable,
-			PoseStack poseStack,
-			float ageInTicks,
-			float rotationYaw,
-			float partialTick,
-			float nativeScale) {
-		double pivot = EntityContactBoxes.pivotY(animatable);
-		poseStack.translate(0.0, pivot, 0.0);
-		poseStack.mulPose(EntityContactBoxes.rotation(animatable, partialTick));
-		poseStack.translate(0.0, -pivot, 0.0);
+	public void render(FirecrackerChainEntity entity, float yaw, float partialTick, PoseStack poses,
+	                   MultiBufferSource buffers, int light) {
+		SparklerModel.renderChain(entity, partialTick, poses, buffers, light);
+		super.render(entity, yaw, partialTick, poses, buffers, light);
 	}
 
 	@Override
-	public void preRender(
-			PoseStack poseStack,
-			FirecrackerChainEntity animatable,
-			BakedGeoModel model,
-			@Nullable MultiBufferSource bufferSource,
-			@Nullable VertexConsumer buffer,
-			boolean isReRender,
-			float partialTick,
-			int packedLight,
-			int packedOverlay,
-			int colour) {
-		super.preRender(poseStack, animatable, model, bufferSource, buffer, isReRender,
-				partialTick, packedLight, packedOverlay, colour);
-		int popped = animatable.getPoppedCount();
-		for (int index = 0; index < FirecrackerChainEntity.STRING_CRACKER_COUNT; index++) {
-			GeoBone bone = model.getBone(FireworkLocators.segment(index)).orElse(null);
-			if (bone != null) {
-				bone.setHidden(index < popped);
-			}
-		}
+	public ResourceLocation getTextureLocation(FirecrackerChainEntity entity) {
+		return ModGeoResources.texture("firecracker_chain");
 	}
 }

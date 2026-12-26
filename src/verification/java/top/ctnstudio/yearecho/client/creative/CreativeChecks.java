@@ -1,64 +1,57 @@
 package top.ctnstudio.yearecho.client.creative;
 
 import com.google.gson.JsonParser;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.CreativeModeTab;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.api.creative.CreativeTabLayout;
+
+import javax.imageio.ImageIO;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-public final class CreativeChecks {
+public class CreativeChecks {
 	public static void run() throws IOException {
-		checkSidebar();
+		checkBanners();
 		checkModels();
+		checkModelParent("firework/rocket_chair", "minecraft:builtin/entity");
+		for (String variant : List.of("oak", "bamboo")) {
+			checkTexture("gui/rocket_chair_" + variant, 64);
+			checkTexture("entity/firework/rocket_chair_" + variant, 128);
+			checkModelParent(variant + "_rocket_chair", YearEcho.MOD_ID + ":item/firework/rocket_chair");
+		}
 	}
 
-	private static void checkSidebar() {
-		var state = new CreativeTabScreenState();
-		var tab = CreativeModeTab.builder().build();
-		var layout = CreativeTabLayout.builder();
-		for (int index = 0; index < 11; index++) {
-			var label = Component.literal(Integer.toString(index));
-			layout.filter(label, label, stack -> true);
-			if (index == 3) {
-				state.activate(tab, layout.build(), List.of());
-				check(state.buttons().size() == 5, "Four filters should not require paging");
-				check(state.visibleItems().isEmpty(), "Empty menu was padded");
-				var toggles = CreativeTabLayout.builder().toggleFilters();
-				for (var filter : layout.build().filters()) {
-					toggles.filter(filter.label(), filter.title(), filter::matches);
-				}
-				state.activate(tab, toggles.build(), List.of());
-				check(state.buttons().size() == 4, "Toggle filters must not display an extra All button");
-				check(state.activateControl(0) && state.buttons().get(0).selected, "First filter not selected");
-				check(state.activateControl(0) && state.buttons().stream().noneMatch(button -> button.selected),
-						"Second click should show all items");
-				check(CreativeSidebar.hitTest(60, 56, 4, state.sidebarWidth(), 4, 75) == 0, "Wide label not clickable");
+	private static void checkModelParent(String item, String parent) throws IOException {
+		String path = "/assets/" + YearEcho.MOD_ID + "/models/item/" + item + ".json";
+		try (var stream = CreativeChecks.class.getResourceAsStream(path)) {
+			check(stream != null, "Missing model " + item);
+			var model = JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
+			check(parent.equals(model.get("parent").getAsString()), "Wrong model parent for " + item);
+		}
+	}
+
+	private static void checkTexture(String path, int size) throws IOException {
+		try (var stream = CreativeChecks.class.getResourceAsStream("/assets/" + YearEcho.MOD_ID + "/textures/" + path + ".png")) {
+			check(stream != null, "Missing texture " + path);
+			var image = ImageIO.read(stream);
+			check(image.getWidth() == size && image.getHeight() == size, "Wrong texture size " + path);
+		}
+	}
+	private static void checkBanners() throws IOException {
+		check(CreativeTabScreenState.nextRow(0) == 0 && CreativeTabScreenState.nextRow(9) == 1
+				&& CreativeTabScreenState.nextRow(10) == 2, "Creative row alignment");
+		for (String id : List.of("fireworks", "decoration", "food", "other")) {
+			String path = "/assets/" + YearEcho.MOD_ID + "/textures/gui/creative/" + id + ".png";
+			try (var stream = CreativeChecks.class.getResourceAsStream(path)) {
+				check(stream != null, "Missing banner " + id);
+				var banner = ImageIO.read(stream);
+				check(banner.getWidth() == 162 && banner.getHeight() == 36, "Wrong banner dimensions " + id);
 			}
 		}
-		state.activate(tab, layout.build(), List.of());
-		check(state.activateControl(2), "Choosing a different filter must refresh the menu");
-		check(!state.activateControl(6), "Paging filters must not reset the menu");
-		check(state.buttons().get(1).target == 5, "Second filter page starts at the wrong index");
-		int count = state.buttons().size();
-		int left = CreativeSidebar.left(60, state.sidebarWidth());
-		check(left + CreativeSidebar.WIDTH <= 60, "Sidebar overlaps inventory");
-		for (int row = 0; row < count; row++) {
-			int top = CreativeSidebar.top(56, count, row);
-			check(CreativeSidebar.hitTest(60, 56, count, state.sidebarWidth(), left, top) == row, "Button hit mismatch");
-			check(CreativeSidebar.hitTest(60, 56, count, state.sidebarWidth(), left, top + CreativeSidebar.HEIGHT) == -1, "Gap is clickable");
-		}
-		check(CreativeSidebar.hitTest(60, 56, count, state.sidebarWidth(), 245, 166) == -1, "Right pager still captures clicks");
-		check(!state.activateControl(7) && state.buttons().size() == 3, "Last filter page is incorrect");
-		check(!state.activateControl(2) && !state.activateControl(6), "Going back refreshed the menu");
-		check(state.buttons().get(2).selected, "Paging changed the active filter");
 	}
-
 	private static void checkModels() throws IOException {
 		var root = CreativeChecks.class.getResource("/assets/" + YearEcho.MOD_ID + "/");
 		check(root != null, "Missing assets on verification classpath");
@@ -78,8 +71,9 @@ public final class CreativeChecks {
 			}
 		}
 	}
-
 	private static void check(boolean condition, String message) {
-		if (!condition) throw new AssertionError(message);
+		if (!condition) {
+			throw new AssertionError(message);
+		}
 	}
 }

@@ -9,7 +9,7 @@ layout(std430,binding=1) readonly buffer Tasks { int work[]; };
 layout(std430,binding=3) readonly buffer OutputGrains { Grain grains[]; };
 layout(std430,binding=4) buffer Coverage { uint marks[]; };
 layout(std430,binding=5) readonly buffer Environment { float data[]; };
-// One bit per four-block tile around the camera. 72 covers a 128-block radius plus a prefetch margin.
+// 相机周围每个四格分区占一位。边长 72 个分区可覆盖 128 格半径并留出预取空间。
 uniform int positionOffset;
 uniform int boundsOffset;
 uniform mat4 viewProjection;
@@ -32,11 +32,11 @@ void main() {
     if(speed.y< -1e8)return;
     int page=header+owner*3;
     if(positionOffset>0 && speed.x>=-1e8) {
-        // Compact local coordinates are copied only for occasional, fence-backed archive samples.
+        // 只有间歇执行带同步栅栏的存档采样时，才复制压缩后的局部坐标。
         int at=positionOffset+2*(int(group.ranges.x)+local);
         uvec3 xyz=uvec3(ivec3(clamp(round(grain.pose.xyz*4.),vec3(-32767),vec3(32767)))) & 65535u;
         marks[at]=xyz.x|(xyz.y<<16);
-        // Face codes share the spare high bits of the occupancy word.
+        // 用占用标记字中空闲的高位存储面编号。
         float attachment=history[int(grain.pose.w)].surface.y;
         uint face=uint(clamp(-attachment,0.,4.));
         marks[at+1]=xyz.z|65536u|(face<<17);
@@ -44,7 +44,7 @@ void main() {
     if(speed.x< -1e8){ atomicOr(marks[page],3u);return; }
     vec3 relative=group.origin.xyz+grain.pose.xyz/16.;
     if(boundsOffset>0) {
-        // Both signs give camera-relative bounds in the same asynchronous sample.
+        // 同时记录正负两个方向的值，一次异步采样即可取得相对相机的上下界。
         vec4 clip=viewProjection*vec4(relative,1.);
         if(all(lessThanEqual(abs(clip.xyz),vec3(clip.w+.27))))atomicAdd(marks[boundsOffset+6],1u);
         if(dot(speed,speed)>100.)atomicAdd(marks[boundsOffset+7],1u);

@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=east": {
-      "model": "yearecho:block/festival/caishen_statue",
+      "model": "yearecho:block/decoration/caishen_statue",
       "y": 90
     },
     "facing=north": {
-      "model": "yearecho:block/festival/caishen_statue"
+      "model": "yearecho:block/decoration/caishen_statue"
     },
     "facing=south": {
-      "model": "yearecho:block/festival/caishen_statue",
+      "model": "yearecho:block/decoration/caishen_statue",
       "y": 180
     },
     "facing=west": {
-      "model": "yearecho:block/festival/caishen_statue",
+      "model": "yearecho:block/decoration/caishen_statue",
       "y": 270
     }
   }

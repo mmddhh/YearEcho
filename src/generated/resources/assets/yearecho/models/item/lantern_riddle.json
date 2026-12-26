@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/lantern_riddle"
+    "layer0": "yearecho:item/tradition/lantern_riddle"
   }
 }

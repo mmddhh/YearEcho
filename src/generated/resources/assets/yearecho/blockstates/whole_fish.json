@@ -1,16 +1,16 @@
 {
   "variants": {
     "servings=1": {
-      "model": "yearecho:block/festival/whole_fish_1"
+      "model": "yearecho:block/food/whole_fish_1"
     },
     "servings=2": {
-      "model": "yearecho:block/festival/whole_fish_2"
+      "model": "yearecho:block/food/whole_fish_2"
     },
     "servings=3": {
-      "model": "yearecho:block/festival/whole_fish_3"
+      "model": "yearecho:block/food/whole_fish_3"
     },
     "servings=4": {
-      "model": "yearecho:block/festival/whole_fish_4"
+      "model": "yearecho:block/food/whole_fish_4"
     }
   }
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "yearecho:item/gui/common/flat",
+  "textures": {
+    "layer0": "yearecho:item/tool/broom"
+  }
+}

@@ -5,11 +5,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
+import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
-public final class FuseWireColorEvents {
+public class FuseWireColorEvents {
 	@SubscribeEvent
 	public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
 		event.register((state, level, pos, tintIndex) ->

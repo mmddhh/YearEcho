@@ -1,19 +1,19 @@
 package top.ctnstudio.yearecho.data.client.lang;
 
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.creative.CreativeTabLayout;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.data.server.advancement.ModAdvancementProvider;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoCreativeModeTabs;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
-public final class ZhCnLanguageProvider extends LanguageProvider {
+public class ZhCnLanguageProvider extends LanguageProvider {
 	public ZhCnLanguageProvider(PackOutput output) {
 		super(output, YearEcho.MOD_ID, "zh_cn");
 	}
@@ -95,6 +95,16 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("ensemble.yearecho.fill_on", "空缺声部：自动补演");
 		add("ensemble.yearecho.fill_off", "空缺声部：静音");
 		add("ensemble.yearecho.beat", "准备 · %s");
+		addConfigurationAndGrains();
+		addItemsAndEntities();
+		addAdvancements();
+		addFestivalGuideAndTools();
+		addOperationHints();
+		addFireworkWorkbench();
+		addCreativeTabsAndMessages();
+	}
+
+	private void addConfigurationAndGrains() {
 		add("yearecho.configuration.title", "年声送福配置");
 		add("yearecho.configuration.section.yearecho.client.toml", "客户端配置");
 		add("yearecho.configuration.section.yearecho.client.toml.title", "年声送福客户端配置");
@@ -111,21 +121,22 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("yearecho.configuration.range.tooltip", "控制精细碰撞距离。远处简化求解或暂停模拟，设为 0 时按画质等级调整。");
 		add("yearecho.configuration.adaptive", "自动降档");
 		add("yearecho.configuration.adaptive.tooltip", "持续卡顿时缩短精细碰撞距离，帧率稳定后逐步恢复。");
-		add(YearEchoBlocks.FIREWORK_TUBE_LARGE.get(), "大礼花");
-		add(YearEchoBlocks.FIRECRACKER_BIG_RED.get(), "大地红");
+		add(YearEchoItems.FIREWORK_TUBE_LARGE.get(), "大礼花");
+		add(YearEchoItems.BIG_RED_FIRECRACKER.get(), "大地红");
+		add(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), "大地红");
 		add(YearEchoBlocks.CAISHEN_PRINT.get(), "财神门画");
 		add(YearEchoBlocks.CAISHEN_STATUE.get(), "财神像");
 		add(YearEchoBlocks.COUPLET_BANNER.get(), "横批");
 		add(YearEchoBlocks.VERTICAL_COUPLET.get(), "竖联");
 		add(YearEchoBlocks.YELLOW_FUSE.get(), "黄色引线");
-		add(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get(), "礼花");
+		add(YearEchoItems.FIREWORK_TUBE_NORMAL.get(), "礼花");
 		add(YearEchoBlocks.FESTIVAL_LANTERN.get(), "灯笼");
 		add(YearEchoBlocks.MEDIUM_RED_LANTERN.get(), "中号灯笼");
 		add(YearEchoBlocks.LARGE_RED_LANTERN.get(), "大号灯笼");
 		add(YearEchoBlocks.MEDIUM_FESTIVAL_LANTERN.get(), "中号灯笼");
 		add(YearEchoBlocks.LARGE_FESTIVAL_LANTERN.get(), "大号灯笼");
-		add(YearEchoBlocks.FIRECRACKER_NORMAL.get(), "鞭炮");
-		add(YearEchoBlocks.FIRECRACKER_CHAIN.get(), "挂鞭");
+		add(YearEchoItems.FIRECRACKER_NORMAL.get(), "鞭炮");
+		add(YearEchoItems.FIRECRACKER_CHAIN.get(), "挂鞭");
 		add(YearEchoBlocks.FU.get(), "福");
 		add(YearEchoBlocks.GREEN_FUSE.get(), "绿色引线");
 		add(YearEchoBlocks.GUZHENG_STAND.get(), "琴架");
@@ -136,22 +147,18 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoItems.DUSTPAN.get(), "簸箕");
 		add(YearEchoBlocks.DUSTPAN.get(), "簸箕");
 		add(YearEchoBlocks.TRASH_BIN.get(), "垃圾桶");
-		add("grain.yearecho.help.broom", "右键挥扫，潜行聚拢，副手簸箕接取。按住 Ctrl 滚轮调范围");
-		add("grain.yearecho.help.grain_shovel", "副手持雪、沙、沙砾或混凝土粉末。右键撒料，潜行细撒，左键抛撒，Ctrl 滚轮调量");
-		add("grain.yearecho.help.dustpan", "长按倾倒，潜行放置，空手取回。副手持握可配合扫把");
-		add("grain.yearecho.help.iron_basin", "空盆右键正放，潜行倒扣。装料后长按倾倒，潜行正放。空手取回");
 		add("grain.yearecho.radius", "清扫半径 %s 格");
 		add("grain.yearecho.rate", "每次 %s 粒");
-		add("grain.yearecho.space", "已装 %s · 剩余容量 %s");
 		add("grain.yearecho.clear.all", "已清除当前维度的全部散料和碎纸");
 		add("grain.yearecho.clear.snow", "已清除当前维度的散雪和贴墙雪");
 		add("grain.yearecho.clear.sand", "已清除当前维度的沙、沙砾和混凝土粉末");
 		add("grain.yearecho.clear.paper", "已清除当前维度的散落的鞭炮碎纸");
-		add("grain.yearecho.paper", "鞭炮碎纸");
-		add("grain.yearecho.share", "%s × %s（%s%%）");
 		add("grain.yearecho.sample", "副手放入雪、沙、沙砾或混凝土粉末，撒料不消耗样本");
+	}
+
+	private void addItemsAndEntities() {
 		add(YearEchoItems.LIGHTER.get(), "打火机");
-		add(YearEchoBlocks.FIRECRACKER_MATCH.get(), "擦炮");
+		add(YearEchoItems.FIRECRACKER_MATCH.get(), "擦炮");
 		add(YearEchoBlocks.PAPER_CUT.get(), "窗花");
 		add(YearEchoBlocks.POON_CHOI.get(), "盆菜");
 		add(YearEchoBlocks.QIN_QIONG_PRINT.get(), "秦琼门画");
@@ -159,7 +166,8 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.RICE_CAKE.get(), "年糕");
 		add(YearEchoBlocks.RED_FUSE.get(), "红色引线");
 		add(YearEchoBlocks.WHITE_FUSE.get(), "白色引线");
-		add(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get(), "二踢脚");
+		add(YearEchoItems.FIRECRACKER_TWO_STAGE.get(), "二踢脚");
+		add(YearEchoBlocks.PORCELAIN_PLATE.get(), "青花瓷盘");
 		add(YearEchoBlocks.WHOLE_FISH.get(), "整鱼");
 		add(YearEchoBlocks.YUCHI_GONG_PRINT.get(), "尉迟恭门画");
 		add(YearEchoBlocks.ZHONG_KUI_PRINT.get(), "钟馗门画");
@@ -223,7 +231,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), "大礼花");
 		add(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), "摔炮");
 		add(YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), "二踢脚");
+	}
 
+	private void addAdvancements() {
 		add(ModAdvancementProvider.titleKey("lantern_and_couplet"), "张灯结彩");
 		add(ModAdvancementProvider.descriptionKey("lantern_and_couplet"), "挂起红灯笼，成套贴好春联与福字");
 		add(ModAdvancementProvider.titleKey("door_god_ward"), "门神镇宅");
@@ -275,9 +285,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.titleKey("chain_container_blast"), "火烧连营");
 		add(ModAdvancementProvider.descriptionKey("chain_container_blast"), "由一次爆炸连锁引爆至少 3 个装有烟花爆竹的容器。");
 		add(ModAdvancementProvider.titleKey("rain_snow_dud"), "扫兴哑炮");
-		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "在雨天或雪地中点燃未上蜡的鞭炮，使其被雨雪浇灭哑火（引导玩家使用蜜脾上蜡防水）。");
-		add(ModAdvancementProvider.titleKey("sparkler_relight"), "死灰复燃");
-		add(ModAdvancementProvider.descriptionKey("sparkler_relight"), "将一根中途被水熄灭、仍有剩余燃烧时长的仙女棒重新点燃。");
+		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "让未上蜡的鞭炮被雨水浇灭，或在细雪方块中哑火。");
 		add(ModAdvancementProvider.titleKey("flame_bow_auto_ignite"), "烈焰穿杨");
 		add(ModAdvancementProvider.descriptionKey("flame_bow_auto_ignite"), "使用带有「火矢」附魔的弓，直接将副手中未点燃的普通鞭炮自动点燃并射出。");
 		add(ModAdvancementProvider.titleKey("long_range_snap_hit"), "百步穿炮");
@@ -304,6 +312,58 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("upside_down_fu"), "空手转动福字两次，倒贴迎福。“福倒”谐音“福到”。");
 		add(ModAdvancementProvider.titleKey("brush_write_couplet"), "笔墨传薪");
 		add(ModAdvancementProvider.descriptionKey("brush_write_couplet"), "使用毛笔在红纸装饰上亲手书写或绘制并保存一幅作品。挥毫泼墨写春联，感受传统书法艺术。");
+	}
+
+	private void addOperationHints() {
+		add("tooltip.yearecho.controls.aim", "潜行空手%1$s，让烟花朝向你");
+		add("tooltip.yearecho.controls.amount", "Ctrl + 滚轮调量");
+		add("tooltip.yearecho.controls.basin", "%2$s + %1$s倒扣，自动对准附近鞭炮");
+		add("tooltip.yearecho.controls.bench", "主手持烟花%1$s编辑燃放程序");
+		add("tooltip.yearecho.controls.broom", "%1$s挥扫，%2$s聚拢");
+		add("tooltip.yearecho.controls.brush", "%1$s已放置的纸张，打开编辑界面");
+		add("tooltip.yearecho.controls.bucket", "潜行%1$s倒扣，空手%1$s回正");
+		add("tooltip.yearecho.controls.burner", "手持香%1$s插香");
+		add("tooltip.yearecho.controls.burning", "已点燃 · 长按%1$s，松手投出");
+		add("tooltip.yearecho.controls.chain", "可悬挂，副手持黏液球可黏附");
+		add("tooltip.yearecho.controls.envelope", "%1$s装入礼物、写祝福");
+		add("tooltip.yearecho.controls.exit", "%2$s离椅，潜行空手%1$s收回");
+		add("tooltip.yearecho.controls.fuel", "燃料：火药、烈焰粉、烟花火箭");
+		add("tooltip.yearecho.controls.heat", "越热越快，过热或跳机会失控");
+		add("tooltip.yearecho.controls.ignite", "副手持火源%1$s点燃");
+		add("tooltip.yearecho.controls.incense", "点燃后可引燃鞭炮，也可插入香炉");
+		add("tooltip.yearecho.controls.light_place", "副手持火源点燃，潜行放置");
+		add("tooltip.yearecho.controls.lighter", "放在副手可点燃主手鞭炮");
+		add("tooltip.yearecho.controls.lit", "已点燃");
+		add("tooltip.yearecho.controls.match", "%1$s擦燃，长按松手投出");
+		add("tooltip.yearecho.controls.match_ground", "地上空手%1$s擦燃，潜行收回");
+		add("tooltip.yearecho.controls.more", "按住 %s 查看操作");
+		add("tooltip.yearecho.controls.offer", "%1$s烟熏炉祭灶");
+		add("tooltip.yearecho.controls.open", "%1$s拆开红包");
+		add("tooltip.yearecho.controls.pan", "进入簸箕的散料和碎纸会消失");
+		add("tooltip.yearecho.controls.pan_use", "副手配扫把，潜行放下，空手取回");
+		add("tooltip.yearecho.controls.paper", "放好后用毛笔%1$s编辑");
+		add("tooltip.yearecho.controls.pin", "副手持黏液球可固定在墙上");
+		add("tooltip.yearecho.controls.place", "%2$s + %1$s放置");
+		add("tooltip.yearecho.controls.power", "火源或红石点燃");
+		add("tooltip.yearecho.controls.pull", "%1$s起铺，走动牵引，再按%1$s结束");
+		add("tooltip.yearecho.controls.rack", "%1$s装入烟花，空手%1$s取下");
+		add("tooltip.yearecho.controls.radius", "Ctrl + 滚轮调范围");
+		add("tooltip.yearecho.controls.riddle", "%1$s换答案，%2$s + %1$s作答");
+		add("tooltip.yearecho.controls.ride", "%1$s乘坐，%4$s启动，视角控制方向");
+		add("tooltip.yearecho.controls.rocket", "%2$s + %1$s放地上，装上烟花架可固定");
+		add("tooltip.yearecho.controls.sample", "副手放雪、沙、沙砾或混凝土粉末");
+		add("tooltip.yearecho.controls.shots", "剩余 %s/%s 发 · 可装上烟花架");
+		add("tooltip.yearecho.controls.shovel", "%1$s撒料，%2$s细撒，%3$s抛撒");
+		add("tooltip.yearecho.controls.sky", "%1$s发射，自动瞄准附近起飞的年兽");
+		add("tooltip.yearecho.controls.snap", "%1$s投出，碰撞炸响");
+		add("tooltip.yearecho.controls.split", "%3$s拆分，空手%1$s收回");
+		add("tooltip.yearecho.controls.stage", "点燃后先升空，再炸响");
+		add("tooltip.yearecho.controls.throw", "副手持火源%1$s点燃，长按蓄力投出");
+		add("tooltip.yearecho.controls.upright", "空手%1$s回正，潜行收回");
+		add("tooltip.yearecho.controls.wire", "用火源点燃，沿线传火");
+	}
+
+	private void addFestivalGuideAndTools() {
 		add("item.yearecho.sky_monkey", "窜天猴");
 		add("item.yearecho.lantern_riddle", "灯谜");
 		add("item.yearecho.iron_flower", "打铁花");
@@ -353,6 +413,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.help", "左键书写 · 右键擦除 · 中键平移 · 滚轮缩放 · Ctrl+Z/Y");
 		add("screen.yearecho.paper.paint", "画笔");
 		add("screen.yearecho.paper.text", "文字");
+		add("screen.yearecho.paper.horizontal", "横排");
+		add("screen.yearecho.paper.vertical", "竖排");
+		add("screen.yearecho.paper.auto_wrap", "换行");
 		add("screen.yearecho.paper.text_help", "回车换行 · 左拖移动 · 拖角旋转 · 滚轮缩放");
 		add("screen.yearecho.paper.input", "输入文字");
 		add("screen.yearecho.paper.local_font", "选择本地字体…");
@@ -362,6 +425,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.limit", "最多输入 256 个字符、24 行");
 
 		add("tooltip.yearecho.drawn", "已绘制");
+		add("message.yearecho.big_red_firecracker_length", "%s  剩余 (%s/%s) 节");
+		add("tooltip.yearecho.big_red", "%s/%s节");
+		add("tooltip.yearecho.firecracker_chain", "%s/%s响");
 		add("tooltip.yearecho.empty_tube", "已放空");
 		add(YearEchoItems.FIRECRACKER_LARGE.get(), "大鞭炮");
 		add(YearEchoEntityTypes.FIRECRACKER_LARGE.get(), "大鞭炮");
@@ -372,12 +438,22 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("tooltip.yearecho.incense_lit", "已点燃");
 		add(CreativeTabLayout.ALL_TITLE_KEY, "全部");
 		add(CreativeTabLayout.SELECT_CATEGORY_KEY, "选择分类");
+		add(YearEchoItems.OAK_ROCKET_CHAIR.get(), "橡木火箭椅");
+		add(YearEchoItems.BAMBOO_ROCKET_CHAIR.get(), "竹制火箭椅");
+		add(YearEchoEntityTypes.ROCKET_CHAIR.get(), "火箭椅");
+		add("tooltip.yearecho.rocket_chair.fuel", "燃料剩余 %s/%s 秒");
+		add("key.categories.yearecho", "年声送福");
+		add(ModAdvancementProvider.titleKey("wan_hu_firework"), "万户烟花");
+		add(ModAdvancementProvider.descriptionKey("wan_hu_firework"), "让自己绽放光芒吧");
 		add(YearEchoItems.FIREWORK_TUBE_LONG.get(), "长筒礼花");
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), "长筒礼花");
 		add(YearEchoBlocks.FIREWORK_RACK.get(), "烟花架");
 		add(YearEchoBlocks.FIREWORK_WORKBENCH.get(), "烟花工作台");
+	}
+
+	private void addFireworkWorkbench() {
 		add("show.yearecho.hold", "请主手拿礼花或烟花火箭");
-		add("show.yearecho.mount", "手持礼花或火箭安装，空手潜行右键调整");
+		add("show.yearecho.mount", "手持烟花右键安装");
 		add("show.yearecho.page0", "花型");
 		add("show.yearecho.page1", "配色");
 		add("show.yearecho.page2", "参数");
@@ -448,15 +524,13 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("show.yearecho.shape.heart", "爱心");
 		add("show.yearecho.shape.smile", "笑脸");
 		add("show.yearecho.shape.custom", "自绘图案");
-		add("creative.yearecho.group.fireworks", "烟花");
-		add("creative.yearecho.group.lanterns", "灯笼");
-		add("creative.yearecho.group.firecrackers", "爆竹类");
-		add("creative.yearecho.group.tubes", "礼花类");
-		add("creative.yearecho.filter.fireworks", "烟花");
-		add("creative.yearecho.filter.food", "食物");
-		add("creative.yearecho.filter.decoration", "装饰");
-		add("creative.yearecho.filter.next_page", "下一组筛选");
-		add("creative.yearecho.filter.previous_page", "上一组筛选");
+	}
+
+	private void addCreativeTabsAndMessages() {
+		add("creative.yearecho.banner.fireworks", "烟花爆竹");
+		add("creative.yearecho.banner.decoration", "装饰");
+		add("creative.yearecho.banner.food", "美食");
+		add("creative.yearecho.banner.other", "其他");
 		add(CreativeTabLayout.OTHER_TITLE_KEY, "其他");
 		add(YearEchoCreativeModeTabs.TITLE_KEY, "年声送福");
 
@@ -479,7 +553,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("message.yearecho.riddle.correct", "猜对了！谜底就是「%s」。");
 		add("message.yearecho.riddle.retry", "「%s」猜错了，右键再选。");
 		add(FirecrackerAdhesion.NAME, "粘性鞭炮");
-		add(FirecrackerWaterproof.COATING_HINT, "可上蜡");
-		add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
+		add(FirecrackerWaterproof.COATING_HINT, "蜜脾上蜡可防水");
+		add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡 · 斧头除蜡");
 	}
 }

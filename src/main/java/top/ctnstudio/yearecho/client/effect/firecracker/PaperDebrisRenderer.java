@@ -8,17 +8,20 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import top.ctnstudio.yearecho.YearEcho;
 
-public final class PaperDebrisRenderer {
-	private static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
-
-	private PaperDebrisRenderer() {}
+public class PaperDebrisRenderer {
+	private static final ResourceLocation WHITE = YearEcho.id("textures/particle/common/confetti.png");
 
 	public static void render(RenderLevelStageEvent event) {
-		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+			return;
+		}
 		Minecraft client = Minecraft.getInstance();
 		var scraps = PaperDebris.visibleIn(client.level);
-		if (scraps.isEmpty()) return;
+		if (scraps.isEmpty()) {
+			return;
+		}
 		float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
 		Vec3 camera = event.getCamera().getPosition();
 		RenderType type = RenderType.entityTranslucent(WHITE, false);
@@ -41,7 +44,9 @@ public final class PaperDebrisRenderer {
 		Vec3 length = new Vec3(cos * Math.cos(tilt), Math.sin(tilt), sin * Math.cos(tilt)).scale(scale * scrap.halfLength);
 		Vec3 width = new Vec3(sin, 0, -cos).scale(scale * scrap.halfWidth);
 		Vec3 normal = new Vec3(-cos * Math.sin(tilt), Math.cos(tilt), -sin * Math.sin(tilt));
-		if (normal.y < 0) normal = normal.scale(-1);
+		if (normal.y < 0) {
+			normal = normal.scale(-1);
+		}
 		Vec3 end = center.add(length);
 		Vec3 start = center.subtract(length);
 		Vec3 fold = center.add(normal.scale(scrap.bend() * length.length()));
@@ -60,7 +65,7 @@ public final class PaperDebrisRenderer {
 		int color = scrap.color;
 		vertices.addVertex(pose, (float) point.x, (float) point.y, (float) point.z)
 				.setColor(color >> 16, color >> 8 & 255, color & 255, 255)
-				.setUv(0.125F, 0.125F)
+				.setUv(0.5F, 0.5F)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(scrap.light)
 				.setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z);

@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-public final class ModAdvancementProvider extends AdvancementProvider {
+public class ModAdvancementProvider extends AdvancementProvider {
 	public ModAdvancementProvider(
 			PackOutput output,
 			CompletableFuture<HolderLookup.Provider> registries,
@@ -42,13 +42,15 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 		return "advancements." + YearEcho.MOD_ID + "." + id + ".description";
 	}
 
-	private static final class ModAdvancements implements AdvancementGenerator {
+	private static class ModAdvancements implements AdvancementGenerator {
 		private static AdvancementHolder event(Consumer<AdvancementHolder> saver, ExistingFileHelper existingFiles,
-				AdvancementHolder parent, String name, Item icon, AdvancementType type, boolean hidden, String... criteria) {
+		                                       AdvancementHolder parent, String name, Item icon, AdvancementType type, boolean hidden, String... criteria) {
 			Advancement.Builder builder = Advancement.Builder.advancement().parent(parent)
 					.display(icon, Component.translatable(titleKey(name)), Component.translatable(descriptionKey(name)),
 							null, type, true, true, hidden);
-			if (name.equals("lantern_festival_finale")) builder.requirements(AdvancementRequirements.Strategy.OR);
+			if (name.equals("lantern_festival_finale")) {
+				builder.requirements(AdvancementRequirements.Strategy.OR);
+			}
 			for (String criterion : criteria.length == 0 ? new String[]{name} : criteria) {
 				builder.addCriterion(criterion, SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.festival(criterion)));
 			}
@@ -102,142 +104,15 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 				HolderLookup.@NotNull Provider registries,
 				@NotNull Consumer<AdvancementHolder> saver,
 				@NotNull ExistingFileHelper existingFiles) {
-			ResourceLocation background = ResourceLocation.withDefaultNamespace("textures/block/red_terracotta.png");
-
-			AdvancementHolder root = Advancement.Builder.advancement()
-					.display(
-							YearEchoItems.FIRECRACKER_NORMAL.get(),
-							Component.translatable(titleKey("root")),
-							Component.translatable(descriptionKey("root")),
-							background,
-							AdvancementType.TASK,
-							true,
-							true,
-							false)
-					.requirements(AdvancementRequirements.Strategy.OR)
-					.addCriterion("has_firecracker",
-							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIRECRACKER_NORMAL.get()))
-					.addCriterion("has_snap_cracker",
-							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIRECRACKER_SNAP.get()))
-					.addCriterion("has_sparkler",
-							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIREWORK_SPARKLER.get()))
-					.addCriterion("has_festival_firework",
-							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIREWORK_TUBE_NORMAL.get()))
-					.addCriterion("has_big_firework",
-							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIREWORK_TUBE_LARGE.get()))
-					.addCriterion("has_laba_porridge",
-							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.LABA_PORRIDGE.get()))
-					.addCriterion("has_laba_garlic",
-							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.LABA_GARLIC.get()))
-					.save(saver, id("root"), existingFiles);
+			AdvancementHolder root = generateRoot(saver, existingFiles);
 
 			AdvancementHolder kitchenGodBlessing = generateFestivalPrep(root, saver, existingFiles);
 
-			AdvancementHolder snapPop = Advancement.Builder.advancement()
-					.parent(root)
-					.display(
-							YearEchoItems.FIRECRACKER_SNAP.get(),
-							Component.translatable(titleKey("snap_pop")),
-							Component.translatable(descriptionKey("snap_pop")),
-							null,
-							AdvancementType.TASK,
-							true,
-							true,
-							false)
-					.addCriterion("snap_pop", SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SNAP_POP.get()))
-					.save(saver, id("snap_pop"), existingFiles);
+			AdvancementHolder snapPop = generateSnapPop(saver, existingFiles, root);
 
-			AdvancementHolder sparklerNight = Advancement.Builder.advancement()
-					.parent(root)
-					.display(
-							YearEchoItems.FIREWORK_SPARKLER.get(),
-							Component.translatable(titleKey("sparkler_night")),
-							Component.translatable(descriptionKey("sparkler_night")),
-							null,
-							AdvancementType.TASK,
-							true,
-							true,
-							false)
-					.addCriterion("sparkler_night",
-							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SPARKLER_NIGHT.get()))
-					.save(saver, id("sparkler_night"), existingFiles);
+			AdvancementHolder bowShot = generateBowShot(saver, existingFiles, root);
 
-			AdvancementHolder bowShot = Advancement.Builder.advancement()
-					.parent(root)
-					.display(
-							Items.BOW,
-							Component.translatable(titleKey("bow_shot")),
-							Component.translatable(descriptionKey("bow_shot")),
-							null,
-							AdvancementType.GOAL,
-							true,
-							true,
-							false)
-					.addCriterion("bow_shot", SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.BOW_SHOT.get()))
-					.save(saver, id("bow_shot"), existingFiles);
-
-			Advancement.Builder.advancement()
-					.parent(root)
-					.display(
-							Items.COD,
-							Component.translatable(titleKey("blast_fishing")),
-							Component.translatable(descriptionKey("blast_fishing")),
-							null,
-							AdvancementType.GOAL,
-							true,
-							true,
-							false)
-					.addCriterion("blast_fishing",
-							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.BLAST_FISHING.get()))
-					.save(saver, id("blast_fishing"), existingFiles);
-
-			AdvancementHolder chestPrank = Advancement.Builder.advancement()
-					.parent(root)
-					.display(
-							Items.CHEST,
-							Component.translatable(titleKey("chest_prank")),
-							Component.translatable(descriptionKey("chest_prank")),
-							null,
-							AdvancementType.GOAL,
-							true,
-							true,
-							false)
-					.addCriterion("chest_prank",
-							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.CHEST_PRANK.get()))
-					.save(saver, id("chest_prank"), existingFiles);
-
-			Advancement.Builder.advancement()
-					.parent(root)
-					.display(
-							Items.DECORATED_POT,
-							Component.translatable(titleKey("mischief")),
-							Component.translatable(descriptionKey("mischief")),
-							null,
-							AdvancementType.GOAL,
-							true,
-							true,
-							false)
-					.requirements(AdvancementRequirements.Strategy.OR)
-					.addCriterion("shatter_fragile",
-							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SHATTER_FRAGILE.get()))
-					.addCriterion("chest_prank",
-							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.CHEST_PRANK.get()))
-					.save(saver, id("mischief"), existingFiles);
-
-			Advancement.Builder.advancement()
-					.parent(root)
-					.display(
-							YearEchoItems.FIREWORK_TUBE_LARGE.get(),
-							Component.translatable(titleKey("sky_rider")),
-							Component.translatable(descriptionKey("sky_rider")),
-							null,
-							AdvancementType.CHALLENGE,
-							true,
-							true,
-							false)
-					.addCriterion("sky_rider",
-							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SKY_RIDER.get()))
-					.save(saver, id("sky_rider"), existingFiles);
+			AdvancementHolder chestPrank = generatePranks(saver, existingFiles, root);
 
 			AdvancementHolder basinHead = Advancement.Builder.advancement()
 					.parent(root)
@@ -306,14 +181,50 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 					Items.CHEST, AdvancementType.CHALLENGE, true);
 			event(saver, existingFiles, root, "rain_snow_dud",
 					YearEchoItems.FIRECRACKER_NORMAL.get(), AdvancementType.TASK, true);
-			event(saver, existingFiles, sparklerNight, "sparkler_relight",
-					YearEchoItems.FIREWORK_SPARKLER.get(), AdvancementType.TASK, false);
 			event(saver, existingFiles, bowShot, "flame_bow_auto_ignite",
 					Items.ENCHANTED_BOOK, AdvancementType.GOAL, false);
 			event(saver, existingFiles, snapPop, "long_range_snap_hit",
 					YearEchoItems.FIRECRACKER_SNAP.get(), AdvancementType.CHALLENGE, false);
+			generateFestivalChallenges(saver, existingFiles, root, lanternAndCouplet, stringAndBamboo);
+		}
+
+		private AdvancementHolder generateRoot(Consumer<AdvancementHolder> saver, ExistingFileHelper existingFiles) {
+			ResourceLocation background = ResourceLocation.withDefaultNamespace("textures/block/red_terracotta.png");
+
+			AdvancementHolder root = Advancement.Builder.advancement()
+					.display(
+							YearEchoItems.FIRECRACKER_NORMAL.get(),
+							Component.translatable(titleKey("root")),
+							Component.translatable(descriptionKey("root")),
+							background,
+							AdvancementType.TASK,
+							true,
+							true,
+							false)
+					.requirements(AdvancementRequirements.Strategy.OR)
+					.addCriterion("has_firecracker",
+							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIRECRACKER_NORMAL.get()))
+					.addCriterion("has_snap_cracker",
+							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIRECRACKER_SNAP.get()))
+					.addCriterion("has_sparkler",
+							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIREWORK_SPARKLER.get()))
+					.addCriterion("has_festival_firework",
+							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIREWORK_TUBE_NORMAL.get()))
+					.addCriterion("has_big_firework",
+							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.FIREWORK_TUBE_LARGE.get()))
+					.addCriterion("has_laba_porridge",
+							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.LABA_PORRIDGE.get()))
+					.addCriterion("has_laba_garlic",
+							InventoryChangeTrigger.TriggerInstance.hasItems(YearEchoItems.LABA_GARLIC.get()))
+					.save(saver, id("root"), existingFiles);
+			return root;
+		}
+
+		private void generateFestivalChallenges(Consumer<AdvancementHolder> saver, ExistingFileHelper existingFiles, AdvancementHolder root, AdvancementHolder lanternAndCouplet, AdvancementHolder stringAndBamboo) {
 			AdvancementHolder safeViewingDistance = event(saver, existingFiles, root, "safe_viewing_distance",
 					YearEchoItems.FIREWORK_TUBE_NORMAL.get(), AdvancementType.TASK, false);
+			event(saver, existingFiles, safeViewingDistance, "wan_hu_firework",
+					YearEchoItems.OAK_ROCKET_CHAIR.get(), AdvancementType.CHALLENGE, false);
 			event(saver, existingFiles, safeViewingDistance, "open_air_safe_launch",
 					YearEchoItems.FIREWORK_TUBE_LARGE.get(), AdvancementType.GOAL, false);
 			event(saver, existingFiles, safeViewingDistance, "splash_water_extinguish",
@@ -329,11 +240,126 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			event(saver, existingFiles, safeViewingDistance, "civilized_firework_time",
 					Items.CLOCK, AdvancementType.GOAL, false);
 			event(saver, existingFiles, stringAndBamboo, "bamboo_scare_mobs",
-					YearEchoItems.FIRECRACKER_BIG_RED.get(), AdvancementType.TASK, false);
+					YearEchoItems.BIG_RED_FIRECRACKER.get(), AdvancementType.TASK, false);
 			event(saver, existingFiles, lanternAndCouplet, "upside_down_fu",
 					YearEchoItems.FU.get(), AdvancementType.TASK, false);
 			event(saver, existingFiles, lanternAndCouplet, "brush_write_couplet",
 					YearEchoItems.WRITING_BRUSH.get(), AdvancementType.TASK, false);
+		}
+
+		private AdvancementHolder generateSnapPop(Consumer<AdvancementHolder> saver, ExistingFileHelper existingFiles, AdvancementHolder root) {
+			AdvancementHolder snapPop = Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							YearEchoItems.FIRECRACKER_SNAP.get(),
+							Component.translatable(titleKey("snap_pop")),
+							Component.translatable(descriptionKey("snap_pop")),
+							null,
+							AdvancementType.TASK,
+							true,
+							true,
+							false)
+					.addCriterion("snap_pop", SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SNAP_POP.get()))
+					.save(saver, id("snap_pop"), existingFiles);
+
+			Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							YearEchoItems.FIREWORK_SPARKLER.get(),
+							Component.translatable(titleKey("sparkler_night")),
+							Component.translatable(descriptionKey("sparkler_night")),
+							null,
+							AdvancementType.TASK,
+							true,
+							true,
+							false)
+					.addCriterion("sparkler_night",
+							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SPARKLER_NIGHT.get()))
+					.save(saver, id("sparkler_night"), existingFiles);
+			return snapPop;
+		}
+
+		private AdvancementHolder generateBowShot(Consumer<AdvancementHolder> saver, ExistingFileHelper existingFiles, AdvancementHolder root) {
+			AdvancementHolder bowShot = Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							Items.BOW,
+							Component.translatable(titleKey("bow_shot")),
+							Component.translatable(descriptionKey("bow_shot")),
+							null,
+							AdvancementType.GOAL,
+							true,
+							true,
+							false)
+					.addCriterion("bow_shot", SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.BOW_SHOT.get()))
+					.save(saver, id("bow_shot"), existingFiles);
+
+			Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							Items.COD,
+							Component.translatable(titleKey("blast_fishing")),
+							Component.translatable(descriptionKey("blast_fishing")),
+							null,
+							AdvancementType.GOAL,
+							true,
+							true,
+							false)
+					.addCriterion("blast_fishing",
+							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.BLAST_FISHING.get()))
+					.save(saver, id("blast_fishing"), existingFiles);
+			return bowShot;
+		}
+
+		private AdvancementHolder generatePranks(Consumer<AdvancementHolder> saver, ExistingFileHelper existingFiles, AdvancementHolder root) {
+			AdvancementHolder chestPrank = Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							Items.CHEST,
+							Component.translatable(titleKey("chest_prank")),
+							Component.translatable(descriptionKey("chest_prank")),
+							null,
+							AdvancementType.GOAL,
+							true,
+							true,
+							false)
+					.addCriterion("chest_prank",
+							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.CHEST_PRANK.get()))
+					.save(saver, id("chest_prank"), existingFiles);
+
+			Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							Items.DECORATED_POT,
+							Component.translatable(titleKey("mischief")),
+							Component.translatable(descriptionKey("mischief")),
+							null,
+							AdvancementType.GOAL,
+							true,
+							true,
+							false)
+					.requirements(AdvancementRequirements.Strategy.OR)
+					.addCriterion("shatter_fragile",
+							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SHATTER_FRAGILE.get()))
+					.addCriterion("chest_prank",
+							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.CHEST_PRANK.get()))
+					.save(saver, id("mischief"), existingFiles);
+
+			Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							YearEchoItems.FIREWORK_TUBE_LARGE.get(),
+							Component.translatable(titleKey("sky_rider")),
+							Component.translatable(descriptionKey("sky_rider")),
+							null,
+							AdvancementType.CHALLENGE,
+							true,
+							true,
+							false)
+					.addCriterion("sky_rider",
+							SimpleEventTrigger.createCriterion(YearEchoCriteriaTriggers.SKY_RIDER.get()))
+					.save(saver, id("sky_rider"), existingFiles);
+			return chestPrank;
 		}
 	}
 }

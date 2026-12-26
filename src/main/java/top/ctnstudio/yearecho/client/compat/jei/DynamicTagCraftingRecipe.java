@@ -10,7 +10,7 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 
 import java.util.List;
 
-public final class DynamicTagCraftingRecipe extends ShapelessRecipe {
+public class DynamicTagCraftingRecipe extends ShapelessRecipe {
 	private final Mode mode;
 	private final TagKey<Item> targetTag;
 

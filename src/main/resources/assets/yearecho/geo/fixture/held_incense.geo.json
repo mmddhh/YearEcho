@@ -1,0 +1,53 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.held_incense",
+        "texture_width": 16,
+        "texture_height": 16
+      },
+      "bones": [
+        {
+          "name": "stick",
+          "pivot": [0, -6.5, 0],
+          "cubes": [
+            {
+              "origin": [-0.5, -6.5, -0.5],
+              "size": [1.0, 13.0, 1.0],
+              "uv": {
+                "east": {
+                  "uv": [0, 1],
+                  "uv_size": [1, 13]
+                },
+                "north": {
+                  "uv": [1, 1],
+                  "uv_size": [1, 13]
+                },
+                "west": {
+                  "uv": [2, 1],
+                  "uv_size": [1, 13]
+                },
+                "south": {
+                  "uv": [3, 1],
+                  "uv_size": [1, 13]
+                },
+                "up": {
+                  "uv": [1, 0],
+                  "uv_size": [1, 1]
+                },
+                "down": {
+                  "uv": [2, 1],
+                  "uv_size": [1, -1]
+                }
+              }
+            }
+          ],
+          "locators": {
+            "spark": [0, 6.5, 0]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -10,9 +10,11 @@ description: 在年声送福（YearEcho）的 Minecraft Java 1.21.1 NeoForge 分
 - 玩法状态由服务端负责。普通结构化资源与数据使用 DataGen。模型、动画、着色器、特效、贴图、音频及加载器与 Mixin 元数据可保留为手写资产。Java 类型通过 `import` 引入。
 - 以本分支配置和同版本官方资料为准，保留无关改动。安装、联网下载、构建、DataGen、IDE 同步、运行游戏和发布按任务授权执行，分别记录静态检查、编译、数据和实机验证。
 
+发布打包约定见[项目规范](../../../AGENTS.md)。
+
 ## 开发短路径
 
-- 先确认本次目标端，跨 Java 版本先做 1.21.1，再移植。简单改动不默认委派、不全跑、不启动客户端。已有结果仍适用就复用，不为凑齐步骤重复执行。明确的测试要求与禁令优先。
+- 先确认本次目标端，跨 Java 版本先做 1.21.1，再移植。简单改动不全跑、不启动客户端。已有结果仍适用就复用，不为凑齐步骤重复执行。明确的测试要求与禁令优先。
 - 在本仓根目录运行 `python -BX utf8 .agents/skills/minecraft-mod-development/scripts/yearecho.py` 查看三版工作树摘要。按需选 `advancement`（静态核对）、`compile`（并行增量编译）、`data`（生成和转换）、`test`（隔离 GameTest）或 `check`（更广验证）。不是顺序清单。只改文字就看差异；普通成就、标签或配方先核对目标数据和必要编译，不附带物理、模型和全客户端回归。
 - 使用[跨版本工作流](workflow.md)查询版本、参数和边界。同步同构 Java 片段前先对指定文件 `capture`，变更后只审差异；生成资源按路径、翻译按键同步。遇到映射歧义停在该文件，禁止全目录覆盖。玩法先同步腾讯文档，已有行按表批量更新与回读。
 
@@ -43,7 +45,7 @@ $sync = '.\.agents\skills\minecraft-mod-development\scripts\Sync-Models.ps1'
 
 - 自动订阅按功能域放在 `events`，客户端入口放在 `events.client` 并限定 `Dist.CLIENT`。FML 4.0.45 按事件是否实现 `IModBusEvent` 选择总线，省略 `bus` 参数。同一物理端、总线与事件类型使用唯一入口，业务由入口委托。
 
-- 按类型和运行边界组织包，再在类型包下按内容族分组，如 `common.block.firecracker` 和 `common.gameplay.firecracker.fuse`。按实际类创建包。双端可载入的类型放 `common`，客户端渲染、输入与表现放 `client`，服务端调度与结算入口放 `server`。公共类不得依赖客户端专用类型。
+- 按类型和运行边界组织包，再在类型包下按内容族分组，如 `world.block.firecracker` 和 `common.gameplay.firecracker.fuse`。按实际类创建包。公共类不得依赖客户端专用类型。
 - `registry` 按注册类型集中声明 holder 和标签键，调用方直接引用相应注册项。每个独立注册项在自身声明处确定名称，避免通用 `NAME`、跨注册类型复用名称常量或重复别名。同一项的名称需要多处使用时，以注册回调提供的 ID 或 holder 的 ID 为准。块物品从块 holder 的 `getId()` 派生注册名，在注册 supplier 内延迟调用块 holder 的 `get()`。
 - `YearEcho.MOD_ID` 是 Java 入口中唯一的模组命名空间常量。公共资源 ID 在 `common.resource` 按资源类型定义，由运行时消费者与 DataGen 共享。网络协议 ID 在对应载荷声明处独立定义，即使路径同名也遵循各自的兼容性约定。
 - `data.ModDataGenerators` 集中注册生成器，按 `includeClient()` 和 `includeServer()` 保留两类开关。模型、语言和粒子资源生成器放 `data.client`，配方、战利品和标签生成器放 `data.server`。生成文件进入 `src/generated/resources`，生成缓存排除在资源集外。

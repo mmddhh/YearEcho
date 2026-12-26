@@ -1,0 +1,103 @@
+package top.ctnstudio.yearecho.client.firework;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaternionf;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shape;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
+import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
+import top.ctnstudio.yearecho.world.entity.firework.RocketChairEntity;
+import top.ctnstudio.yearecho.common.firework.ShowItems;
+import top.ctnstudio.yearecho.network.clientbound.RocketChairBloomPayload;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
+
+public class RocketChairClient {
+	public static void tick(ClientTickEvent.Pre event) {
+		RocketChairControls.tick(input -> PacketDistributor.sendToServer(input));
+	}
+
+	public static void turn(Player player, RocketChairEntity chair, float delta) {
+		RocketChairControls.turn(player, chair, delta);
+	}
+
+	public static float pitch(RocketChairEntity chair, float fallback) {
+		return RocketChairControls.pitch(chair, fallback);
+	}
+
+	public static Quaternionf cockpitRotation(Player player, RocketChairEntity chair, float partial) {
+		return RocketChairControls.cockpitRotation(player, chair, partial);
+	}
+
+	public static void camera(ViewportEvent.ComputeCameraAngles event) {
+		var client = Minecraft.getInstance();
+		var player = client.player;
+		if (player != null && client.getCameraEntity() == player && player.getVehicle() instanceof RocketChairEntity chair) {
+			event.setPitch(pitch(chair, event.getPitch()));
+		}
+	}
+
+	public static void fov(ViewportEvent.ComputeFov event) {
+		if (RocketChairControls.riding() && !event.getCamera().isDetached() && event.usedConfiguredFov()) {
+			event.setFOV(event.getFOV() + RocketChairControls.fov((float) event.getPartialTick()));
+		}
+	}
+
+	public static void animate(HumanoidModel<?> model, Player player, RocketChairEntity chair, float time) {
+		float partial = time - player.tickCount;
+		float lean = Mth.clamp(chair.bank(partial) / 10F, -1, 1);
+		float g = Mth.clamp(chair.recoil(partial) / 20 + chair.boost() * 0.14F, 0, 1);
+		model.body.xRot = -0.25F * g;
+		model.body.zRot = -0.12F * lean;
+		float pitch = (player.getViewXRot(partial) - chair.getViewXRot(partial)) * Mth.DEG_TO_RAD;
+		float yaw = Mth.wrapDegrees(player.getViewYRot(partial) - chair.headingYaw(partial)) * Mth.DEG_TO_RAD;
+		model.head.xRot = Mth.clamp(pitch - g * 0.28F, -0.7F, 0.7F);
+		model.head.yRot = Mth.clamp(yaw + lean * 0.24F, -1, 1);
+		model.hat.copyFrom(model.head);
+		model.leftLeg.xRot = model.rightLeg.xRot = -1.41F - 0.24F * g;
+		if (chair.heat() >= 85 || chair.mode() >= RocketChairEntity.OVERHEAT_SPIN) {
+			float wave = Mth.sin(time * 1.25F);
+			model.leftArm.xRot = -2.8F + wave * 0.55F;
+			model.rightArm.xRot = -2.8F - wave * 0.55F;
+			model.leftArm.zRot = -0.6F + wave * 0.4F;
+			model.rightArm.zRot = 0.6F + wave * 0.4F;
+			model.leftLeg.xRot += wave * 0.65F;
+			model.rightLeg.xRot -= wave * 0.65F;
+			return;
+		}
+		model.leftArm.xRot = -0.72F;
+		model.leftArm.zRot = -0.24F;
+		model.rightArm.xRot = -0.5F + 1.6F * g;
+		model.rightArm.zRot = 0.15F + g * 0.65F;
+	}
+
+	public static void bloom(RocketChairBloomPayload packet) {
+		var level = Minecraft.getInstance().level;
+		var center = packet.position();
+		var program = FireworkProgram.decode(ShowItems.data(packet.star()));
+		var shot = program != null ? program.shot(0) : ShowItems.initial(packet.star());
+		boolean large = packet.large();
+		var shape = packet.star().isEmpty() ? Shape.CHRYSANTHEMUM : shot.shape();
+		BloomEffects.start(level, center, new Shot(shape, shot.primary(), shot.secondary(), shot.fade(), shot.trail(), shot.flicker(),
+				shot.flight(), shot.speed(), large ? 36 : 4, large ? 240 : 40, large ? 54 : 14, shot.trigger(), shot.action(), shot.pattern()));
+		if (packet.star().isEmpty()) {
+			BloomEffects.start(level, center, new Shot(Shape.STAR, FireworkProgram.GOLD, FireworkProgram.RED, FireworkProgram.GOLD,
+					true, true, 2, 10, 20, 140, 40, shot.trigger(), shot.action(), shot.pattern()));
+		} else {
+			if (large) {
+				FireworkEffects.stars(level, center, Vec3.ZERO, ShowItems.inherited(packet.star()).explosions());
+			}
+		}
+		if (!large) {
+			level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
+					SoundSource.AMBIENT, 0.7F, 1.3F, true);
+		}
+	}
+}

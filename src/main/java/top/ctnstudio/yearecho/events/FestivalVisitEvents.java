@@ -7,27 +7,26 @@ import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
+import top.ctnstudio.yearecho.world.entity.festival.FestivalChild;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalTrade;
-import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
+import top.ctnstudio.yearecho.world.item.festival.RedEnvelopeItem;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class FestivalVisitEvents {
-	@SubscribeEvent
+public class FestivalVisitEvents {
 	public static void visit(PlayerInteractEvent.EntityInteract event) {
 		if (!(event.getTarget() instanceof Villager villager) || villager.isBaby() || !villager.isAlive()
 				|| event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.RED_ENVELOPE.get())
-				|| !RedEnvelopeItem.sealed(event.getItemStack())) return;
+				|| !RedEnvelopeItem.sealed(event.getItemStack())) {
+			return;
+		}
 		event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide()));
 		event.setCanceled(true);
 		if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive() || villager.isTrading()
-				|| villager.isSleeping() || RedEnvelopeItem.gift(event.getItemStack()).isEmpty()) return;
+				|| villager.isSleeping() || RedEnvelopeItem.gift(event.getItemStack()).isEmpty()) {
+			return;
+		}
 		var data = player.getPersistentData();
 		var saved = data.getCompound(Player.PERSISTED_NBT_TAG);
 		long now = player.level().getGameTime();

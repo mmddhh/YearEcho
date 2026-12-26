@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/copper_coin"
+    "layer0": "yearecho:item/tradition/copper_coin"
   }
 }

@@ -1,11 +1,5 @@
 package top.ctnstudio.yearecho.data.client.model;
 
-import java.util.List;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
-import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
-import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -14,21 +8,26 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
+import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.loaders.SeparateTransformsModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.ModelProvider;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
+import net.neoforged.neoforge.client.model.generators.loaders.SeparateTransformsModelBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
+import top.ctnstudio.yearecho.world.block.festival.FeastBlock;
+import top.ctnstudio.yearecho.world.block.festival.GuzhengStandBlock;
+import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class ModModelProvider extends BlockStateProvider {
-	private static final String PLACEHOLDER = "block/unfinished";
+import java.util.List;
+
+public class ModModelProvider extends BlockStateProvider {
+	private static final String PLACEHOLDER = "block/common/unfinished";
 
 	public ModModelProvider(PackOutput output, ExistingFileHelper existingFiles) {
 		super(output, YearEcho.MOD_ID, existingFiles);
@@ -52,11 +51,10 @@ public final class ModModelProvider extends BlockStateProvider {
 
 	@Override
 	protected void registerStatesAndModels() {
-		simpleBlock(YearEchoBlocks.TRASH_BIN.get(), models().getExistingFile(modLoc("block/trash_bin")));
-		horizontalBlock(YearEchoBlocks.DUSTPAN.get(), models().getExistingFile(modLoc("block/dustpan")));
-		simpleBlock(YearEchoBlocks.FIREWORK_RACK.get(), models().getExistingFile(modLoc("block/firework_rack")));
-		simpleBlock(YearEchoBlocks.FIREWORK_WORKBENCH.get(), models().getExistingFile(modLoc("block/firework_workbench")));
-		GeoParticleAtlas.BLOCKS.forEach(this::registerGeoPropBlock);
+		simpleBlock(YearEchoBlocks.TRASH_BIN.get(), blockModel("tool/trash_bin"));
+		horizontalBlock(YearEchoBlocks.DUSTPAN.get(), blockModel("tool/dustpan"));
+		simpleBlock(YearEchoBlocks.FIREWORK_RACK.get(), blockModel("firework/firework_rack"));
+		simpleBlock(YearEchoBlocks.FIREWORK_WORKBENCH.get(), blockModel("firework/firework_workbench"));
 		registerFuseWireBlocks();
 
 		registerItemModels();
@@ -66,17 +64,13 @@ public final class ModModelProvider extends BlockStateProvider {
 	private void registerFestivalBlocks() {
 		for (var dish : List.of(YearEchoBlocks.WHOLE_FISH, YearEchoBlocks.POON_CHOI, YearEchoBlocks.RICE_CAKE)) {
 			getVariantBuilder(dish.get()).forAllStates(state -> ConfiguredModel.builder()
-					.modelFile(festival(dish.getId().getPath() + "_" + state.getValue(FeastBlock.SERVINGS))).build());
+					.modelFile(blockModel("food/" + dish.getId().getPath() + "_" + state.getValue(FeastBlock.SERVINGS))).build());
 		}
-		getVariantBuilder(YearEchoBlocks.FIRECRACKER_BIG_RED.get()).forAllStatesExcept(state -> {
-			String kind = state.getValue(BigRedCrackerBlock.HANGING) ? "hanging" : "floor";
-			String path = "firecracker_big_red_" + kind + "_" + state.getValue(BigRedCrackerBlock.SEGMENTS);
-			return ConfiguredModel.builder().modelFile(festival(path)).build();
-		}, FirecrackerWaterproof.COATED, BigRedCrackerBlock.LIT);
-		simpleBlock(YearEchoBlocks.KITCHEN_GOD_ALTAR.get(), festival("kitchen_god_altar"));
-		horizontalBlock(YearEchoBlocks.CAISHEN_STATUE.get(), festival("caishen_statue"));
+		simpleBlock(YearEchoBlocks.PORCELAIN_PLATE.get(), blockModel("food/porcelain_plate"));
+		simpleBlock(YearEchoBlocks.KITCHEN_GOD_ALTAR.get(), blockModel("decoration/kitchen_god_altar"));
+		horizontalBlock(YearEchoBlocks.CAISHEN_STATUE.get(), blockModel("decoration/caishen_statue"));
 		horizontalBlock(YearEchoBlocks.GUZHENG_STAND.get(), state ->
-				festival(state.getValue(GuzhengStandBlock.HAS_GUZHENG) ? "guzheng_playing" : "guzheng_stand"));
+				blockModel(state.getValue(GuzhengStandBlock.HAS_GUZHENG) ? "decoration/guzheng_playing" : "decoration/guzheng_stand"));
 		registerFixture(YearEchoBlocks.RED_LANTERN, "lantern_round");
 		registerFixture(YearEchoBlocks.MEDIUM_RED_LANTERN, "lantern_round");
 		registerFixture(YearEchoBlocks.LARGE_RED_LANTERN, "lantern_round");
@@ -87,19 +81,12 @@ public final class ModModelProvider extends BlockStateProvider {
 		registerFixture(YearEchoBlocks.INCENSE, "incense");
 	}
 
-	private ModelFile festival(String path) {
-		return models().getExistingFile(modLoc("block/festival/" + path));
+	private ModelFile blockModel(String path) {
+		return models().getExistingFile(modLoc("block/" + path));
 	}
 
 	private void registerFixture(DeferredBlock<? extends Block> block, String particle) {
-		var model = models().getBuilder("block/" + block.getId().getPath()).texture("particle", modLoc("block/" + particle));
-		simpleBlock(block.get(), model);
-	}
-
-	private void registerGeoPropBlock(DeferredBlock<? extends Block> block) {
-		String path = block.getId().getPath();
-		var model = models().getBuilder("block/" + path)
-				.texture("particle", ModGeoResources.textureSprite(block.getId()));
+		var model = models().getBuilder("block/decoration/" + block.getId().getPath()).texture("particle", modLoc("block/decoration/" + particle));
 		simpleBlock(block.get(), model);
 	}
 
@@ -129,7 +116,7 @@ public final class ModModelProvider extends BlockStateProvider {
 	}
 
 	private BlockModelBuilder fuseWireModel(String part) {
-		var texture = modLoc("block/fuse_wire");
+		var texture = modLoc("block/firework/fuse_wire");
 		return models().getBuilder("block/fuse_wire_" + part).ao(false)
 				.texture("particle", texture).texture("wire", texture);
 	}
@@ -140,6 +127,11 @@ public final class ModModelProvider extends BlockStateProvider {
 				continue;
 			}
 			String path = item.getId().getPath();
+			if (item == YearEchoItems.INCENSE) {
+				var lit = heldModel("incense_lit");
+				heldModel(path).override().predicate(modLoc("lit"), 1.0F).model(lit).end();
+				continue;
+			}
 			if (item == YearEchoItems.GUZHENG || item == YearEchoItems.DIZI || item == YearEchoItems.SUONA
 					|| item == YearEchoItems.DALUO || item == YearEchoItems.NAOBO
 					|| item == YearEchoItems.XIAOLUO || item == YearEchoItems.ERHU) {
@@ -148,37 +140,45 @@ public final class ModModelProvider extends BlockStateProvider {
 				itemModels().withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc("item/ensemble_score"));
 			} else if (item == YearEchoItems.RED_ENVELOPE) {
 				var sealed = itemModels().withExistingParent("red_envelope_sealed", mcLoc("item/generated"))
-						.texture("layer0", modLoc("item/red_envelope_sealed"));
+						.texture("layer0", modLoc("item/tradition/red_envelope_sealed"));
 				itemModels().withExistingParent(path, mcLoc("item/generated"))
-						.texture("layer0", modLoc("item/red_envelope_open"))
+						.texture("layer0", modLoc("item/tradition/red_envelope_open"))
 						.override().predicate(modLoc("sealed"), 1.0F).model(sealed).end();
-			} else if (item == YearEchoItems.DUSTPAN || item == YearEchoItems.TRASH_BIN) {
-				itemModels().withExistingParent(path, modLoc("block/" + path));
-			} else if (item == YearEchoItems.WHOLE_FISH) {
-				itemModels().getBuilder(path).parent(festival(path + "_4"));
-			} else if (item == YearEchoItems.GRAIN_SHOVEL) {
-				itemModels().withExistingParent(path, modLoc("festival/" + path));
-			} else if (item == YearEchoItems.WRITING_BRUSH) {
-				itemModels().withExistingParent(path, modLoc("festival/brush_handheld")).texture("layer0", modLoc("item/" + path));
-			} else if (item == YearEchoItems.BROOM || item == YearEchoItems.FIRECRACKER_LARGE || item == YearEchoItems.INCENSE) {
-				heldModel(path);
-			} else if (item == YearEchoItems.MEDIUM_RED_LANTERN || item == YearEchoItems.LARGE_RED_LANTERN) {
-				itemModels().withExistingParent(path, modLoc("festival/red_lantern"));
-			} else if (item == YearEchoItems.MEDIUM_FESTIVAL_LANTERN || item == YearEchoItems.LARGE_FESTIVAL_LANTERN) {
-				itemModels().withExistingParent(path, modLoc("festival/festival_lantern"));
-			} else if (item == YearEchoItems.RED_LANTERN || item == YearEchoItems.FESTIVAL_LANTERN || item == YearEchoItems.INCENSE_BURNER) {
-				itemModels().withExistingParent(path, modLoc("festival/" + path));
-			} else if (!ModGeoResources.path(path).equals(path) && itemModels().existingFileHelper.exists(
-					modLoc("item/" + ModGeoResources.path(path)), ModelProvider.TEXTURE)) {
-				itemModels().withExistingParent(path, mcLoc("item/generated"))
-						.texture("layer0", modLoc("item/" + ModGeoResources.path(path)));
-			} else if (itemModels().existingFileHelper.exists(modLoc("item/" + path), ModelProvider.TEXTURE)) {
-				itemModels().basicItem(item.get());
 			} else {
-				itemModels().withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc(PLACEHOLDER));
+				if (item == YearEchoItems.OAK_ROCKET_CHAIR || item == YearEchoItems.BAMBOO_ROCKET_CHAIR) {
+					itemModels().withExistingParent(path, modLoc("item/firework/rocket_chair"))
+							.texture("particle", mcLoc(item == YearEchoItems.OAK_ROCKET_CHAIR ? "block/oak_planks" : "block/bamboo_planks"));
+				} else {
+				if (item == YearEchoItems.DUSTPAN || item == YearEchoItems.TRASH_BIN) {
+						itemModels().withExistingParent(path, modLoc("block/tool/" + path));
+					} else {
+					if (item == YearEchoItems.WRITING_BRUSH) {
+							itemModels().withExistingParent(path, modLoc("item/tool/writing_brush_handheld")).texture("layer0", modLoc("item/tool/" + path));
+						} else {
+							if (item == YearEchoItems.BROOM) {
+								heldModel(path);
+							} else {
+							if (item == YearEchoItems.MEDIUM_RED_LANTERN || item == YearEchoItems.LARGE_RED_LANTERN) {
+									itemModels().withExistingParent(path, modLoc("item/decoration/red_lantern"));
+								} else {
+								if (item == YearEchoItems.MEDIUM_FESTIVAL_LANTERN || item == YearEchoItems.LARGE_FESTIVAL_LANTERN) {
+										itemModels().withExistingParent(path, modLoc("item/decoration/festival_lantern"));
+									} else {
+									if (item == YearEchoItems.GRAIN_SHOVEL || item == YearEchoItems.RED_LANTERN || item == YearEchoItems.FESTIVAL_LANTERN || item == YearEchoItems.INCENSE_BURNER) {
+											itemModels().withExistingParent(path, modLoc("item/" + ModGeoResources.path(path)));
+										} else {
+											var texture = modLoc("item/" + ModGeoResources.path(path));
+											itemModels().withExistingParent(path, mcLoc("item/generated"))
+													.texture("layer0", itemModels().existingFileHelper.exists(texture, ModelProvider.TEXTURE) ? texture : modLoc(PLACEHOLDER));
+										}
+								}
+							}
+						}
+					}
+				}
+			}
 			}
 		}
-
 		var sparklerLit = heldModel("firework_sparkler_lit");
 		heldModel(YearEchoItems.FIREWORK_SPARKLER.getId().getPath())
 				.override()
@@ -189,11 +189,12 @@ public final class ModModelProvider extends BlockStateProvider {
 
 	private ItemModelBuilder heldModel(String name) {
 		var models = itemModels();
+		String path = ModGeoResources.path(name);
 		return models.getBuilder(name).guiLight(BlockModel.GuiLight.FRONT)
-				.texture("particle", modLoc("item/" + ModGeoResources.path(name)))
+				.texture("particle", modLoc("item/" + path))
 				.customLoader(SeparateTransformsModelBuilder::begin)
-				.base(models.nested().parent(models.getExistingFile(modLoc("festival/" + ModGeoResources.path(name)))))
-				.perspective(ItemDisplayContext.GUI, models.nested().parent(models.getExistingFile(modLoc("festival/gui/" + ModGeoResources.path(name)))))
+				.base(models.nested().parent(models.getExistingFile(modLoc("item/" + path))))
+				.perspective(ItemDisplayContext.GUI, models.nested().parent(models.getExistingFile(modLoc("item/gui/" + path))))
 				.end();
 	}
 }

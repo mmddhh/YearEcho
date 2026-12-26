@@ -1,5 +1,10 @@
 package top.ctnstudio.yearecho.util.collision;
 
+import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.api.physics.PhysicsWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -11,19 +16,19 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.server.physics.BasinContacts;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public final class EntityMovementContacts {
+public class EntityMovementContacts {
 	private static final double EPSILON = 1.0E-7;
 	private static final double PACKET_INSET = 1.0E-5F;
 	private static final double FOOT_TOLERANCE = 1.0 / 64;
@@ -31,32 +36,41 @@ public final class EntityMovementContacts {
 	private static final int MAX_SLIDE_ITERATIONS = 3;
 
 	public static List<VoxelShape> ordinaryShapes(Level level, Entity mover, AABB box) {
-		if (mover instanceof GranularPile) return List.of();
 		if (mover instanceof PhysicsPropEntity || box.getSize() < EPSILON) {
 			return List.of();
 		}
-		return level.getEntities(mover, box.inflate(EPSILON), target -> !(target instanceof PhysicsPropEntity)
-						&& EntitySelector.NO_SPECTATORS.test(target)
-						&& mover.canCollideWith(target))
-				.stream().map(target -> Shapes.create(target.getBoundingBox())).toList();
+
+		var targets = PhysicsWorld.entities(level, mover, box.inflate(EPSILON), target -> !(target instanceof PhysicsPropEntity)
+				&& EntitySelector.NO_SPECTATORS.test(target) && mover.canCollideWith(target));
+		if (targets.isEmpty()) {
+			return List.of();
+		}
+
+		var shapes = new ArrayList<VoxelShape>(targets.size());
+		for (Entity target : targets) {
+			shapes.add(Shapes.create(target.getBoundingBox()));
+		}
+		return shapes;
 	}
 
 	public static boolean enabled(Entity mover) {
-		return mover instanceof PhysicsPropEntity || BasinHeadLandingEvents.hasProps(mover.level());
+		return mover instanceof PhysicsPropEntity || BasinContacts.hasProps(mover.level());
 	}
 
 	public static List<OrientedBox> find(Entity mover, Vec3 motion, AABB box) {
 		OrientedBox moving = at(mover, box);
 		AABB swept = moving.bounds().expandTowards(motion).expandTowards(0.0, mover.maxUpStep(), 0.0).inflate(EPSILON);
-		if (mover instanceof Player) swept = swept.expandTowards(0, -FOOT_TOLERANCE, 0);
+		if (mover instanceof Player) {
+			swept = swept.expandTowards(0, -FOOT_TOLERANCE, 0);
+		}
 		List<OrientedBox> contacts = new ArrayList<>();
 		if (mover instanceof PhysicsPropEntity) {
-			for (Entity target : mover.level().getEntities(mover, swept,
+			for (Entity target : PhysicsWorld.entities(mover.level(), mover, swept,
 					target -> !(target instanceof PhysicsPropEntity) && canCollide(mover, target))) {
 				contacts.add(OrientedBox.fromAabb(target.getBoundingBox()));
 			}
 		}
-		for (PhysicsPropEntity target : BasinHeadLandingEvents.nearby(mover.level(), swept)) {
+		for (PhysicsPropEntity target : BasinContacts.nearby(mover.level(), swept)) {
 			if (canCollide(mover, target)) {
 				contacts.addAll(EntityContactBoxes.at(target).parts());
 			}
@@ -64,11 +78,29 @@ public final class EntityMovementContacts {
 		return contacts;
 	}
 
+	public static boolean isPlayerBoxClear(ServerLevel level, Entity mover, AABB box) {
+		if (!PhysicsWorld.noBlockCollision(level, mover, box)
+				|| !ordinaryShapes(level, mover, box).isEmpty()) {
+			return false;
+		}
+
+		OrientedBox playerBox = OrientedBox.fromAabb(box);
+		for (var target : BasinContacts.nearby(level, box)) {
+			if (canCollide(mover, target)
+					&& playerBox.intersects(EntityContactBoxes.at(target))) {
+				return false;
+			}
+		}
+		WorldBorder border = level.getWorldBorder();
+		return !border.isInsideCloseToBorder(mover, box)
+				|| !Shapes.joinIsNotEmpty(border.getCollisionShape(), Shapes.create(box), BooleanOp.AND);
+	}
+
 	public static boolean hasNewPropCollision(Entity mover, AABB newBox, AABB oldBox) {
 		AABB inset = newBox.deflate(PACKET_INSET);
 		OrientedBox current = OrientedBox.fromAabb(inset);
 		OrientedBox previous = OrientedBox.fromAabb(oldBox.deflate(PACKET_INSET));
-		for (PhysicsPropEntity target : BasinHeadLandingEvents.nearby(mover.level(), inset)) {
+		for (PhysicsPropEntity target : BasinContacts.nearby(mover.level(), inset)) {
 			if (canCollide(mover, target)) {
 				OrientedBox contact = EntityContactBoxes.at(target);
 				if (current.intersects(contact) && !previous.intersects(contact) && !footContact(current, contact)) {
@@ -86,12 +118,12 @@ public final class EntityMovementContacts {
 		double horizontal = 1.0;
 		List<OrientedBox> targets = new ArrayList<>();
 		if (moving.isHollow()) {
-			for (Entity target : mover.level().getEntities(mover, swept,
+			for (Entity target : PhysicsWorld.entities(mover.level(), mover, swept,
 					candidate -> !(candidate instanceof PhysicsPropEntity) && canCollide(mover, candidate))) {
 				targets.add(OrientedBox.fromAabb(target.getBoundingBox()));
 			}
 		}
-		for (PhysicsPropEntity target : BasinHeadLandingEvents.nearby(mover.level(), swept)) {
+		for (PhysicsPropEntity target : BasinContacts.nearby(mover.level(), swept)) {
 			if (target == mover
 					|| !(moving.isHollow()
 					|| target instanceof FlyingBasinEntity)
@@ -187,12 +219,30 @@ public final class EntityMovementContacts {
 		return contactBounds.maxY;
 	}
 
-	// A small vertical sweep catches support lost after platform motion. A wall or ceiling still
-	// intersecting the raised box cannot be mistaken for a shallow foot contact during packet validation.
+	// 沿竖直方向短距离扫掠，检查平台移动后脚下是否失去支撑。
+	// 校验移动数据包时，抬高后仍相交的墙面或天花板不能算作脚下的浅层接触。
 	private static boolean footContact(OrientedBox player, OrientedBox target) {
 		OrientedBox raised = player.move(new Vec3(0, FOOT_TOLERANCE, 0));
 		double hit = raised.sweep(target, new Vec3(0, -2 * FOOT_TOLERANCE, 0));
 		return hit > 0 && hit <= 1;
+	}
+
+	public static AABB movementBounds(Entity mover, Vec3 motion, AABB box) {
+		AABB swept = box.expandTowards(motion);
+		if (mover instanceof Player && motion.y <= 0 && motion.horizontalDistanceSqr() > 0) {
+			swept = swept.expandTowards(0, mover.maxUpStep(), 0);
+		}
+		return swept;
+	}
+
+	public static List<VoxelShape> movementObstacles(Entity mover, Vec3 motion, AABB box,
+			Level level, List<VoxelShape> shapes) {
+		AABB swept = movementBounds(mover, motion, box);
+		List<VoxelShape> obstacles = new ArrayList<>(shapes);
+		var border = level.getWorldBorder();
+		if (border.isInsideCloseToBorder(mover, swept)) { obstacles.add(border.getCollisionShape()); }
+		PhysicsWorld.blocks(level, mover, swept).forEach(obstacles::add);
+		return obstacles;
 	}
 
 	public static Vec3 clip(Entity mover, Vec3 motion, AABB startBox, List<VoxelShape> shapes, List<OrientedBox> contacts) {
@@ -214,16 +264,15 @@ public final class EntityMovementContacts {
 				dz = Shapes.collide(Axis.Z, box.move(dx, 0.0, 0.0), shapes, dz);
 			}
 		}
+		return slideAlongContacts(mover, motion, startBox, shapes, contacts, moving, box, vertical, dx, dz);
+	}
 
+	private static Vec3 slideAlongContacts(Entity mover, Vec3 motion, AABB startBox, List<VoxelShape> shapes, List<OrientedBox> contacts, OrientedBox moving, AABB box, double vertical, double dx, double dz) {
 		double clippedX = dx;
 		double clippedZ = dz;
 		double liftY = 0.0;
 		boolean player = mover instanceof Player;
-		boolean canStep = !player || (motion.y <= EPSILON && (mover.onGround() || vertical > motion.y + EPSILON));
-		if (!canStep && motion.y <= EPSILON && (dx != 0 || dz != 0)) {
-			OrientedBox feet = OrientedBox.fromAabb(box.deflate(PACKET_INSET, 0, PACKET_INSET));
-			canStep = contacts.stream().anyMatch(target -> footContact(feet, target));
-		}
+		boolean canStep = canStep(mover, motion, vertical, box, dx, dz, contacts);
 		double maxStep = canStep ? mover.maxUpStep() : 0.0;
 		List<OrientedBox> overhead = player ? contacts : List.of();
 		for (int iter = 0; iter < MAX_SLIDE_ITERATIONS; iter++) {
@@ -238,58 +287,31 @@ public final class EntityMovementContacts {
 				if (mtvLen <= EPSILON) {
 					continue;
 				}
-
-				if (mtv.y > UPWARD_SLOPE_RATIO * mtvLen && (!player || canStep && dx * dx + dz * dz > EPSILON * EPSILON)) {
-					double slopeLift = (mtvLen * mtvLen) / mtv.y;
-					double allowedLift = clipVertical(slopeLift, box.move(dx, liftY, dz), shapes, trial, overhead);
-					if (allowedLift >= slopeLift - EPSILON && (!player || liftY + slopeLift <= maxStep + EPSILON)) {
-						liftY += slopeLift;
-						trial = translate(moving, new Vec3(dx, liftY, dz));
-						adjusted = true;
-						continue;
-					}
-				} else if (mtv.y >= -UPWARD_SLOPE_RATIO * mtvLen && maxStep > 0.0 && (dx != 0.0 || dz != 0.0)) {
-					double topY = actualContactTopY(trial, target);
-					double stepRise = topY - trial.bounds().minY;
-					if (stepRise > 0.0 && liftY + stepRise <= maxStep + EPSILON) {
-						double allowedStep = clipVertical(stepRise, box.move(dx, liftY, dz), shapes, trial, overhead);
-						OrientedBox stepped = translate(trial, new Vec3(0.0, stepRise + EPSILON, 0.0));
-						if (allowedStep >= stepRise - EPSILON && !stepped.intersects(target)) {
-							liftY += stepRise;
-							trial = translate(moving, new Vec3(dx, liftY, dz));
-							adjusted = true;
-							continue;
-						}
-					}
+				double rise = contactRise(trial, target, mtv, mtvLen, player, canStep, maxStep, liftY, dx, dz);
+				if (rise > 0 && clipVertical(rise, box.move(dx, liftY, dz), shapes, trial, overhead) >= rise - EPSILON) {
+					liftY += rise;
+					trial = translate(moving, new Vec3(dx, liftY, dz));
+					adjusted = true;
+					continue;
 				}
-
-				// After a long stride the shortest way out of a rim can be straight up. If headroom
-				// prevented that step, clip at the face we crossed and preserve motion along the edge.
+				// 大步跨过边沿后，最短的脱离方向可能是竖直向上。
+				// 若头顶空间不足以迈上去，就在穿过的面上截断位移，并保留沿边移动的分量。
 				if (player && mtv.y > 0 && mtv.horizontalDistanceSqr() < EPSILON * EPSILON) {
 					Vec3 across = new Vec3(dx, 0, dz);
 					var hit = moving.move(new Vec3(0, liftY, 0)).firstImpact(target, across);
-					if (hit == null) continue;
+					if (hit == null) {
+						continue;
+					}
 					Vec3 normal = hit.normal().multiply(1, 0, 1).normalize();
 					mtv = normal.scale(-across.dot(normal) * (1 - hit.time()) + EPSILON);
 				}
 				if (mtv.x != 0.0 || mtv.z != 0.0) {
-					double correction = 1.0;
-					if (player) {
-						double inward = -(dx * mtv.x + dz * mtv.z);
-						if (inward <= EPSILON * EPSILON) continue;
-						correction = Math.min(1.0, inward / mtv.horizontalDistanceSqr());
+					Vec3 adjustedMotion = clipSlide(box, shapes, dx, liftY, dz, mtv, player);
+					if (adjustedMotion == null) {
+						continue;
 					}
-					dx += mtv.x * correction;
-					dz += mtv.z * correction;
-					AABB liftedBox = box.move(0.0, liftY, 0.0);
-					boolean zFirst = Math.abs(dx) < Math.abs(dz);
-					if (zFirst) {
-						dz = Shapes.collide(Axis.Z, liftedBox, shapes, dz);
-						dx = Shapes.collide(Axis.X, liftedBox.move(0.0, 0.0, dz), shapes, dx);
-					} else {
-						dx = Shapes.collide(Axis.X, liftedBox, shapes, dx);
-						dz = Shapes.collide(Axis.Z, liftedBox.move(dx, 0.0, 0.0), shapes, dz);
-					}
+					dx = adjustedMotion.x;
+					dz = adjustedMotion.z;
 					trial = translate(moving, new Vec3(dx, liftY, dz));
 					adjusted = true;
 				}
@@ -298,13 +320,63 @@ public final class EntityMovementContacts {
 				break;
 			}
 		}
-
 		Vec3 result = new Vec3(dx, vertical + liftY, dz);
 		if (liftY == 0.0 && dx == clippedX && dz == clippedZ) {
 			return result;
 		}
 		AABB swept = startBox.expandTowards(result);
 		return Entity.collideBoundingBox(mover, result, startBox, mover.level(), ordinaryShapes(mover.level(), mover, swept));
+	}
+
+	private static boolean canStep(Entity mover, Vec3 motion, double vertical, AABB box, double dx, double dz,
+			List<OrientedBox> contacts) {
+		boolean canStep = !(mover instanceof Player) || (motion.y <= EPSILON && (mover.onGround() || vertical > motion.y + EPSILON));
+		if (!canStep && motion.y <= EPSILON && (dx != 0 || dz != 0)) {
+			OrientedBox feet = OrientedBox.fromAabb(box.deflate(PACKET_INSET, 0, PACKET_INSET));
+			canStep = contacts.stream().anyMatch(target -> footContact(feet, target));
+		}
+		return canStep;
+	}
+
+	private static @Nullable Vec3 clipSlide(AABB box, List<VoxelShape> shapes, double dx, double liftY,
+			double dz, Vec3 mtv, boolean player) {
+		double correction = 1.0;
+		if (player) {
+			double inward = -(dx * mtv.x + dz * mtv.z);
+			if (inward <= EPSILON * EPSILON) {
+				return null;
+			}
+			correction = Math.min(1.0, inward / mtv.horizontalDistanceSqr());
+		}
+		dx += mtv.x * correction;
+		dz += mtv.z * correction;
+		AABB liftedBox = box.move(0.0, liftY, 0.0);
+		boolean zFirst = Math.abs(dx) < Math.abs(dz);
+		if (zFirst) {
+			dz = Shapes.collide(Axis.Z, liftedBox, shapes, dz);
+			dx = Shapes.collide(Axis.X, liftedBox.move(0.0, 0.0, dz), shapes, dx);
+		} else {
+			dx = Shapes.collide(Axis.X, liftedBox, shapes, dx);
+			dz = Shapes.collide(Axis.Z, liftedBox.move(dx, 0.0, 0.0), shapes, dz);
+		}
+		return new Vec3(dx, liftY, dz);
+	}
+
+	private static double contactRise(OrientedBox trial, OrientedBox target, Vec3 mtv, double length,
+			boolean player, boolean canStep, double maxStep, double lift, double dx, double dz) {
+		if (mtv.y > UPWARD_SLOPE_RATIO * length && (!player || canStep && dx * dx + dz * dz > EPSILON * EPSILON)) {
+			double rise = length * length / mtv.y;
+			return !player || lift + rise <= maxStep + EPSILON ? rise : 0;
+		}
+		if (mtv.y < -UPWARD_SLOPE_RATIO * length || maxStep <= 0 || dx == 0 && dz == 0) {
+			return 0;
+		}
+
+		double rise = actualContactTopY(trial, target) - trial.bounds().minY;
+		if (rise <= 0 || lift + rise > maxStep + EPSILON) {
+			return 0;
+		}
+		return translate(trial, new Vec3(0, rise + EPSILON, 0)).intersects(target) ? 0 : rise;
 	}
 
 	private static double clipVertical(
@@ -358,19 +430,21 @@ public final class EntityMovementContacts {
 		return prop instanceof ThrownFirecracker || prop instanceof FirecrackerChainEntity || prop instanceof FireworkCarrierEntity;
 	}
 
-	public static boolean canCollide(Entity mover, Entity target) {
-		return canCollide(mover, target, false);
-	}
-
 	public static boolean canWakeSleepingProp(Entity mover, PhysicsPropEntity target) {
 		return !target.isGluedTo(mover)
 				&& (!(mover instanceof PhysicsPropEntity prop) || !prop.isGluedTo(target))
 				&& canCollide(mover, target, true);
 	}
 
+	public static boolean canCollide(Entity mover, Entity target) {
+		return canCollide(mover, target, false);
+	}
+
 	private static boolean canCollide(Entity mover, Entity target, boolean sleepingContact) {
 		if (mover instanceof ThrownFirecracker launched && launched.ignoresLaunchContact(target)
-				|| target instanceof ThrownFirecracker incoming && incoming.ignoresLaunchContact(mover)) return false;
+				|| target instanceof ThrownFirecracker incoming && incoming.ignoresLaunchContact(mover)) {
+			return false;
+		}
 		if ((mover instanceof PhysicsPropEntity prop && prop.hasTopSupport(target))
 				|| (target instanceof PhysicsPropEntity supported && supported.hasTopSupport(mover))) {
 			return false;

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/gold_ingot_sycee"
+    "layer0": "yearecho:item/tradition/gold_ingot_sycee"
   }
 }

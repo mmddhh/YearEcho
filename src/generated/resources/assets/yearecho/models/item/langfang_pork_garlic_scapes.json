@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/langfang_pork_garlic_scapes"
+    "layer0": "yearecho:item/food/langfang_pork_garlic_scapes"
   }
 }

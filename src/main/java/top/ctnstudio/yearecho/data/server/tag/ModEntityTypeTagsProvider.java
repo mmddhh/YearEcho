@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
+public class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
 	public ModEntityTypeTagsProvider(
 			PackOutput output,
 			CompletableFuture<HolderLookup.Provider> registries,
@@ -25,7 +25,8 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
 		tag(YearEchoEntityTypeTags.PHYSICAL_FIRECRACKERS).add(
 				YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), YearEchoEntityTypes.FIRECRACKER_LARGE.get(),
-				YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), YearEchoEntityTypes.FIRECRACKER_CHAIN.get());
+				YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), YearEchoEntityTypes.FIRECRACKER_CHAIN.get(),
+				YearEchoEntityTypes.BIG_RED_FIRECRACKER.get());
 		tag(YearEchoEntityTypeTags.FIRECRACKERS).addTag(YearEchoEntityTypeTags.PHYSICAL_FIRECRACKERS)
 				.add(YearEchoEntityTypes.FIRECRACKER_SNAP.get());
 		tag(YearEchoEntityTypeTags.PHYSICAL_FIREWORKS).add(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(),

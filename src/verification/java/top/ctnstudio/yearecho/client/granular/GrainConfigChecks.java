@@ -16,16 +16,18 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-public final class GrainConfigChecks {
+public class GrainConfigChecks {
 	public static void main(String[] args) throws IOException {
 		var defaults = GrainOptions.DEFAULT;
-		if (defaults.limit() != 16384 || defaults.distance() != 32 || !defaults.enabled() || !defaults.adaptive) {
+		if (defaults.limit() != 16384 || defaults.distance() != 32 || !defaults.enabled() || !defaults.adaptive()) {
 			throw new AssertionError("Wrong defaults");
 		}
 		for (int detail = 1; detail <= 8; detail++) {
 			var options = new GrainOptions(detail, true, 0, 0, true);
 			if (options.enabled() != (detail > 1) || options.distance() != 8 * detail
-					|| options.limit() != 4096 * detail) throw new AssertionError("Preset " + detail);
+					|| options.limit() != 4096 * detail) {
+				throw new AssertionError("Preset " + detail);
+			}
 		}
 		var fixture = Files.createDirectories(Path.of("tmp", "grain-options").toAbsolutePath());
 		FMLPaths.loadAbsolutePaths(fixture);
@@ -48,10 +50,16 @@ public final class GrainConfigChecks {
 				existing.save();
 			}
 			tracker.loadConfigs(ModConfig.Type.CLIENT, directory, directory);
-			if (GrainConfig.current().detail != 3) throw new AssertionError("Existing settings were not loaded");
+			if (GrainConfig.current().detail() != 3) {
+				throw new AssertionError("Existing settings were not loaded");
+			}
+
 			var custom = new GrainOptions(7, false, 262144, 48, false);
 			save(custom);
-			if (GrainConfig.current().enabled() || GrainConfig.current().distance() != 48) throw new AssertionError("Not applied");
+			if (GrainConfig.current().enabled() || GrainConfig.current().distance() != 48) {
+				throw new AssertionError("Not applied");
+			}
+
 			try (var disk = CommentedFileConfig.builder(path).sync().build()) {
 				disk.load();
 				if (!GrainConfig.SPEC.isCorrect(disk) || disk.getInt("granular.detail") != 7
@@ -60,7 +68,7 @@ public final class GrainConfigChecks {
 					throw new AssertionError("Saved file did not match");
 				}
 				save(defaults);
-				if (GrainConfig.current().detail != defaults.detail || !GrainConfig.current().enabled()) {
+				if (GrainConfig.current().detail() != defaults.detail() || !GrainConfig.current().enabled()) {
 					throw new AssertionError("Reset was not applied");
 				}
 				disk.load();
@@ -76,14 +84,13 @@ public final class GrainConfigChecks {
 		}
 		System.out.println("Grain settings: 8 presets, live apply, TOML readback and reset passed");
 	}
-
 	private static void save(GrainOptions options) {
 		var values = GrainConfig.SPEC.getValues();
-		values.<ModConfigSpec.IntValue>get("granular.detail").set(options.detail);
-		values.<ModConfigSpec.BooleanValue>get("granular.gpu").set(options.gpu);
-		values.<ModConfigSpec.IntValue>get("granular.budget").set(options.budget);
-		values.<ModConfigSpec.IntValue>get("granular.range").set(options.range);
-		values.<ModConfigSpec.BooleanValue>get("granular.adaptive").set(options.adaptive);
+		values.<ModConfigSpec.IntValue>get("granular.detail").set(options.detail());
+		values.<ModConfigSpec.BooleanValue>get("granular.gpu").set(options.gpu());
+		values.<ModConfigSpec.IntValue>get("granular.budget").set(options.budget());
+		values.<ModConfigSpec.IntValue>get("granular.range").set(options.range());
+		values.<ModConfigSpec.BooleanValue>get("granular.adaptive").set(options.adaptive());
 		GrainConfig.SPEC.save();
 	}
 }

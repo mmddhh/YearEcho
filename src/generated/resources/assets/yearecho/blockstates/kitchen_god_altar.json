@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "yearecho:block/festival/kitchen_god_altar"
+      "model": "yearecho:block/decoration/kitchen_god_altar"
     }
   }
 }

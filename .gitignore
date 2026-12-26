@@ -32,10 +32,19 @@ bin/
 ### Mac OS ###
 .DS_Store
 
-### Minecraft Modding ###
+### Minecraft 模组开发 ###
 /logs/
 run/
 !**/src/**/run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+### 本地工作文件 ###
+/.ai-workflow/*
+!/.ai-workflow/lint/
+!/.ai-workflow/docs/
+/.ai-workflow/lint/**/*.local.json
+
+# ai-lint private local lists
+.ai-lint/*.local.json

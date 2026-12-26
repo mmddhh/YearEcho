@@ -10,10 +10,13 @@ import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 
 import java.util.Arrays;
 
-/** Clip the fill to individual collision faces, independently of the circle's outer edge. */
-final class SweepPreview {
+/**
+ * 按各个碰撞面单独裁剪填充区域，圆形外边缘另行处理。
+ */
+class SweepPreview {
 	private static final int SEGMENTS = 96;
 	private static final Vec3[] RIM = new Vec3[SEGMENTS + 1];
+
 	static {
 		for (int i = 0; i <= SEGMENTS; i++) {
 			double angle = i * 2 * Math.PI / SEGMENTS;
@@ -41,7 +44,9 @@ final class SweepPreview {
 		for (var shape : level.getBlockCollisions(null, bounds)) {
 			shape.forAllBoxes((x0, y0, z0, x1, y1, z1) -> {
 				Vec3 nearest = new Vec3(Math.clamp(area.center.x, x0, x1), y1, Math.clamp(area.center.z, z0, z1));
-				if (area.strength(nearest) > 0) surface(new AABB(x0, y1, z0, x1, y1, z1).move(offset));
+				if (area.strength(nearest) > 0) {
+					surface(new AABB(x0, y1, z0, x1, y1, z1).move(offset));
+				}
 			});
 		}
 		rim();
@@ -61,7 +66,7 @@ final class SweepPreview {
 				Vec3 dir = path.tangent(t);
 				double fade = phase < t ? 0 : Math.max(0, 1 - (phase - t) * 3);
 				Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(.022 + .065 * fade);
-				int tint = (int)(105 + 145 * fade) << 24 | color;
+				int tint = (int) (105 + 145 * fade) << 24 | color;
 				quad(previous.subtract(side), previous.add(side), next.add(side), next.subtract(side), tint);
 			}
 			previous = next;
@@ -71,11 +76,15 @@ final class SweepPreview {
 	void surface(AABB face) {
 		double y = face.maxY + .012;
 		double nearX = Math.clamp(0., face.minX, face.maxX);
-		if (Math.abs(nearX) >= radius) return;
+		if (Math.abs(nearX) >= radius) {
+			return;
+		}
 		double extent = Math.sqrt(radius * radius - nearX * nearX);
 		double minZ = Math.max(-extent, face.minZ);
 		double maxZ = Math.min(extent, face.maxZ);
-		if (minZ >= maxZ) return;
+		if (minZ >= maxZ) {
+			return;
+		}
 		for (int i = 0; i < SEGMENTS; i++) {
 			double x = (RIM[i].x + RIM[i + 1].x) * radius * .5;
 			double z = (RIM[i].z + RIM[i + 1].z) * radius * .5;
@@ -86,7 +95,9 @@ final class SweepPreview {
 		for (int i = 0; i < SEGMENTS / 2; i++) {
 			double z0 = Math.max(minZ, RIM[i].z * radius);
 			double z1 = Math.min(maxZ, RIM[i + 1].z * radius);
-			if (z0 >= z1) continue;
+			if (z0 >= z1) {
+				continue;
+			}
 			double width0 = Math.sqrt(Math.max(0, radius * radius - z0 * z0));
 			double width1 = Math.sqrt(Math.max(0, radius * radius - z1 * z1));
 			int fill = 0x0a000000 | color;
@@ -118,6 +129,6 @@ final class SweepPreview {
 	}
 
 	private void vertex(double x, double y, double z, int tint) {
-		vertices.addVertex(pose, (float)x, (float)y, (float)z).setColor(tint);
+		vertices.addVertex(pose, (float) x, (float) y, (float) z).setColor(tint);
 	}
 }

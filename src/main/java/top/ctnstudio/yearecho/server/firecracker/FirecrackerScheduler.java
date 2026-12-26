@@ -1,31 +1,35 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
-import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.api.tick.StackTicker;
-import top.ctnstudio.yearecho.common.blockentity.firecracker.FirecrackerBlockEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.item.firework.LongFireworkTubeItem;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
-import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.world.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.util.server.firecracker.FuseInventory;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 public class FirecrackerScheduler {
@@ -33,11 +37,6 @@ public class FirecrackerScheduler {
 
 	public static void queue(ServerLevel level, Runnable recheckAndConsume) {
 		onServerThread(level, () -> state(level).callbacks.add(recheckAndConsume));
-	}
-
-	public static void watchPlaced(ServerLevel level, BlockPos pos, long deadline) {
-		BlockPos position = pos.immutable();
-		onServerThread(level, () -> state(level).placedDeadlines.schedule(position, deadline));
 	}
 
 	public static void containerChanged(ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity) {
@@ -76,6 +75,7 @@ public class FirecrackerScheduler {
 	}
 
 	public static void serverTick(MinecraftServer server) {
+		// 所有维度共用本刻的引信去重集合，防止同一枚鞭炮在跨维度移交时结算两次。
 		Set<UUID> consumed = new HashSet<>();
 		List<Runnable> bursts = new ArrayList<>();
 		List<Runnable> callbacks = new ArrayList<>();
@@ -83,36 +83,20 @@ public class FirecrackerScheduler {
 		for (ServerLevel level : server.getAllLevels()) {
 			LevelState state = state(level);
 			long now = FuseState.now(level);
-			wakePlaced(level, state, now);
-			callbacks.addAll(state.callbacks);
-			state.callbacks.clear();
+			if (!state.callbacks.isEmpty()) {
+				callbacks.addAll(state.callbacks);
+				state.callbacks.clear();
+			}
 
 			for (ServerPlayer player : level.players()) {
 				consumePlayer(level, player, now, consumed, bursts);
 			}
-
 			consumeDrops(level, state, now, consumed, bursts);
 			state.containers.consumeDue(level, now, consumed, bursts);
 		}
-
+		// 等背包、掉落物和容器都完成扣除后再引爆，避免连锁爆炸改动尚在遍历的槽位。
 		bursts.forEach(Runnable::run);
 		callbacks.forEach(Runnable::run);
-	}
-
-	private static void wakePlaced(ServerLevel level, LevelState state, long now) {
-		if (!state.placedDeadlines.hasDue(now)) {
-			return;
-		}
-		List<BlockPos> due = new ArrayList<>();
-		state.placedDeadlines.drainDue(now, due);
-
-		for (BlockPos pos : due) {
-			LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-			if (chunk != null && chunk.getBlockEntities().get(pos) instanceof FirecrackerBlockEntity firecracker
-					&& !firecracker.isRemoved()) {
-				firecracker.wake(level);
-			}
-		}
 	}
 
 	static StackTicker fuseTicker(long now, Set<UUID> consumed, BiConsumer<ItemStack, FuseState> trigger) {
@@ -120,62 +104,73 @@ public class FirecrackerScheduler {
 				replace, fuse -> trigger.accept(stack, fuse));
 	}
 
-	private static void consumePlayer(
-			ServerLevel level,
-			ServerPlayer player,
-			long now,
-			Set<UUID> consumed,
-			List<Runnable> bursts) {
+	private static void consumePlayer(ServerLevel level, ServerPlayer player, long now,
+			Set<UUID> consumed, List<Runnable> bursts) {
 		if (!player.isAlive()) {
 			return;
 		}
 
-		Vec3 pos = player.position();
 		Inventory inventory = player.getInventory();
 		AbstractContainerMenu menu = player.containerMenu;
+		StackTicker ticker = null;
+		boolean changed = false;
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack held = inventory.getItem(slot);
+			if (held.isEmpty() || !FuseInventory.has(held)) {
+				continue;
+			}
+
+			if (ticker == null) {
+				ticker = playerTicker(level, player, now, consumed, bursts);
+			}
+			changed |= FuseInventory.tickExposure(level, player, slot, held);
+			changed |= ticker.tickSlot(inventory, slot);
+		}
+		ItemStack carried = menu.getCarried();
+		if (!carried.isEmpty() && FuseInventory.has(carried)) {
+			if (ticker == null) {
+				ticker = playerTicker(level, player, now, consumed, bursts);
+			}
+			changed |= FuseExposure.clearEnvironmentExposure(carried);
+			changed |= ticker.tickCarried(menu);
+		}
+		if (changed) {
+			inventory.setChanged();
+			menu.broadcastChanges();
+		}
+	}
+
+	private static StackTicker playerTicker(ServerLevel level, ServerPlayer player, long now,
+			Set<UUID> consumed, List<Runnable> bursts) {
+		Vec3 pos = player.position();
 		boolean[] scrambled = {false};
-		StackTicker ticker = fuseTicker(now, consumed, (stack, fuse) -> {
+		StackTicker otherFuses = fuseTicker(now, consumed, (stack, fuse) -> {
 			if (SparklerItem.isLit(stack)) {
 				bursts.add(() -> extinguishSparkler(level, pos));
 				return;
 			}
 			ItemStack snapshot = stack.copy();
-			bursts.add(() -> {
-				FirecrackerContainerIndex.settleStack(level, pos, snapshot, fuse, null);
-				if (!scrambled[0]) {
-					FestivalProgress.trigger(player, "hand_blast_warning");
-					scrambled[0] = true;
-					FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, snapshot.getCount());
-				}
-			});
+			bursts.add(() -> settlePlayerBlast(level, player, pos, snapshot, fuse, scrambled));
 		});
-		boolean changed = false;
-
-		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-			ItemStack held = inventory.getItem(slot);
-			if (held.isEmpty() || !held.has(YearEchoDataComponents.FUSE.get())) {
-				continue;
+		return (stack, replace) -> {
+			if (FuseInventory.isChainSlot(player, stack) && (FirecrackerChainEntity.isPopping(stack)
+					|| player.getMainHandItem() == stack || player.getOffhandItem() == stack)) {
+				return FirecrackerChainEntity.tickHeld(level, player, stack, now);
 			}
-			InteractionHand hand = slot == inventory.selected ? InteractionHand.MAIN_HAND
-					: slot == Inventory.SLOT_OFFHAND ? InteractionHand.OFF_HAND : null;
-			if (hand != null && !player.isSpectator()) {
-				Vec3 handPosition = FuseExposure.handPoint(player, hand);
-				changed |= FuseExposure.tickStack(level, held, handPosition, new AABB(handPosition, handPosition));
-			} else {
-				changed |= FuseExposure.clearEnvironmentExposure(held);
+			if (stack.getItem() instanceof LongFireworkTubeItem tube) {
+				return tube.tickSalvo(level, player, stack, now, consumed, bursts);
 			}
-			changed |= ticker.tickSlot(inventory, slot);
-		}
+			return otherFuses.tick(stack, replace);
+		};
+	}
 
-		ItemStack carried = menu.getCarried();
-		if (!carried.isEmpty() && carried.has(YearEchoDataComponents.FUSE.get())) {
-			changed |= FuseExposure.clearEnvironmentExposure(carried);
-			changed |= ticker.tickCarried(menu);
-		}
-
-		if (changed) {
-			inventory.setChanged();
-			menu.broadcastChanges();
+	private static void settlePlayerBlast(ServerLevel level, ServerPlayer player, Vec3 pos, ItemStack snapshot,
+			FuseState fuse, boolean[] scrambled) {
+		FirecrackerContainerIndex.settleStack(level, pos, snapshot, fuse, null);
+		if (!scrambled[0]) {
+			FestivalProgress.trigger(player, "hand_blast_warning");
+			scrambled[0] = true;
+			FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, snapshot.getCount());
 		}
 	}
 
@@ -185,26 +180,35 @@ public class FirecrackerScheduler {
 			long now,
 			Set<UUID> consumed,
 			List<Runnable> bursts) {
+		if (state.drops.isEmpty()) {
+			return;
+		}
+
 		for (UUID id : List.copyOf(state.drops)) {
 			if (!(level.getEntity(id) instanceof ItemEntity item) || item.isRemoved()) {
 				state.drops.remove(id);
 				continue;
 			}
 			ItemStack stack = item.getItem();
-			if (FuseStackUtil.fuse(stack) == null) {
+			FuseState fuse = FuseStackUtil.fuse(stack);
+			if (fuse == null) {
 				state.drops.remove(id);
 				continue;
 			}
-
 			Vec3 pos = item.position();
 			ItemStack exposed = FuseExposure.exposedCopy(level, stack, pos, item.getBoundingBox());
 			if (exposed != null) {
 				item.setItem(exposed);
-				if (FuseStackUtil.fuse(exposed) == null) {
+				fuse = FuseStackUtil.fuse(exposed);
+				if (fuse == null) {
 					state.drops.remove(id);
 					continue;
 				}
 			}
+			if (!fuse.isDue(now)) {
+				continue;
+			}
+
 			StackTicker ticker = fuseTicker(now, consumed, (triggered, expired) -> {
 				ItemStack snapshot = triggered.copy();
 				bursts.add(SparklerItem.isLit(snapshot)
@@ -222,14 +226,13 @@ public class FirecrackerScheduler {
 	}
 
 	static boolean inChunk(BlockPos pos, ChunkPos chunk) {
-		return (pos.getX() >> 4) == chunk.x && (pos.getZ() >> 4) == chunk.z;
+		return (pos.getX() & ~15) == chunk.getMinBlockX() && (pos.getZ() & ~15) == chunk.getMinBlockZ();
 	}
 
 	private static void removeChunk(ServerLevel level, ChunkPos chunk) {
 		LevelState state = LEVELS.get(level);
 		if (state != null) {
 			state.containers.chunkUnloaded(chunk);
-			state.placedDeadlines.unload(chunk.x, chunk.z);
 		}
 	}
 
@@ -247,7 +250,6 @@ public class FirecrackerScheduler {
 
 	private static class LevelState {
 		private final FirecrackerContainerIndex containers = new FirecrackerContainerIndex();
-		private final FuseDeadlines placedDeadlines = new FuseDeadlines();
 		private final Set<UUID> drops = new HashSet<>();
 		private final List<Runnable> callbacks = new ArrayList<>();
 	}

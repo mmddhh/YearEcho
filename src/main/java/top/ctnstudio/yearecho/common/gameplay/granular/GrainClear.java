@@ -4,20 +4,17 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.world.item.granular.GrainTool;
 
-@EventBusSubscriber(modid = YearEcho.MOD_ID)
-public final class GrainClear {
+public class GrainClear {
 	public static final int SNOW = 1, SAND = 2, PAPER = 4, ALL = SNOW | SAND | PAPER;
 
-	private GrainClear() {}
-
 	public static boolean matches(int mask, BlockState state) {
-		if (state.isAir()) return (mask & PAPER) != 0;
+		if (state.isAir()) {
+			return (mask & PAPER) != 0;
+		}
 		return (mask & (GrainTool.isSnow(state) ? SNOW : SAND)) != 0;
 	}
 
@@ -26,7 +23,6 @@ public final class GrainClear {
 		return source.hasPermission(2) || player != null && source.getServer().isSingleplayerOwner(player.getGameProfile());
 	}
 
-	@SubscribeEvent
 	public static void register(RegisterCommandsEvent event) {
 		var clear = Commands.literal("clear").requires(GrainClear::allowed)
 				.executes(ctx -> clear(ctx.getSource(), ALL, "all"));
@@ -43,7 +39,9 @@ public final class GrainClear {
 		ledger.clear(mask);
 		var packet = new GrainSync(GrainSync.CLEAR, level.dimension().location(), ledger.namespace(),
 				mask, 0, level.getGameTime(), GrainSnapshot.EMPTY);
-		for (var player : level.players()) PacketDistributor.sendToPlayer(player, packet);
+		for (var player : level.players()) {
+			PacketDistributor.sendToPlayer(player, packet);
+		}
 		source.sendSuccess(() -> Component.translatable("grain.yearecho.clear." + name), true);
 		return 1;
 	}

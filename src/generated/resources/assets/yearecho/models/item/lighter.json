@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/lighter"
+    "layer0": "yearecho:item/tool/lighter"
   }
 }

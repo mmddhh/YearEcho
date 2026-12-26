@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/laba_garlic"
+    "layer0": "yearecho:item/food/laba_garlic"
   }
 }

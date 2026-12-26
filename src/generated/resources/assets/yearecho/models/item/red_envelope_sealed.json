@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/red_envelope_sealed"
+    "layer0": "yearecho:item/tradition/red_envelope_sealed"
   }
 }

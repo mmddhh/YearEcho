@@ -6,7 +6,7 @@ import net.minecraft.client.renderer.chunk.SectionCompiler;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
+import top.ctnstudio.yearecho.world.block.firecracker.FuseWireBlock;
 
 @Mixin(SectionCompiler.class)
 public abstract class FuseWireSectionCompilerMixin {

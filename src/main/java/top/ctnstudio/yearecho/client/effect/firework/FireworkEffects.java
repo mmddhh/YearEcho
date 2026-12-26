@@ -3,28 +3,31 @@ package top.ctnstudio.yearecho.client.effect.firework;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.FireworkParticles;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
 import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.world.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.firecracker.FireworkFlightUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public final class FireworkEffects {
+public class FireworkEffects {
 	private static final double VANILLA_RANGE_SQUARED = 32.0 * 32.0;
 	private static final double MAX_OUTLINE_RANGE_SQUARED = 96.0 * 96.0;
 	private static final List<FireworkExplosion> DEFAULT_FESTIVAL_EXPLOSIONS = List.of(
@@ -49,17 +52,22 @@ public final class FireworkEffects {
 					true));
 
 	public static void launchSmoke(Level level, Vec3 center) {
-		if (cameraDistanceSquared(center) > VANILLA_RANGE_SQUARED) return;
+		if (cameraDistanceSquared(center) > VANILLA_RANGE_SQUARED) {
+			return;
+		}
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_SMOKE));
 	}
 
 	public static void tickFlightEffects(Entity entity) {
-		if (!entity.level().isClientSide()) return;
 		if (entity instanceof FireworkRocketEntity rocket) {
-			// Vanilla draws the near trail. Only supplement distant tube shots.
-			if (!inDistantRange(cameraDistanceSquared(rocket.position()))) return;
+			// 近处的尾迹由原版绘制，这里只补绘远处礼花筒发射的尾迹。
+			if (!inDistantRange(cameraDistanceSquared(rocket.position()))) {
+				return;
+			}
 			var stack = rocket.getItem();
-			if (!stack.has(YearEchoDataComponents.TUBE_LAUNCH.get())) return;
+			if (!stack.has(YearEchoDataComponents.FIREWORK_TUBE_LAUNCH.get())) {
+				return;
+			}
 			Vec3 speed = rocket.getDeltaMovement().scale(-0.5);
 			rocket.level().addParticle(ParticleTypes.FIREWORK, true, rocket.getX(), rocket.getY(), rocket.getZ(),
 					speed.x, speed.y, speed.z);
@@ -70,11 +78,15 @@ public final class FireworkEffects {
 				|| firework.getFuseTicks() != 0) {
 			return;
 		}
-		if ((firework.tickCount + firework.getId()) % 4 != 0) return;
+		if ((firework.tickCount + firework.getId()) % 4 != 0) {
+			return;
+		}
 		boolean large = firework instanceof LargeFireworkTubeEntity;
 		Vec3 bottom = EntityContactBoxes.localToWorldPosition(firework, new Vec3(0.0, large ? -0.06 : -0.04, 0.0), 1.0F);
 		double distance = cameraDistanceSquared(bottom);
-		if (!inDistantRange(distance)) return;
+		if (!inDistantRange(distance)) {
+			return;
+		}
 		Vec3 axis = FireworkFlightUtil.direction(EntityContactBoxes.rotation(firework, 1.0F));
 		Vec3 velocity = FireworkFlightUtil.exhaust(axis, large ? 0.43 : 0.32);
 		firework.level().addParticle(ParticleTypes.FIREWORK, true, bottom.x, bottom.y, bottom.z,
@@ -99,12 +111,14 @@ public final class FireworkEffects {
 		double distanceSquared = cameraDistanceSquared(center);
 		if (distanceSquared <= VANILLA_RANGE_SQUARED) {
 			radial(level, center, ParticleTypes.FIREWORK, 36, 0.28, 0.38, false);
-		} else if (inDistantRange(distanceSquared)) {
-			radial(level, center, ParticleTypes.FIREWORK, 14, 0.28, 0.38, true);
+		} else {
+			if (inDistantRange(distanceSquared)) {
+				radial(level, center, ParticleTypes.FIREWORK, 14, 0.28, 0.38, true);
+			}
 		}
 		radial(level, center, ParticleTypes.FLAME, 16, 0.2, 0.14, false);
-		if (explosions != null && !explosions.isEmpty() && level instanceof ClientLevel clientLevel) {
-			clientLevel.createFireworks(center.x, center.y, center.z, 0.0, 0.0, 0.0, explosions);
+		if (explosions != null && !explosions.isEmpty()) {
+			stars(level, center, Vec3.ZERO, explosions);
 		}
 	}
 
@@ -120,13 +134,13 @@ public final class FireworkEffects {
 		if (large) {
 			radial(level, center, ParticleTypes.EXPLOSION, 4, 0.6, 0.05, false);
 		}
-		if (level instanceof ClientLevel clientLevel) {
-			List<FireworkExplosion> combined = new ArrayList<>(large ? DEFAULT_BIG_EXPLOSIONS : DEFAULT_FESTIVAL_EXPLOSIONS);
-			if (explosions != null && !explosions.isEmpty()) {
-				combined.addAll(explosions);
-			}
-			clientLevel.createFireworks(center.x, center.y, center.z, 0.0, 0.0, 0.0, combined);
+		level.playLocalSound(center.x, center.y, center.z, YearEchoSounds.FIREWORK_BURST.get(),
+				SoundSource.AMBIENT, 1.0F, large ? 0.9F : 1, true);
+		List<FireworkExplosion> combined = new ArrayList<>(large ? DEFAULT_BIG_EXPLOSIONS : DEFAULT_FESTIVAL_EXPLOSIONS);
+		if (explosions != null) {
+			combined.addAll(explosions);
 		}
+		stars(level, center, Vec3.ZERO, combined);
 		double distanceSquared = cameraDistanceSquared(center);
 		int distantSparks = distantSparkCount(distanceSquared, large);
 		if (distantSparks > 0) {
@@ -163,6 +177,20 @@ public final class FireworkEffects {
 			Vec3 position = center.add(direction.scale(random.nextDouble() * spread));
 			Vec3 velocity = direction.scale(speed * (0.5 + random.nextDouble()));
 			level.addParticle(particle, force, position.x, position.y, position.z, velocity.x, velocity.y, velocity.z);
+		}
+	}
+
+	public static void stars(Level level, Vec3 center, Vec3 motion, List<FireworkExplosion> explosions) {
+		if (explosions.isEmpty()) {
+			level.createFireworks(center.x, center.y, center.z, motion.x, motion.y, motion.z, explosions);
+			return;
+		}
+		Minecraft.getInstance().particleEngine.add(new VisualStarter((ClientLevel) level, center, motion, explosions));
+	}
+
+	public static class VisualStarter extends FireworkParticles.Starter {
+		private VisualStarter(ClientLevel level, Vec3 center, Vec3 motion, List<FireworkExplosion> explosions) {
+			super(level, center.x, center.y, center.z, motion.x, motion.y, motion.z, Minecraft.getInstance().particleEngine, explosions);
 		}
 	}
 }

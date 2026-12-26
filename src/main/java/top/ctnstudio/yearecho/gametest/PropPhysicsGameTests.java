@@ -1,49 +1,55 @@
 package top.ctnstudio.yearecho.gametest;
 
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.level.GameType;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.nbt.CompoundTag;
-import org.joml.Quaternionf;
-import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
-import top.ctnstudio.yearecho.common.entity.physics.PropRopeSolver;
-import top.ctnstudio.yearecho.util.collision.ContactManifold;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import org.joml.Quaternionf;
+import top.ctnstudio.yearecho.api.physics.BlastField;
+import top.ctnstudio.yearecho.world.entity.firecracker.BigRedFirecracker;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsItemEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PropRopeSolver;
+import top.ctnstudio.yearecho.world.entity.physics.SegmentContacts;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypeTags;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.collision.ContactManifold;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class PropPhysicsGameTests {
+public class PropPhysicsGameTests {
 	private static final String EMPTY_TEMPLATE = "bastion/mobs/empty";
 	private static final String BATCH = "yearecho_prop_physics";
 	private static final double CHAIN_HEIGHT = YearEchoEntityTypes.FIRECRACKER_CHAIN_BOUNDS.getYsize();
@@ -178,8 +184,8 @@ public final class PropPhysicsGameTests {
 				player.setPos(start);
 				player.move(MoverType.SELF, new Vec3(.2, 0, .06));
 				helper.assertTrue(player.getX() < start.x + .013 && player.getY() <= start.y + .001, "Crossed rim below ceiling");
-				// The server sees the tilted basin .02 blocks to the left of the client prediction.
-				first.setPhysicsRotation(new Quaternionf().rotateZ((float)Math.toRadians(5)));
+				// 服务端看到的倾斜铁盆比客户端预测位置偏左 0.02 格。
+				first.setPhysicsRotation(new Quaternionf().rotateZ((float) Math.toRadians(5)));
 				first.setPos(base.add(-.02, 0, 0));
 				player.setPos(base.add(-.3, .34705034, 0));
 				AABB before = player.getBoundingBox();
@@ -193,6 +199,77 @@ public final class PropPhysicsGameTests {
 				level.removeBlock(roof, false);
 			}
 			helper.succeed();
+		});
+	}
+
+	@GameTest(template = EMPTY_TEMPLATE, batch = "big_red")
+	public static void bigRedContactImpulse(GameTestHelper helper) {
+		var level = helper.getLevel();
+		var origin = helper.absolutePos(new BlockPos(0, 12, 0)).getCenter();
+		var red = new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), level);
+		red.setPos(origin);
+		helper.assertTrue(red.getType().is(YearEchoEntityTypeTags.PHYSICS_BODIES), "Missing segmented physics tag");
+		var field = new BlastField(level, origin.add(0, -0.5, 0), 1, 1);
+		var expected = field.impulse(red.sectionBox(0, 1).bounds(), 1).scale(1 - 0.5 / field.range());
+		helper.assertTrue(red.applyBlastImpulse(field, 1, 1) && red.sectionVelocity(0).distanceTo(expected) < 1E-7,
+				"Big Red did not receive the shared blast field");
+		helper.assertTrue(!red.applyBlastImpulse(origin.add(10, 0, 0), 1, 1, 1), "Blast reached a distant section");
+		for (var prop : List.of(new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), level),
+				new FireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(), level),
+				new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level))) {
+			red.setPos(origin);
+			red.setDeltaMovement(new Vec3(.15, 0, 0));
+			var shape = EntityContactBoxes.at(prop);
+			var face = shape.parts().stream().min(Comparator.comparingDouble(part -> part.bounds().minX)).orElseThrow();
+			prop.setPos(origin.subtract(face.center()).add(face.halfExtents().x + .16, 0, 0));
+			helper.assertTrue(level.addFreshEntity(prop), "Missing contact prop");
+			double mass = 1 / prop.massProperties().inverseMass;
+			SegmentContacts.resolve(level, red, red.getBoundingBox());
+			double speed = prop.getDeltaMovement().x;
+			helper.assertTrue(speed > 0 && red.sectionVelocity(0).x < .15, "Missing reaction on " + prop.getType());
+			helper.assertTrue(Math.abs(speed * mass + (red.sectionVelocity(0).x - .15) / red.inverseMass(0)) < 1E-6,
+					"Contact added linear momentum");
+			prop.discard();
+		}
+		var item = PhysicsItemEntity.create(level, new ItemStack(Items.STONE), 20);
+		red.setPos(origin);
+		red.setDeltaMovement(Vec3.ZERO);
+		var size = EntityContactBoxes.at(item).halfExtents();
+		item.setPos(origin.add(size.x + .16, -size.y, 0));
+		item.setDeltaMovement(new Vec3(-.2, 0, 0));
+		helper.assertTrue(level.addFreshEntity(item), "Missing physics item");
+		SegmentContacts.resolve(level, red, red.getBoundingBox());
+		helper.assertTrue(red.sectionVelocity(0).x < 0 && item.getDeltaMovement().x > -.2, "Item did not push Big Red");
+		item.discard();
+		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_TEMPLATE, batch = "big_red", timeoutTicks = TEST_TIMEOUT_TICKS)
+	public static void bigRedSleepingContact(GameTestHelper helper) {
+		var floor = new BlockPos(1, 12, 1);
+		inTickingArea(helper, floor, 2, 2, () -> {
+			var level = helper.getLevel();
+			helper.setBlock(floor, Blocks.STONE);
+			var origin = helper.absolutePos(floor).getCenter().add(0, .5 + BigRedFirecracker.HEIGHT / 2, 0);
+			var red = new BigRedFirecracker(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), level);
+			red.setPos(origin);
+			helper.assertTrue(level.addFreshEntity(red), "Missing segmented body");
+			helper.runAfterDelay(3, () -> {
+				helper.assertTrue(red.isPhysicsSleeping(), "Resting section did not sleep");
+				var item = PhysicsItemEntity.create(level, new ItemStack(Items.STONE), 20);
+				item.setNoGravity(true);
+				item.setPos(origin.add(.6, 0, 0));
+				item.setDeltaMovement(new Vec3(-1.2, 0, 0));
+				helper.assertTrue(level.addFreshEntity(item), "Missing crossing item");
+				helper.runAfterDelay(2, () -> {
+					helper.assertTrue(!red.isPhysicsSleeping() && red.point(0, 1).x < origin.x,
+							"Swept item failed to wake and move the section");
+					item.discard();
+					red.discard();
+					helper.setBlock(floor, Blocks.AIR);
+					helper.succeed();
+				});
+			});
 		});
 	}
 
@@ -230,7 +307,9 @@ public final class PropPhysicsGameTests {
 		helper.assertTrue(patch.size() == 4 && patch.stream().allMatch(p -> p.y >= 0.4 && p.y <= 1.0
 				&& p.z >= 0.5 && p.z <= 1.0), "Contact patch extends beyond the shared face");
 		var floor = helper.absolutePos(new BlockPos(0, 16, 0));
-		for (int offset = -2; offset <= 6; offset++) level.setBlockAndUpdate(floor.above(offset), Blocks.AIR.defaultBlockState());
+		for (int offset = -2; offset <= 6; offset++) {
+			level.setBlockAndUpdate(floor.above(offset), Blocks.AIR.defaultBlockState());
+		}
 		level.setBlockAndUpdate(floor, Blocks.OAK_TRAPDOOR.defaultBlockState());
 		for (var prop : props) {
 			prop.setPos(floor.getCenter().add(0, 3.85, 0));
@@ -289,7 +368,6 @@ public final class PropPhysicsGameTests {
 		for (int index = 0; index < 3; index++) {
 			column.add(spawnChain(helper, new Vec3(0.5, 6.1 + index * (CHAIN_HEIGHT + 0.10), 0.5)));
 		}
-
 		List<Vec3> settled = new ArrayList<>();
 		helper.startSequence()
 				.thenExecuteAfter(45, () -> settled.addAll(positions(column)))
@@ -310,7 +388,6 @@ public final class PropPhysicsGameTests {
 									"Column body " + index + " did not register the body immediately below it");
 						}
 					}
-
 					helper.setBlock(support, Blocks.AIR);
 				})
 				.thenExecuteAfter(16, () -> {
@@ -333,7 +410,7 @@ public final class PropPhysicsGameTests {
 		List<FirecrackerChainEntity> chain = horizontalChain(helper, anchor, LONG_CHAIN_SIZE);
 		FirecrackerChainEntity tail = chain.getLast();
 		Vec3 start = tail.position();
-		// The free end rebounds before settling. Sample the swing and the settled reach separately.
+		// 自由端在静止前会回弹，分别采样摆动距离和稳定后的伸展距离。
 		double[] inwardSwing = {0.0};
 		Vec3 fixedPoint = helper.absoluteVec(new Vec3(0.5, anchor.getY() + 0.5, 1.0));
 		double rigidReach = 0.0;
@@ -429,8 +506,10 @@ public final class PropPhysicsGameTests {
 					if (window == 0) {
 						peaks[index] = Math.max(peaks[index], Math.abs(position.x - before.get(index).x));
 						squaredTravel[0] += travel;
-					} else if (window == 2) {
-						squaredTravel[1] += travel;
+					} else {
+						if (window == 2) {
+							squaredTravel[1] += travel;
+						}
 					}
 				}
 			});
@@ -513,7 +592,7 @@ public final class PropPhysicsGameTests {
 	}
 
 	static void inTickingArea(GameTestHelper helper, BlockPos anchor, int lateralReach, int forwardReach,
-	                                  Runnable test) {
+	                          Runnable test) {
 		BlockPos support = helper.absolutePos(anchor);
 		ChunkPos first = new ChunkPos(support.offset(-lateralReach, 0, -lateralReach));
 		ChunkPos last = new ChunkPos(support.offset(lateralReach, 0, forwardReach));

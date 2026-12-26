@@ -5,12 +5,6 @@ import top.ctnstudio.yearecho.common.item.instrument.SheetMusicItem;
 import top.ctnstudio.yearecho.common.item.instrument.EnsembleScoreItem;
 import top.ctnstudio.yearecho.common.music.GoldenSnakeScore;
 import top.ctnstudio.yearecho.common.music.InstrumentType;
-
-import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
-import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
-import top.ctnstudio.yearecho.common.decoration.IncenseItem;
-import top.ctnstudio.yearecho.common.decoration.PaperItem;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -19,35 +13,55 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
-import top.ctnstudio.yearecho.common.item.festival.FestivalGuideItem;
-import top.ctnstudio.yearecho.common.item.festival.SkyMonkeyItem;
-import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
-import top.ctnstudio.yearecho.common.item.festival.FestivalPerformanceItem;
-import top.ctnstudio.yearecho.common.item.festival.LanternRiddleItem;
-import top.ctnstudio.yearecho.common.item.festival.ReunionFoodItem;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.yearecho.common.item.firecracker.*;
+import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.world.block.decoration.ClusterLantern;
+import top.ctnstudio.yearecho.world.item.decoration.IncenseItem;
+import top.ctnstudio.yearecho.world.item.decoration.PaperItem;
+import top.ctnstudio.yearecho.world.item.firework.LongFireworkTubeItem;
+import top.ctnstudio.yearecho.world.item.granular.GrainTool;
+import top.ctnstudio.yearecho.world.item.festival.FestivalGuideItem;
+import top.ctnstudio.yearecho.world.item.festival.FestivalPerformanceItem;
+import top.ctnstudio.yearecho.world.item.festival.LanternRiddleItem;
+import top.ctnstudio.yearecho.world.item.festival.RedEnvelopeItem;
+import top.ctnstudio.yearecho.world.item.festival.ReunionFoodItem;
+import top.ctnstudio.yearecho.world.item.festival.SkyMonkeyItem;
+import top.ctnstudio.yearecho.world.item.firecracker.BigRedFirecrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.FirecrackerChainItem;
+import top.ctnstudio.yearecho.world.item.firecracker.FirecrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.FirecrackerPropItem;
+import top.ctnstudio.yearecho.world.item.firecracker.IronBasinItem;
+import top.ctnstudio.yearecho.world.item.firecracker.LargeFirecrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.LighterItem;
+import top.ctnstudio.yearecho.world.item.firecracker.SnapCrackerItem;
+import top.ctnstudio.yearecho.world.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.world.item.firework.RocketChairItem;
 
-public final class YearEchoItems {
+public class YearEchoItems {
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(YearEcho.MOD_ID);
 
-	public static final DeferredItem<FirecrackerItem> FIRECRACKER_NORMAL = registerFirecrackerBlockItem(YearEchoBlocks.FIRECRACKER_NORMAL);
-	public static final DeferredItem<FirecrackerItem> FIRECRACKER_MATCH = registerFirecrackerBlockItem(YearEchoBlocks.FIRECRACKER_MATCH);
-	public static final DeferredItem<BlockItem> FIRECRACKER_TWO_STAGE = registerFirecrackerPropItem(YearEchoBlocks.FIRECRACKER_TWO_STAGE);
+	// 烟花爆竹直接注册为物品。放置后由实体处理碰撞和点火，无需同名方块。
+	public static final DeferredItem<FirecrackerItem> FIRECRACKER_NORMAL =
+			ITEMS.registerItem("firecracker_normal", FirecrackerItem::new);
+	public static final DeferredItem<FirecrackerItem> FIRECRACKER_MATCH =
+			ITEMS.registerItem("firecracker_match", FirecrackerItem::new);
+	public static final DeferredItem<FirecrackerPropItem> FIRECRACKER_TWO_STAGE =
+			ITEMS.registerItem("firecracker_two_stage", FirecrackerPropItem::new);
 	public static final DeferredItem<SnapCrackerItem> FIRECRACKER_SNAP =
 			ITEMS.register("firecracker_snap", () -> new SnapCrackerItem(new Item.Properties()));
 	public static final DeferredItem<SparklerItem> FIREWORK_SPARKLER =
 			ITEMS.register("firework_sparkler", () -> new SparklerItem(new Item.Properties()));
-	public static final DeferredItem<BlockItem> FIREWORK_TUBE_NORMAL = registerFirecrackerPropItem(YearEchoBlocks.FIREWORK_TUBE_NORMAL);
-	public static final DeferredItem<BlockItem> FIREWORK_TUBE_LARGE = registerFirecrackerPropItem(YearEchoBlocks.FIREWORK_TUBE_LARGE);
+	public static final DeferredItem<FirecrackerPropItem> FIREWORK_TUBE_NORMAL =
+			ITEMS.registerItem("firework_tube_normal", FirecrackerPropItem::new);
+	public static final DeferredItem<FirecrackerPropItem> FIREWORK_TUBE_LARGE =
+			ITEMS.registerItem("firework_tube_large", FirecrackerPropItem::new);
 	public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
-			"iron_basin", () -> new IronBasinItem(new Item.Properties().stacksTo(1)));
+			"iron_basin", () -> new IronBasinItem(new Item.Properties().stacksTo(64)));
 	public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
 			"lighter",
 			() -> new LighterItem(new Item.Properties()));
-	public static final DeferredItem<BlockItem> FIRECRACKER_CHAIN = registerFirecrackerPropItem(YearEchoBlocks.FIRECRACKER_CHAIN);
+	public static final DeferredItem<FirecrackerChainItem> FIRECRACKER_CHAIN =
+			ITEMS.registerItem("firecracker_chain", FirecrackerChainItem::new);
 	public static final DeferredItem<BlockItem> GREEN_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.GREEN_FUSE);
 	public static final DeferredItem<BlockItem> YELLOW_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.YELLOW_FUSE);
 	public static final DeferredItem<BlockItem> RED_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.RED_FUSE);
@@ -64,7 +78,8 @@ public final class YearEchoItems {
 	public static final DeferredItem<Item> KITCHEN_GOD_CANDY =
 			ITEMS.register("kitchen_god_candy", () -> new Item(new Item.Properties()));
 
-	public static final DeferredItem<Item> FIRECRACKER_LARGE = ITEMS.registerSimpleItem("firecracker_large");
+	public static final DeferredItem<LargeFirecrackerItem> FIRECRACKER_LARGE =
+			ITEMS.register("firecracker_large", () -> new LargeFirecrackerItem(new Item.Properties()));
 	public static final DeferredItem<SkyMonkeyItem> SKY_MONKEY =
 			ITEMS.register("sky_monkey", () -> new SkyMonkeyItem(new Item.Properties()));
 	public static final DeferredItem<GrainTool> BROOM = ITEMS.register("broom", GrainTool::new);
@@ -120,9 +135,14 @@ public final class YearEchoItems {
 
 	public static final DeferredItem<BlockItem> FIREWORK_RACK = ITEMS.registerSimpleBlockItem(YearEchoBlocks.FIREWORK_RACK);
 	public static final DeferredItem<BlockItem> FIREWORK_WORKBENCH = ITEMS.registerSimpleBlockItem(YearEchoBlocks.FIREWORK_WORKBENCH);
+	public static final DeferredItem<RocketChairItem> OAK_ROCKET_CHAIR =
+			ITEMS.register("oak_rocket_chair", () -> new RocketChairItem(false));
+	public static final DeferredItem<RocketChairItem> BAMBOO_ROCKET_CHAIR =
+			ITEMS.register("bamboo_rocket_chair", () -> new RocketChairItem(true));
 	public static final DeferredItem<LongFireworkTubeItem> FIREWORK_TUBE_LONG =
 			ITEMS.register("firework_tube_long", () -> new LongFireworkTubeItem(new Item.Properties()));
-	public static final DeferredItem<BlockItem> FIRECRACKER_BIG_RED = ITEMS.registerSimpleBlockItem(YearEchoBlocks.FIRECRACKER_BIG_RED);
+	public static final DeferredItem<BigRedFirecrackerItem> BIG_RED_FIRECRACKER =
+			ITEMS.registerItem("big_red_firecracker", BigRedFirecrackerItem::new, new Item.Properties().stacksTo(1));
 	public static final DeferredItem<BlockItem> RED_LANTERN = ITEMS.registerSimpleBlockItem(YearEchoBlocks.RED_LANTERN);
 	public static final DeferredItem<BlockItem> INCENSE_BURNER = ITEMS.registerSimpleBlockItem(YearEchoBlocks.INCENSE_BURNER);
 	public static final DeferredItem<IncenseItem> INCENSE = ITEMS.register(
@@ -137,6 +157,7 @@ public final class YearEchoItems {
 	public static final DeferredItem<BlockItem> YUCHI_GONG_PRINT = paperItem(YearEchoBlocks.YUCHI_GONG_PRINT);
 	public static final DeferredItem<BlockItem> ZHONG_KUI_PRINT = paperItem(YearEchoBlocks.ZHONG_KUI_PRINT);
 	public static final DeferredItem<BlockItem> CAISHEN_PRINT = paperItem(YearEchoBlocks.CAISHEN_PRINT);
+	public static final DeferredItem<BlockItem> PORCELAIN_PLATE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.PORCELAIN_PLATE);
 	public static final DeferredItem<BlockItem> WHOLE_FISH = ITEMS.registerSimpleBlockItem(YearEchoBlocks.WHOLE_FISH);
 	public static final DeferredItem<BlockItem> POON_CHOI = ITEMS.registerSimpleBlockItem(YearEchoBlocks.POON_CHOI);
 	public static final DeferredItem<BlockItem> RICE_CAKE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.RICE_CAKE);
@@ -157,7 +178,9 @@ public final class YearEchoItems {
 		return ITEMS.register(name, () -> {
 			var food = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).alwaysEdible();
 			var properties = new Item.Properties().stacksTo(16);
-			if (container != null) food.usingConvertsTo(container);
+			if (container != null) {
+				food.usingConvertsTo(container);
+			}
 			return new ReunionFoodItem(properties.food(food.build()));
 		});
 	}
@@ -170,11 +193,4 @@ public final class YearEchoItems {
 		return ITEMS.register(block.getId().getPath(), () -> new PaperItem(block.get(), new Item.Properties()));
 	}
 
-	private static DeferredItem<FirecrackerItem> registerFirecrackerBlockItem(DeferredBlock<FirecrackerBlock> block) {
-		return ITEMS.register(block.getId().getPath(), () -> new FirecrackerItem(block.get(), new Item.Properties()));
-	}
-
-	private static DeferredItem<BlockItem> registerFirecrackerPropItem(DeferredBlock<? extends Block> block) {
-		return ITEMS.register(block.getId().getPath(), () -> new FirecrackerPropItem(block.get(), new Item.Properties()));
-	}
 }

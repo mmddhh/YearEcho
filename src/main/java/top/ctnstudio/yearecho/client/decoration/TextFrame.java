@@ -2,21 +2,28 @@ package top.ctnstudio.yearecho.client.decoration;
 
 import top.ctnstudio.yearecho.common.decoration.Ink;
 
-final class TextFrame {
+class TextFrame {
 	private static final int HANDLE_REACH = 6;
 	final double centerX;
 	final double centerY;
 	final double radians;
-	final int half;
+	final int halfWidth;
+	final int halfHeight;
 
-	TextFrame(PixelCanvas canvas, double left, double top, double scale, int viewport) {
+	TextFrame(PixelCanvas canvas, double left, double top, double scale, int viewportWidth, int viewportHeight) {
 		var layer = canvas.layer();
 		double ratio = scale / Ink.SIZE;
 		centerX = left + layer.centerX * ratio;
 		centerY = top + layer.centerY * ratio;
 		radians = Math.toRadians(layer.rotation);
-		double preferred = canvas.textExtent() * ratio * 0.5 + 5;
-		half = (int) Math.round(Math.max(12, Math.min(preferred, (viewport - 16) / Math.sqrt(8))));
+		double w = canvas.textBounds().width() * ratio * 0.5 + 5;
+		double h = canvas.textBounds().height() * ratio * 0.5 + 5;
+		double cos = Math.abs(Math.cos(radians));
+		double sin = Math.abs(Math.sin(radians));
+		double fit = Math.min(1, Math.min((viewportWidth - 16) / (2 * (w * cos + h * sin)),
+				(viewportHeight - 16) / (2 * (h * cos + w * sin))));
+		halfWidth = Math.max(10, (int) Math.round(w * fit));
+		halfHeight = Math.max(10, (int) Math.round(h * fit));
 	}
 
 	boolean corner(double mouseX, double mouseY) {
@@ -26,7 +33,7 @@ final class TextFrame {
 		double sine = Math.sin(radians);
 		double localX = Math.abs(deltaX * cosine + deltaY * sine);
 		double localY = Math.abs(deltaY * cosine - deltaX * sine);
-		return Math.abs(localX - half) <= HANDLE_REACH && Math.abs(localY - half) <= HANDLE_REACH;
+		return Math.abs(localX - halfWidth) <= HANDLE_REACH && Math.abs(localY - halfHeight) <= HANDLE_REACH;
 	}
 
 	double angle(double mouseX, double mouseY) {

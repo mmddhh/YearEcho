@@ -5,13 +5,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
 import java.util.List;
 
-public final class TntBasinContact {
+public class TntBasinContact {
 	private static final double EPSILON = 1.0E-7;
-
 
 	public static boolean entersTop(AABB tnt, Vec3 start, Vec3 end) {
 		BlockHitResult hit = AABB.clip(List.of(tnt), start, end, BlockPos.ZERO);

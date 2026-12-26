@@ -223,7 +223,7 @@ public final class ClientEventHandler {
 
 	private static boolean validInstrument(LocalPlayer player) {
 		return stand == null ? player.getMainHandItem() == heldInstrument
-				: top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock.playable(player.level(), stand, player);
+				: top.ctnstudio.yearecho.world.block.festival.GuzhengStandBlock.playable(player.level(), stand, player);
 	}
 
 	private static int selectedOctave() {

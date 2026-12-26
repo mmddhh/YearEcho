@@ -1,15 +1,16 @@
 package top.ctnstudio.yearecho.client.festival;
 
-import java.util.HashSet;
-import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.lwjgl.glfw.GLFW;
-import top.ctnstudio.yearecho.common.gameplay.festival.GuzhengMenu;
+import top.ctnstudio.yearecho.world.menu.GuzhengMenu;
 
-public final class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
+import java.util.HashSet;
+import java.util.Set;
+
+public class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
 	private static final String PREFIX = "gui.yearecho.guzheng.";
 	private final Set<Integer> held = new HashSet<>();
 
@@ -27,8 +28,12 @@ public final class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
 	}
 
 	private int octave() {
-		if (held.contains(GLFW.GLFW_KEY_KP_ADD)) return 2;
-		if (held.contains(GLFW.GLFW_KEY_KP_SUBTRACT)) return 0;
+		if (held.contains(GLFW.GLFW_KEY_KP_ADD)) {
+			return 2;
+		}
+		if (held.contains(GLFW.GLFW_KEY_KP_SUBTRACT)) {
+			return 0;
+		}
 		return 1;
 	}
 
@@ -39,13 +44,17 @@ public final class GuzhengScreen extends AbstractContainerScreen<GuzhengMenu> {
 				&& key != GLFW.GLFW_KEY_KP_ADD && key != GLFW.GLFW_KEY_KP_SUBTRACT) {
 			return super.keyPressed(key, scan, modifiers);
 		}
-		if (!held.add(key) || minecraft.gameMode == null) return true;
+		if (!held.add(key) || minecraft.gameMode == null) {
+			return true;
+		}
 		if (digit) {
 			int note = octave() * 7 + key - GLFW.GLFW_KEY_1;
 			minecraft.gameMode.handleInventoryButtonClick(menu.containerId, note);
-		} else if (key == GLFW.GLFW_KEY_L || key == GLFW.GLFW_KEY_R) {
-			int action = key == GLFW.GLFW_KEY_L ? GuzhengMenu.RECORD : GuzhengMenu.REPLAY;
-			minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+		} else {
+			if (key == GLFW.GLFW_KEY_L || key == GLFW.GLFW_KEY_R) {
+				int action = key == GLFW.GLFW_KEY_L ? GuzhengMenu.RECORD : GuzhengMenu.REPLAY;
+				minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
+			}
 		}
 		return true;
 	}

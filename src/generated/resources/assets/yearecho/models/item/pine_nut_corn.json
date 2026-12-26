@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/pine_nut_corn"
+    "layer0": "yearecho:item/food/pine_nut_corn"
   }
 }

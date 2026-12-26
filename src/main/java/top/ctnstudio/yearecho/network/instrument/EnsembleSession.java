@@ -2,7 +2,7 @@ package top.ctnstudio.yearecho.network.instrument;
 
 import top.ctnstudio.yearecho.common.item.instrument.InstrumentItem;
 import top.ctnstudio.yearecho.common.item.instrument.EnsembleScoreItem;
-import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
+import top.ctnstudio.yearecho.world.block.festival.GuzhengStandBlock;
 import top.ctnstudio.yearecho.common.music.InstrumentType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.npc.Villager;

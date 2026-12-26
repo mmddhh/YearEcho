@@ -20,11 +20,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsItemEntity;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
@@ -39,7 +39,7 @@ import java.util.List;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class PhysicsItemGameTests {
+public class PhysicsItemGameTests {
 	@GameTest(template = "bastion/mobs/empty", batch = "physics_item")
 	public static void physicsItemEjection(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -87,7 +87,7 @@ public final class PhysicsItemGameTests {
 		FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, 64);
 		entities = nearby(level, player.position());
 		helper.assertTrue(entities.size() == 16 && entities.stream().allMatch(entity -> entity instanceof ThrownFirecracker cracker
-				&& cracker.isLarge()) && inventory.countItem(YearEchoItems.FIRECRACKER_LARGE.get()) + entities.size() == 36 * 32,
+						&& cracker.isLarge()) && inventory.countItem(YearEchoItems.FIRECRACKER_LARGE.get()) + entities.size() == 36 * 32,
 				"Burst budget or inventory remainder lost");
 		entities.forEach(Entity::discard);
 		inventory.clearContent();
@@ -122,9 +122,9 @@ public final class PhysicsItemGameTests {
 		helper.assertTrue(entities.size() <= 16 && large == 6 && rockets == 6,
 				"Mixed chest missed priority slots, payload or caps");
 		helper.assertTrue(chest.countItem(YearEchoItems.FIRECRACKER_LARGE.get()) == 0 && chest.countItem(Items.FIREWORK_ROCKET) == 0
-				&& large + remaining(chest, entities, YearEchoItems.FIRECRACKER_LARGE.get()) == 9
-				&& rockets + remaining(chest, entities, Items.FIREWORK_ROCKET) == 9
-				&& remaining(chest, entities, Items.COBBLESTONE) == (chest.getContainerSize() - 3) * 4,
+						&& large + remaining(chest, entities, YearEchoItems.FIRECRACKER_LARGE.get()) == 9
+						&& rockets + remaining(chest, entities, Items.FIREWORK_ROCKET) == 9
+						&& remaining(chest, entities, Items.COBBLESTONE) == (chest.getContainerSize() - 3) * 4,
 				"Mixed chest item counts changed");
 		entities.forEach(Entity::discard);
 		chest.clearContent();
@@ -139,7 +139,7 @@ public final class PhysicsItemGameTests {
 
 	private static List<Entity> nearby(ServerLevel level, Vec3 center) {
 		return level.getEntities((Entity) null, new AABB(center, center).inflate(2.0), entity -> !entity.isRemoved()
-				&& (entity instanceof PhysicsBody || entity instanceof ItemEntity || entity instanceof ThrownSnapCracker));
+				&& (entity instanceof IPhysicsBody || entity instanceof ItemEntity || entity instanceof ThrownSnapCracker));
 	}
 
 	private static void checkDrop(GameTestHelper helper, Player player) {

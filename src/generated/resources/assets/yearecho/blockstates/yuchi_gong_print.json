@@ -1,70 +1,70 @@
 {
   "variants": {
     "half=lower,special=false,flipped=false,facing=east": {
-      "model": "yearecho:block/yuchi_gong_print_lower",
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower",
       "y": 270
     },
     "half=lower,special=false,flipped=false,facing=north": {
-      "model": "yearecho:block/yuchi_gong_print_lower",
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower",
       "y": 180
     },
     "half=lower,special=false,flipped=false,facing=south": {
-      "model": "yearecho:block/yuchi_gong_print_lower"
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower"
     },
     "half=lower,special=false,flipped=false,facing=west": {
-      "model": "yearecho:block/yuchi_gong_print_lower",
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower",
       "y": 90
     },
     "half=lower,special=false,flipped=true,facing=east": {
-      "model": "yearecho:block/yuchi_gong_print_lower_flipped",
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower_flipped",
       "y": 270
     },
     "half=lower,special=false,flipped=true,facing=north": {
-      "model": "yearecho:block/yuchi_gong_print_lower_flipped",
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower_flipped",
       "y": 180
     },
     "half=lower,special=false,flipped=true,facing=south": {
-      "model": "yearecho:block/yuchi_gong_print_lower_flipped"
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower_flipped"
     },
     "half=lower,special=false,flipped=true,facing=west": {
-      "model": "yearecho:block/yuchi_gong_print_lower_flipped",
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower_flipped",
       "y": 90
     },
     "half=lower,special=true": {
-      "model": "yearecho:block/yuchi_gong_print_lower_special"
+      "model": "yearecho:block/decoration/yuchi_gong_print_lower_special"
     },
     "half=upper,special=false,flipped=false,facing=east": {
-      "model": "yearecho:block/yuchi_gong_print_upper",
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper",
       "y": 270
     },
     "half=upper,special=false,flipped=false,facing=north": {
-      "model": "yearecho:block/yuchi_gong_print_upper",
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper",
       "y": 180
     },
     "half=upper,special=false,flipped=false,facing=south": {
-      "model": "yearecho:block/yuchi_gong_print_upper"
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper"
     },
     "half=upper,special=false,flipped=false,facing=west": {
-      "model": "yearecho:block/yuchi_gong_print_upper",
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper",
       "y": 90
     },
     "half=upper,special=false,flipped=true,facing=east": {
-      "model": "yearecho:block/yuchi_gong_print_upper_flipped",
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper_flipped",
       "y": 270
     },
     "half=upper,special=false,flipped=true,facing=north": {
-      "model": "yearecho:block/yuchi_gong_print_upper_flipped",
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper_flipped",
       "y": 180
     },
     "half=upper,special=false,flipped=true,facing=south": {
-      "model": "yearecho:block/yuchi_gong_print_upper_flipped"
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper_flipped"
     },
     "half=upper,special=false,flipped=true,facing=west": {
-      "model": "yearecho:block/yuchi_gong_print_upper_flipped",
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper_flipped",
       "y": 90
     },
     "half=upper,special=true": {
-      "model": "yearecho:block/yuchi_gong_print_upper_special"
+      "model": "yearecho:block/decoration/yuchi_gong_print_upper_special"
     }
   }
 }

@@ -7,8 +7,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
-/** Shared by the preview, debris and authoritative material interactions. */
-public final class SweepArea {
+/**
+ * 预览、纸屑运动和服务端物料交互共用的清扫范围。
+ */
+public class SweepArea {
 	public static final double MAX_HEIGHT = .56;
 	public final Vec3 center;
 	public final Vec3 forward;
@@ -31,12 +33,16 @@ public final class SweepArea {
 	public double strength(Vec3 point) {
 		Vec3 delta = point.subtract(center);
 		double distance = delta.horizontalDistance();
-		if (Math.abs(delta.y) > MAX_HEIGHT || distance > radius) return 0;
+		if (Math.abs(delta.y) > MAX_HEIGHT || distance > radius) {
+			return 0;
+		}
 		double height = Math.max(center.y, point.y) + .08;
 		Vec3 from = new Vec3(center.x, height, center.z);
 		Vec3 to = new Vec3(point.x, height, point.z);
 		if (level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
-				CollisionContext.empty())).getType() != HitResult.Type.MISS) return 0;
+				CollisionContext.empty())).getType() != HitResult.Type.MISS) {
+			return 0;
+		}
 		return 1.0 - .8 * distance / radius;
 	}
 

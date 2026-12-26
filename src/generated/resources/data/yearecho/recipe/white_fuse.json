@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "yearecho:red_fuse"
+    },
+    {
+      "item": "yearecho:red_fuse"
+    },
+    {
+      "item": "yearecho:red_fuse"
+    },
+    {
+      "item": "yearecho:red_fuse"
+    },
+    {
+      "item": "minecraft:sugar"
+    },
+    {
+      "tag": "c:gunpowders"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "yearecho:white_fuse"
+  }
+}

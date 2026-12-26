@@ -8,15 +8,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-public final class PerformanceParticles {
+public class PerformanceParticles {
 	private static final DustParticleOptions RED = new DustParticleOptions(new Vector3f(1, 0.06F, 0.01F), 1.15F);
 	private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1, 0.75F, 0.08F), 0.95F);
 
-	private PerformanceParticles() {}
-
 	public static void ironFlower(Level level, LivingEntity artist, int tick) {
 		int phase = tick % 20;
-		if (phase > 14 || phase % 2 != 0) return;
+		if (phase > 14 || phase % 2 != 0) {
+			return;
+		}
 		Vec3 origin = artist.position().add(forward(artist).scale(1.5));
 		for (int spoke = 0; spoke < 16; spoke++) {
 			double angle = spoke * Math.PI / 8 + (tick / 20) * 0.25;
@@ -30,7 +30,9 @@ public final class PerformanceParticles {
 	}
 
 	public static void dragon(Level level, LivingEntity artist, int tick) {
-		if (tick % 2 != 0) return;
+		if (tick % 2 != 0) {
+			return;
+		}
 		for (int link = 0; link < 24; link++) {
 			double angle = tick * 0.085 - link * 0.16;
 			double height = 2.3 + 0.6 * Math.sin(angle * 3 - tick * 0.1);
@@ -46,7 +48,9 @@ public final class PerformanceParticles {
 	}
 
 	public static void lion(Level level, LivingEntity artist, int tick) {
-		if (tick % 2 != 0) return;
+		if (tick % 2 != 0) {
+			return;
+		}
 		Vec3 direction = forward(artist);
 		Vec3 side = new Vec3(direction.z, 0, -direction.x);
 		double jump = Math.abs(Math.sin(tick * Math.PI / 18));

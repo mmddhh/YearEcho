@@ -2,9 +2,9 @@ package top.ctnstudio.yearecho.util.entity;
 
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
-public final class BasinHeadLandingUtil {
+public class BasinHeadLandingUtil {
 	private static final double FACE_DEPTH = 0.04;
 	private static final double CONTACT_EPSILON = 1.0E-6;
 	private static final double HEAD_EDGE_MARGIN = 1.0E-4;
@@ -17,20 +17,17 @@ public final class BasinHeadLandingUtil {
 		if (descent <= CONTACT_EPSILON || descent <= targetDescent + CONTACT_EPSILON) {
 			return false;
 		}
-
 		OrientedBox bottomStart = faceLayer(basinStart, false);
 		OrientedBox bottomEnd = faceLayer(basinEnd, false);
 		double firstContact = bottomStart.sweep(bottomEnd, playerStart, playerEnd);
 		if (!Double.isFinite(firstContact) || firstContact <= CONTACT_EPSILON) {
 			return false;
 		}
-
 		OrientedBox headStart = faceLayer(playerStart, true, 0.0);
 		OrientedBox headEnd = faceLayer(playerEnd, true, 0.0);
 		if (bottomStart.sweep(bottomEnd, headStart, headEnd) > firstContact + CONTACT_EPSILON) {
 			return false;
 		}
-
 		Vec3 belowTop = new Vec3(0.0, -HEAD_EDGE_MARGIN, 0.0);
 		double belowContact = bottomStart.sweep(bottomEnd, shifted(playerStart, belowTop), shifted(playerEnd, belowTop));
 		return belowContact > firstContact + CONTACT_EPSILON

@@ -25,7 +25,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-public final class InkChecks {
+public class InkChecks {
 	public static void main(String[] args) throws IOException {
 		run();
 		if (args.length == 2) {
@@ -36,11 +36,15 @@ public final class InkChecks {
 			canvas.layer().size = 16;
 			canvas.layer().text = "福";
 			int count = 0;
-			for (byte pixel : Ink.decode(canvas.save(fonts))) if (pixel == -1) count++;
+			for (byte pixel : Ink.decode(canvas.save(fonts))) {
+				if (pixel == -1) {
+					count++;
+				}
+			}
+
 			check(count == 93, "Vanilla Unifont U+798F");
 		}
 	}
-
 	public static void run() throws IOException {
 		check(Ink.SIZE == 64 && Ink.encode(new byte[Ink.PIXELS]).isEmpty(), "Blank pixel tile");
 		byte[] noise = new byte[Ink.PIXELS];
@@ -98,6 +102,10 @@ public final class InkChecks {
 		check(canvas.save(fonts).equals(painted), "Undo");
 		canvas.history(true);
 		check(!canvas.save(fonts).equals(painted), "Redo");
+		checkTextLayout(fonts);
+	}
+
+	private static void checkTextLayout(PaperFonts fonts) throws IOException {
 		var text = new PixelCanvas(List.of("", ""), false, false);
 		text.begin();
 		text.layer().text = "A\nB";
@@ -106,7 +114,10 @@ public final class InkChecks {
 		String words = text.save(fonts);
 		var tiles = Ink.tiles(words);
 		check(tiles.size() == 2 && !tiles.contains(""), "Multiline composition");
-		for (byte alpha : Ink.decode(tiles.get(0))) check((alpha & 255) <= 146, "Text opacity");
+		for (byte alpha : Ink.decode(tiles.get(0))) {
+			check((alpha & 255) <= 146, "Text opacity");
+		}
+
 		text.begin();
 		text.layer().rotation = 90;
 		text.layer().centerX += 8;
@@ -116,13 +127,62 @@ public final class InkChecks {
 		text.history(false);
 		check(text.save(fonts).equals(words), "Text transform undo");
 		check(new PixelCanvas(tiles, false, false).save(fonts).equals(words), "Reload flattened artwork");
+		var banner = new PixelCanvas(List.of("", "", ""), true, false);
+		banner.begin();
+		banner.layer().size = 20;
+		banner.layer().text = "ABCD";
+		banner.finish();
+		String horizontal = banner.save(fonts);
+		banner.begin();
+		banner.layer().vertical = true;
+		banner.finish();
+		String columns = banner.save(fonts);
+		check(banner.textBounds().height() == 41 && !columns.equals(horizontal), "Automatic vertical columns");
+		banner.begin();
+		banner.layer().autoWrap = false;
+		banner.finish();
+		check(!columns.equals(banner.save(fonts)) && banner.textBounds().height() == 83, "Disable column wrapping");
+		banner.history(false);
+		check(columns.equals(banner.save(fonts)), "Undo wrap");
+		banner.history(false);
+		check(horizontal.equals(banner.save(fonts)), "Undo vertical layout");
+		banner.history(true);
+		banner.history(true);
+		check(banner.layer().vertical && !banner.layer().autoWrap, "Redo layout options");
+		banner.layer().text = "AB\nCD";
+		banner.changed();
+		check(columns.equals(banner.save(fonts)), "Manual and automatic columns match");
+		banner.layer().text = "A\n ";
+		banner.changed();
+		var middle = banner.tiles(fonts)[1];
+		int balance = 0;
+		for (int i = 0; i < middle.length; i++) {
+			if (middle[i] != 0) {
+				balance += i % Ink.SIZE < Ink.SIZE / 2 ? -1 : 1;
+			}
+		}
+		check(balance > 0, "First column must be on the right");
+		banner.layer().text = "ABCD";
+		banner.layer().rotation = 90;
+		banner.changed();
+		banner.tiles(fonts);
+		var frame = new TextFrame(banner, 0, 0, Ink.SIZE, 320, 152);
+		check(frame.halfHeight > frame.halfWidth && frame.corner(frame.centerX - frame.halfHeight, frame.centerY + frame.halfWidth),
+				"Rotated rectangular text handles");
+		var square = new PixelCanvas(List.of(""), false, false);
+		square.layer().text = "WWWWWW";
+		square.tiles(fonts);
+		check(square.textBounds().height() > square.layer().size, "Automatic horizontal wrapping");
 		var diamond = new PixelCanvas(List.of(""), false, true);
 		diamond.line(0, 0, 32, 32, 2, false);
 		check(diamond.tiles(fonts)[0][0] == 0 && diamond.tiles(fonts)[0][32 * 64 + 32] == -1, "Diamond clipping");
 		check(fonts.importFile(Path.of("invalid.txt")) < 0, "Invalid font import");
 		var localFont = Path.of(System.getProperty("java.home"), "lib", "fonts", "LucidaSansRegular.ttf");
 		String override = System.getenv("YEARECHO_TEST_FONT");
-		if (override != null) localFont = Path.of(override);
+		if (override != null) {
+			localFont = Path.of(override);
+		}
+
 		if (Files.isRegularFile(localFont)) {
 			int index = fonts.importFile(localFont);
 			check(index >= 3, "TTF import");
@@ -138,7 +198,6 @@ public final class InkChecks {
 			check(packed.name(3).equals("test:sample") && artwork.equals(text.save(fonts)), "Pack TTF matches drag-in");
 		}
 	}
-
 	private static void checkPack() throws IOException {
 		var png = new ByteArrayOutputStream();
 		var image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
@@ -159,11 +218,17 @@ public final class InkChecks {
 		var canvas = new PixelCanvas(List.of(""), true, false);
 		canvas.layer().font = 3;
 		canvas.layer().text = "😀福";
+		canvas.layer().autoWrap = false;
 		byte[] pixels = Ink.decode(canvas.save(fonts));
 		check(pixels[16 * 64] == -1 && pixels[47 * 64 + 31] == 0, "High priority bitmap after bad provider and cycle");
 		check(pixels[16 * 64 + 32] == -1 && pixels[47 * 64 + 63] == -1, "Lower priority unihex fallback");
+		canvas.layer().autoWrap = true;
+		canvas.changed();
+		pixels = Ink.decode(canvas.save(fonts));
+		check(canvas.textBounds().width() == 32 && canvas.textBounds().height() == 69
+				&& pixels[16] == -1 && pixels[31 * 64 + 16] == 0 && pixels[35 * 64 + 16] == -1,
+				"Wrap between complete bitmap and unihex code points");
 	}
-
 	private static PaperFonts pack(List<String> layers, Map<String, byte[]> files) {
 		var loader = InkChecks.class.getClassLoader();
 		var pack = (PackResources) Proxy.newProxyInstance(loader, new Class<?>[]{PackResources.class},
@@ -176,7 +241,10 @@ public final class InkChecks {
 					case "getResourceStack" -> stack;
 					case "open" -> {
 						byte[] bytes = files.get(args[0].toString());
-						if (bytes == null) throw new IOException("Missing asset");
+						if (bytes == null) {
+							throw new IOException("Missing asset");
+						}
+
 						yield new ByteArrayInputStream(bytes);
 					}
 					default -> throw new AssertionError(method);
@@ -185,8 +253,9 @@ public final class InkChecks {
 		fonts.discover();
 		return fonts;
 	}
-
 	private static void check(boolean result, String message) {
-		if (!result) throw new AssertionError(message);
+		if (!result) {
+			throw new AssertionError(message);
+		}
 	}
 }

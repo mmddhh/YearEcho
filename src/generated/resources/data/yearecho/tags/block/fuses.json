@@ -1,7 +1,8 @@
 {
   "values": [
-    "yearecho:fuse",
-    "yearecho:fast_fuse",
-    "yearecho:strong_fuse"
+    "yearecho:green_fuse",
+    "yearecho:yellow_fuse",
+    "yearecho:red_fuse",
+    "yearecho:white_fuse"
   ]
 }

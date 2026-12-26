@@ -1,0 +1,98 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_center"
+      },
+      "when": {
+        "lit": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_lit"
+      },
+      "when": {
+        "lit": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_arm"
+      },
+      "when": {
+        "lit": "false",
+        "north": "side"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_climb"
+      },
+      "when": {
+        "lit": "false",
+        "north": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_arm",
+        "y": 90
+      },
+      "when": {
+        "east": "side",
+        "lit": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_climb",
+        "y": 90
+      },
+      "when": {
+        "east": "up",
+        "lit": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_arm",
+        "y": 180
+      },
+      "when": {
+        "lit": "false",
+        "south": "side"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_climb",
+        "y": 180
+      },
+      "when": {
+        "lit": "false",
+        "south": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_arm",
+        "y": 270
+      },
+      "when": {
+        "lit": "false",
+        "west": "side"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/fuse_wire_climb",
+        "y": 270
+      },
+      "when": {
+        "lit": "false",
+        "west": "up"
+      }
+    }
+  ]
+}

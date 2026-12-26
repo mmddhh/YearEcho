@@ -1,12 +1,11 @@
 package top.ctnstudio.yearecho.registry;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class YearEchoEntityTypeTags {
+public class YearEchoEntityTypeTags {
 	public static final TagKey<EntityType<?>> FIRECRACKERS = common("firecrackers");
 	public static final TagKey<EntityType<?>> FIREWORKS = common("fireworks");
 	public static final TagKey<EntityType<?>> PYROTECHNICS = common("pyrotechnics");
@@ -16,7 +15,7 @@ public final class YearEchoEntityTypeTags {
 	public static final TagKey<EntityType<?>> PHYSICAL_FIREWORKS = create("physical_fireworks");
 
 	private static TagKey<EntityType<?>> common(String name) {
-		return TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("c", name));
+		return TagKey.create(Registries.ENTITY_TYPE, YearEcho.id("c", name));
 	}
 
 	private static TagKey<EntityType<?>> create(String name) {

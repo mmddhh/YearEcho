@@ -6,8 +6,8 @@ layout(std430,binding=0) readonly buffer Groups { Group groups[]; };
 layout(std430,binding=1) readonly buffer Tasks { int work[]; };
 layout(std430,binding=2) readonly buffer History { State history[]; };
 layout(std430,binding=5) readonly buffer Environment { float data[]; };
-// The contact scratch buffer is free after the last physics pass. The first 32 bytes
-// hold a padded DrawElementsIndirectCommand, followed by the compact draw records.
+// 最后一轮物理计算结束后即可复用接触临时缓冲区。前 32 字节存放
+// 补齐后的 DrawElementsIndirectCommand，后面紧跟紧凑绘制记录。
 layout(std430,binding=4) buffer DrawList { uint elements, instances; uint padding[6]; vec4 records[]; };
 shared vec4 centers[128];
 shared int choices[128];
@@ -25,8 +25,8 @@ void main() {
     int local=work[task+1]+lane;
     int slot=work[task+2]+lane;
     int size=min(128,int(g.ranges.y)-work[task+1]);
-    // One page belongs to one material and one emission. Do not stitch across deposits,
-    // fading edges, suspended cargo, wall attachments, or the distance LOD transition.
+    // 每页只包含同一次发射的同种材料。不同批次、淡出边缘、悬空载荷、
+    // 墙面附着物以及远近细节过渡区之间都不能拼接。
     bool visible=lane<size;
     centers[lane]=vec4(0);
     if(visible && g.origin.w==6.) {
@@ -41,7 +41,7 @@ void main() {
     barrier();
     int best=-1;
     if(centers[lane].w>0.) {
-        // Only nearby emission siblings compete. Reciprocal choice caps each patch at two.
+        // 只有同批发射的邻近颗粒参与配对。双方互选才能成对，保证每组最多两粒。
         float score=1.32;
         for(int i=max(0,lane-12);i<=min(size-1,lane+12);i++) {
             vec3 d=centers[i].xyz-centers[lane].xyz;
@@ -59,7 +59,7 @@ void main() {
         if(best<lane)visible=false;
         partner=work[task+2]+best;
     }
-    // Reserve one consecutive span per page, even in a mixed snow/sand batch.
+    // 即使同一批次混有雪和沙，也为每页预留一段连续空间。
     uint offset=0u;
     if(visible)offset=atomicAdd(pageCount,1u);
     barrier();

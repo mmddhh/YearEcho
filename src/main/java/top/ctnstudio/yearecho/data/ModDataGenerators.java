@@ -1,14 +1,12 @@
 package top.ctnstudio.yearecho.data;
 
-import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
-import top.ctnstudio.yearecho.registry.YearEchoItems;
-import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
-import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.data.loot.LootTableProvider;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import top.ctnstudio.yearecho.data.client.lang.EnUsLanguageProvider;
 import top.ctnstudio.yearecho.data.client.lang.ZhCnLanguageProvider;
@@ -21,11 +19,13 @@ import top.ctnstudio.yearecho.data.server.recipe.ModRecipeProvider;
 import top.ctnstudio.yearecho.data.server.tag.ModBlockTagsProvider;
 import top.ctnstudio.yearecho.data.server.tag.ModEntityTypeTagsProvider;
 import top.ctnstudio.yearecho.data.server.tag.ModItemTagsProvider;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.List;
 import java.util.Set;
 
-public final class ModDataGenerators {
+public class ModDataGenerators {
 	public static void gather(GatherDataEvent event) {
 		var generator = event.getGenerator();
 		var output = generator.getPackOutput();

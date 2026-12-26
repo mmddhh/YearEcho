@@ -12,17 +12,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.pattern.BlockInWorld;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 import java.util.function.Consumer;
 
-public final class PropInteractionUtil {
+public class PropInteractionUtil {
 	public static InteractionResult tryWaxOrUnwax(
 			Entity entity,
 			Player player,
@@ -36,7 +33,6 @@ public final class PropInteractionUtil {
 		if (waxing ? coated : !coated || !FirecrackerWaterproof.isUnwaxTool(held)) {
 			return InteractionResult.PASS;
 		}
-
 		if (entity.level() instanceof ServerLevel server) {
 			stateSetter.accept(waxing);
 			if (waxing) {
@@ -69,10 +65,12 @@ public final class PropInteractionUtil {
 			ItemStack item,
 			SoundEvent sound,
 			float volume, float pitch) {
+		if (!player.isShiftKeyDown() && prop instanceof PhysicsPropEntity body) {
+			return PropPlacement.tryStandUpright(body, player, hand);
+		}
 		if (prop.isRemoved() || !canRecover(player, hand)) {
 			return InteractionResult.PASS;
 		}
-
 		if (prop.level() instanceof ServerLevel server) {
 			prop.discard();
 			if (!player.getAbilities().instabuild) {
@@ -87,7 +85,6 @@ public final class PropInteractionUtil {
 			Entity prop,
 			Player player,
 			ItemStack item,
-			BlockState equivalent,
 			SoundEvent sound,
 			float volume, float pitch) {
 		if (!(prop.level() instanceof ServerLevel server)
@@ -96,22 +93,9 @@ public final class PropInteractionUtil {
 				|| prop.isInvulnerableTo(server.damageSources().playerAttack(player))) {
 			return;
 		}
-
-		if (!player.mayBuild() && !player.getMainHandItem().canBreakBlockInAdventureMode(
-				new BlockInWorld(server, prop.blockPosition(), false) {
-					@Override
-					public @NotNull BlockState getState() {
-						return equivalent;
-					}
-
-					@Override
-					public @Nullable BlockEntity getEntity() {
-						return null;
-					}
-				})) {
+		if (!player.mayBuild()) {
 			return;
 		}
-
 		if (!player.getAbilities().instabuild) {
 			prop.spawnAtLocation(item);
 		}

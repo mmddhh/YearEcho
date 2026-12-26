@@ -1,8 +1,5 @@
 package top.ctnstudio.yearecho.gametest;
 
-import java.util.Arrays;
-import net.minecraft.world.level.block.TrapDoorBlock;
-import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -16,25 +13,28 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import top.ctnstudio.yearecho.common.decoration.DoorPrintBlock;
+import top.ctnstudio.yearecho.world.block.decoration.DoorPrintBlock;
 import top.ctnstudio.yearecho.common.decoration.Ink;
-import top.ctnstudio.yearecho.common.decoration.PaperBlock;
-import top.ctnstudio.yearecho.common.decoration.PaperEntity;
-import top.ctnstudio.yearecho.common.decoration.PaperItem;
+import top.ctnstudio.yearecho.world.block.decoration.PaperBlock;
+import top.ctnstudio.yearecho.world.blockentity.decoration.PaperEntity;
+import top.ctnstudio.yearecho.world.item.decoration.PaperItem;
 import top.ctnstudio.yearecho.common.decoration.PaperRun;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
-public final class PaperGameTests {
+public class PaperGameTests {
 	private static BlockPlaceContext placement(Player player, BlockPos pos, Direction face, ItemStack stack) {
 		BlockPos support = pos.relative(face.getOpposite());
 		return new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack,
@@ -91,7 +91,9 @@ public final class PaperGameTests {
 		helper.assertTrue(PaperRun.copyArtwork((PaperEntity) level.getBlockEntity(middle), picked)
 				&& PaperItem.read(picked).equals(data), "Ctrl pick must copy the entire work, not just the center");
 		breakPaper(level, middle, player);
-		for (int index = 0; index < 15; index++) helper.assertTrue(level.isEmptyBlock(start.below(index)), "Partial teardown");
+		for (int index = 0; index < 15; index++) {
+			helper.assertTrue(level.isEmptyBlock(start.below(index)), "Partial teardown");
+		}
 		List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(start.getCenter(), start.below(15).getCenter()).inflate(2));
 		helper.assertTrue(drops.size() == 1 && PaperItem.read(drops.get(0).getItem()).equals(data), "Expected one painted drop");
 		ItemStack artwork = drops.get(0).getItem().copy();
@@ -120,7 +122,9 @@ public final class PaperGameTests {
 		BlockPos lower = helper.absolutePos(relative);
 		BlockPos upper = lower.above();
 		BlockPos back = lower.south();
-		for (BlockPos pos : List.of(lower, upper, upper.above(), back.above(2))) level.removeBlock(pos, false);
+		for (BlockPos pos : List.of(lower, upper, upper.above(), back.above(2))) {
+			level.removeBlock(pos, false);
+		}
 		level.setBlockAndUpdate(lower.below(), Blocks.STONE.defaultBlockState());
 		var print = (PaperItem) YearEchoItems.QIN_QIONG_PRINT.get();
 		level.setBlockAndUpdate(back, Blocks.STONE.defaultBlockState());

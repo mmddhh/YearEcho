@@ -13,7 +13,7 @@ import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.registry.YearEchoRecipeSerializers;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
-public final class WaxingRecipe extends CustomRecipe {
+public class WaxingRecipe extends CustomRecipe {
 	public WaxingRecipe(CraftingBookCategory category) {
 		super(category);
 	}
@@ -32,13 +32,15 @@ public final class WaxingRecipe extends CustomRecipe {
 					return false;
 				}
 				hasHoneycomb = true;
-			} else if (stack.is(YearEchoItemTags.WAXABLE_ITEMS) && !FirecrackerWaterproof.hasCoating(stack)) {
-				if (hasTarget) {
+			} else {
+				if (stack.is(YearEchoItemTags.WAXABLE_ITEMS) && !FirecrackerWaterproof.hasCoating(stack)) {
+					if (hasTarget) {
+						return false;
+					}
+					hasTarget = true;
+				} else {
 					return false;
 				}
-				hasTarget = true;
-			} else {
-				return false;
 			}
 		}
 		return hasHoneycomb && hasTarget;
@@ -58,13 +60,15 @@ public final class WaxingRecipe extends CustomRecipe {
 					return ItemStack.EMPTY;
 				}
 				hasHoneycomb = true;
-			} else if (stack.is(YearEchoItemTags.WAXABLE_ITEMS) && !FirecrackerWaterproof.hasCoating(stack)) {
-				if (!target.isEmpty()) {
+			} else {
+				if (stack.is(YearEchoItemTags.WAXABLE_ITEMS) && !FirecrackerWaterproof.hasCoating(stack)) {
+					if (!target.isEmpty()) {
+						return ItemStack.EMPTY;
+					}
+					target = stack;
+				} else {
 					return ItemStack.EMPTY;
 				}
-				target = stack;
-			} else {
-				return ItemStack.EMPTY;
 			}
 		}
 		if (!hasHoneycomb || target.isEmpty()) {

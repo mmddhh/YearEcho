@@ -39,7 +39,6 @@ public record TwoStageBurstPayload(
 		event.registrar("1").playToClient(TYPE, STREAM_CODEC, handler);
 	}
 
-
 	@Override
 	public @NotNull Type<TwoStageBurstPayload> type() {
 		return TYPE;

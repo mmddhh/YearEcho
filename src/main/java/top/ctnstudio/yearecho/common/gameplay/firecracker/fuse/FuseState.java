@@ -2,21 +2,22 @@ package top.ctnstudio.yearecho.common.gameplay.firecracker.fuse;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.util.TimeUnits;
 
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class FuseState {
-	public static final int STANDARD_DURATION = 100;
-	public static final int MATCH_CRACKER_DURATION = 20;
-	public static final int DEFAULT_BLAST_DURATION = 1;
+public class FuseState {
+	public static final double STANDARD_DURATION_SECONDS = FuseTiming.STANDARD_SECONDS;
+	public static final double MATCH_CRACKER_DURATION_SECONDS = FuseTiming.MATCH_SECONDS;
+	public static final double DEFAULT_BLAST_DURATION_SECONDS = FuseTiming.BLAST_SECONDS;
+	public static final int STANDARD_DURATION = TimeUnits.secondsToTicks(STANDARD_DURATION_SECONDS);
+	public static final int MATCH_CRACKER_DURATION = TimeUnits.secondsToTicks(MATCH_CRACKER_DURATION_SECONDS);
+	public static final int DEFAULT_BLAST_DURATION = FuseTiming.BLAST_TICKS;
 	public static final Codec<FuseState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			UUIDUtil.CODEC.fieldOf("id").forGetter(FuseState::id),
 			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("duration").forGetter(FuseState::duration),
@@ -25,15 +26,6 @@ public final class FuseState {
 			Codec.BOOL.optionalFieldOf("environment_exposed", false).forGetter(FuseState::wasEnvironmentExposed),
 			Codec.BOOL.optionalFieldOf("blast_ignited", false).forGetter(FuseState::isBlastIgnited)
 	).apply(instance, (id, duration, deadline, owner, exposed, blast) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed, blast)));
-	// Only the server chooses the burst effect. Keep the existing client fuse layout.
-	public static final StreamCodec<ByteBuf, FuseState> STREAM_CODEC = StreamCodec.composite(
-			UUIDUtil.STREAM_CODEC, FuseState::id,
-			ByteBufCodecs.VAR_INT, FuseState::duration,
-			ByteBufCodecs.VAR_LONG, FuseState::deadline,
-			ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), state -> Optional.ofNullable(state.owner()),
-			ByteBufCodecs.BOOL, FuseState::wasEnvironmentExposed,
-			(id, duration, deadline, owner, exposed) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed, false));
-
 	private final UUID id;
 	private final int duration;
 	private final long deadline;
@@ -105,11 +97,11 @@ public final class FuseState {
 	}
 
 	public int remaining(long now) {
-		return isDue(now) ? 0 : (int) Math.min(duration, deadline - now);
+		return FuseTiming.remaining(deadline, now, duration);
 	}
 
 	public FuseState withRemaining(long now, int remaining) {
-		return new FuseState(id, duration, now + Math.clamp(remaining, 0, duration), owner, environmentExposed, blastIgnited);
+		return new FuseState(id, duration, FuseTiming.deadline(now, duration, remaining), owner, environmentExposed, blastIgnited);
 	}
 
 	public boolean wasEnvironmentExposed() {

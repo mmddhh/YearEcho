@@ -33,7 +33,7 @@ public final class ModNetwork {
 			if (note.key() == -1) return;
 			if (note.instrument() != InstrumentType.GUZHENG.performanceId()
 					|| !InstrumentType.GUZHENG.isKeyValid(note.octave(), note.key())
-					|| !top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock.playable(player.level(), message.pos(), player)) return;
+					|| !top.ctnstudio.yearecho.world.block.festival.GuzhengStandBlock.playable(player.level(), message.pos(), player)) return;
 			PacketDistributor.sendToPlayersTrackingEntity(player, new StandSound(player.getUUID(), message));
 		});
 		registrar.playToClient(StandSound.TYPE, StandSound.CODEC, (message, context) ->

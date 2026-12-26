@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/baoding_braised_chicken"
+    "layer0": "yearecho:item/food/baoding_braised_chicken"
   }
 }

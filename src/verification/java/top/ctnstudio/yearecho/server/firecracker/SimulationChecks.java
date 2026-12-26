@@ -1,14 +1,22 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
-import top.ctnstudio.yearecho.client.decoration.FixtureChecks;
-import top.ctnstudio.yearecho.client.granular.GrainConfigChecks;
-import top.ctnstudio.yearecho.client.decoration.InkChecks;
+import top.ctnstudio.yearecho.client.render.granular.GrainSimulationChecks;
+import top.ctnstudio.yearecho.api.firework.FireworkProgram;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
+import top.ctnstudio.yearecho.network.clientbound.BlastProfile;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsChecks;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.client.creative.CreativeChecks;
-import top.ctnstudio.yearecho.util.collision.OrientedBox;
+import top.ctnstudio.yearecho.client.decoration.FixtureChecks;
+import top.ctnstudio.yearecho.client.decoration.InkChecks;
+import top.ctnstudio.yearecho.client.granular.GrainConfigChecks;
+import top.ctnstudio.yearecho.world.entity.physics.BodyMass;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,10 +25,15 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-public final class SimulationChecks {
-	public static void main(String[] args) throws java.io.IOException {
-		MixinChecks.run();
+public class SimulationChecks {
+	public static void main(String[] args) throws IOException {
+		MixinChecks.run(args);
 		CreativeChecks.run();
+		RocketChairChecks.run();
+		PyroChecks.run();
+		PhysicsChecks.run();
+		checkPrograms();
+		GrainSimulationChecks.run();
 		InkChecks.run();
 		FixtureChecks.run();
 		checkRescheduling();
@@ -28,6 +41,18 @@ public final class SimulationChecks {
 		checkCollisionGeometry();
 		checkSharedContactPoint();
 		GrainConfigChecks.main(args);
+	}
+	private static void checkPrograms() {
+		var shot = FireworkProgram.Shot.festival();
+		var program = new FireworkProgram(200, 40, List.of(shot, shot));
+		check(program.equals(FireworkProgram.decode(program.encode())), "Firework program round trip");
+		check(FireworkProgram.decode("v1;0;1;" + shot.encode()) == null, "Invalid fuse accepted");
+		check(Style.STRING_POP.blast() == BlastProfile.STRING, "String burst profile");
+		check(Style.STRING_FINALE.blast() == Style.STRING_POP.blast(), "Inconsistent string blast");
+		check(Style.LARGE.blast().grainSpeed > Style.STANDARD.blast().grainSpeed, "Large blast speed");
+		for (Style style : Style.values()) {
+			check(Style.fromId(style.ordinal()) == style, "Burst style ID");
+		}
 	}
 
 	private static void checkRescheduling() {
@@ -49,7 +74,6 @@ public final class SimulationChecks {
 		deadlines.cancel(east);
 		check(!deadlines.hasDue(Long.MAX_VALUE), "Cancelled deadline survived");
 	}
-
 	private static void checkDeadlineUpdates() {
 		Random random = new Random(981331);
 		Map<BlockPos, Long> reference = new HashMap<>();
@@ -81,7 +105,6 @@ public final class SimulationChecks {
 		checkDue(deadlines, reference, Long.MAX_VALUE);
 		checkDue(deadlines, reference, Long.MAX_VALUE);
 	}
-
 	private static void checkDue(FuseDeadlines deadlines, Map<BlockPos, Long> reference, long now) {
 		Set<BlockPos> expected = new HashSet<>();
 		reference.forEach((pos, tick) -> {
@@ -95,7 +118,6 @@ public final class SimulationChecks {
 		check(due.size() == expected.size() && expected.equals(new HashSet<>(due)), "Incorrect due group at " + now);
 		expected.forEach(reference::remove);
 	}
-
 	private static void checkCollisionGeometry() {
 		AABB unit = new AABB(0, 0, 0, 1, 1, 1);
 		OrientedBox first = OrientedBox.fromAabb(unit);
@@ -108,8 +130,14 @@ public final class SimulationChecks {
 		check(first.bounds().equals(unit) && second.bounds().equals(unit.move(3, 0, 0)), "Stale bounds after movement");
 		check(first.minimumTranslationVector(second) == null, "Separated boxes cannot have penetration");
 		check(first.minimumTranslationVector(first) != null, "Identical boxes must overlap");
+		var mass = new BodyMass(first);
+		var normal = new Vec3(1, 0, 0);
+		check(mass.inverseEffectiveMass(first, normal.scale(0.5), normal) == mass.inverseMass,
+				"A central contact must not generate torque");
+		// 单位立方体 I = m/6，偏心半格的接触增加 (1/2)^2 / I。
+		check(Math.abs(mass.inverseEffectiveMass(first, new Vec3(0.5, 0.5, 0), normal)
+				- 2.5 * mass.inverseMass) < 1E-12, "Incorrect off-center contact inertia");
 	}
-
 	private static void checkSharedContactPoint() {
 		OrientedBox face = OrientedBox.fromAabb(new AABB(0, 0, 0, 1, 1, 1));
 		Vec3 normal = new Vec3(-1, 0, 0);
@@ -125,7 +153,6 @@ public final class SimulationChecks {
 		check(face.sharedContactPoint(parallel, normal).distanceToSqr(new Vec3(0.9, 0.6, 0.5)) < 1.0E-12,
 				"Parallel faces must share the midpoint of the contact patch");
 	}
-
 	private static void check(boolean condition, String message) {
 		if (!condition) {
 			throw new AssertionError(message);

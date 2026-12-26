@@ -9,10 +9,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.inventory.RedEnvelopeMenu;
+import top.ctnstudio.yearecho.world.menu.RedEnvelopeMenu;
 import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 
-public final class RedEnvelopeScreen extends AbstractContainerScreen<RedEnvelopeMenu> {
+public class RedEnvelopeScreen extends AbstractContainerScreen<RedEnvelopeMenu> {
 	private EditBox wish;
 	private Button seal;
 
@@ -30,7 +30,7 @@ public final class RedEnvelopeScreen extends AbstractContainerScreen<RedEnvelope
 		wish.setHint(hint);
 		wish.setValue(previous);
 		seal = addRenderableWidget(Button.builder(Component.translatable("screen.yearecho.envelope.seal"),
-				button -> PacketDistributor.sendToServer(new SealEnvelopePayload(menu.containerId, wish.getValue())))
+						button -> PacketDistributor.sendToServer(new SealEnvelopePayload(menu.containerId, wish.getValue())))
 				.bounds(leftPos + 99, topPos + 47, 68, 20).build());
 		seal.active = menu.getSlot(0).hasItem();
 	}

@@ -1,21 +1,26 @@
 package top.ctnstudio.yearecho.data.server.recipe;
 
-import net.minecraft.world.level.ItemLike;
-import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.recipes.*;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
+import net.minecraft.data.recipes.ShapelessRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import top.ctnstudio.yearecho.common.recipe.UnwaxingRecipe;
 import top.ctnstudio.yearecho.common.recipe.WaxingRecipe;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class ModRecipeProvider extends RecipeProvider {
+public class ModRecipeProvider extends RecipeProvider {
 	public ModRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 		super(output, registries);
 	}
@@ -110,6 +115,10 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_festival_firework", has(YearEchoItems.FIREWORK_TUBE_NORMAL.get()))
 				.save(recipeOutput);
 
+		buildBasinAndDecorationRecipes(recipeOutput);
+	}
+
+	private void buildBasinAndDecorationRecipes(RecipeOutput recipeOutput) {
 		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, YearEchoItems.IRON_BASIN.get())
 				.pattern("P P")
 				.pattern("PPP")
@@ -151,8 +160,6 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.requires(Tags.Items.STRINGS)
 				.unlockedBy("has_firecracker", has(YearEchoItems.FIRECRACKER_NORMAL.get()))
 				.save(recipeOutput);
-
-
 		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.GREEN_FUSE.get(), 8)
 				.requires(Tags.Items.STRINGS)
 				.requires(Tags.Items.GUNPOWDERS)
@@ -189,10 +196,11 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(recipeOutput, YearEcho.id("unwaxing").toString());
 	}
 
-
 	private void festivalRecipe(RecipeOutput output, ItemLike result, int count, ItemLike... ingredients) {
 		ShapelessRecipeBuilder recipe = ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result, count);
-		for (ItemLike ingredient : ingredients) recipe.requires(ingredient);
+		for (ItemLike ingredient : ingredients) {
+			recipe.requires(ingredient);
+		}
 		recipe.unlockedBy("has_material", has(ingredients[0])).save(output);
 	}
 
@@ -224,7 +232,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(output);
 
 		festivalRecipe(output, YearEchoItems.FIRECRACKER_LARGE.get(), 1, YearEchoItems.FIRECRACKER_NORMAL.get(), YearEchoItems.FIRECRACKER_NORMAL.get(), Items.PAPER);
-		festivalRecipe(output, YearEchoItems.FIRECRACKER_BIG_RED.get(), 1, YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.RED_PAPER.get());
+		festivalRecipe(output, YearEchoItems.BIG_RED_FIRECRACKER.get(), 1, YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.RED_PAPER.get());
 		festivalRecipe(output, YearEchoItems.SKY_MONKEY.get(), 1, YearEchoItems.FIRECRACKER_NORMAL.get(), Items.STICK, Items.FEATHER);
 		festivalRecipe(output, YearEchoItems.RED_PAPER.get(), 1, Items.PAPER, Items.RED_DYE);
 		festivalRecipe(output, YearEchoItems.WRITING_BRUSH.get(), 1, Items.BAMBOO, Items.FEATHER, Items.INK_SAC);

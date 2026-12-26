@@ -1,7 +1,5 @@
 package top.ctnstudio.yearecho.client.compat.jei;
 
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
-import net.neoforged.neoforge.common.Tags;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
@@ -11,7 +9,12 @@ import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategoryExtension;
-import mezz.jei.api.registration.*;
+import mezz.jei.api.registration.IExtraIngredientRegistration;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
+import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,11 +24,15 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 import java.util.ArrayList;
@@ -34,7 +41,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 @JeiPlugin
-public final class YearEchoJeiPlugin implements IModPlugin {
+public class YearEchoJeiPlugin implements IModPlugin {
 
 	private static void addDynamicRecipe(
 			List<RecipeHolder<CraftingRecipe>> recipes,
@@ -84,15 +91,17 @@ public final class YearEchoJeiPlugin implements IModPlugin {
 		};
 	}
 
+	private static String subtype(ItemStack stack) {
+		boolean waxed = FirecrackerWaterproof.hasCoating(stack);
+		if (FirecrackerAdhesion.isSticky(stack)) {
+			return waxed ? "sticky_waxed" : "sticky";
+		}
+		return waxed ? "waxed" : "";
+	}
+
 	@Override
 	public @NotNull ResourceLocation getPluginUid() {
 		return YearEcho.id("jei_plugin");
-	}
-
-	private static String subtype(ItemStack stack) {
-		boolean waxed = FirecrackerWaterproof.hasCoating(stack);
-		if (FirecrackerAdhesion.isSticky(stack)) return waxed ? "sticky_waxed" : "sticky";
-		return waxed ? "waxed" : "";
 	}
 
 	@Override

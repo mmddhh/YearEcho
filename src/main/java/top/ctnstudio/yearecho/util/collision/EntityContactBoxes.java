@@ -5,70 +5,106 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
-import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
-import top.ctnstudio.yearecho.common.entity.firework.TwoStageFirecrackerEntity;
-import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
-import top.ctnstudio.yearecho.api.physics.PhysicsBody;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
+import top.ctnstudio.yearecho.api.physics.IPhysicsBody;
+import top.ctnstudio.yearecho.common.collision.OrientedBox;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FirecrackerChainEntity;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.yearecho.world.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.yearecho.world.entity.firework.TwoStageFirecrackerEntity;
+import top.ctnstudio.yearecho.world.entity.physics.PhysicsItemEntity;
+import top.ctnstudio.yearecho.world.entity.physics.ISegmentedBody;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public final class EntityContactBoxes {
+public class EntityContactBoxes {
 	public static final double BROAD_PHASE_MARGIN = 1.0;
 	private static final double MODEL_UNIT = 1.0 / 16.0;
 	private static final double RIM_CENTER_Y = 5.4;
 
-	public static OrientedBox at(Entity entity) {
-		return at(entity, entity.position(), 1.0F);
-	}
-
 	public static OrientedBox previous(Entity entity) {
 		return at(entity, 0.0F);
-	}
-
-	public static OrientedBox at(Entity entity, float partialTick) {
-		return at(entity, position(entity, partialTick), partialTick);
 	}
 
 	public static OrientedBox atOffset(Entity entity, Vec3 offset) {
 		return at(entity, entity.position().add(offset), 1.0F);
 	}
 
+	public static OrientedBox at(Entity entity) {
+		return at(entity, entity.position(), 1.0F);
+	}
+
+	public static OrientedBox at(Entity entity, float partialTick) {
+		return at(entity, position(entity, partialTick), partialTick);
+	}
+
 	public static OrientedBox at(Entity entity, Vec3 position, float partialTick) {
+		return shape(entity, position, partialTick, true);
+	}
+
+	// 粗筛与实体包围盒只需要外形，不展开盆壁、挂鞭或逐节碰撞盒。
+	public static AABB bounds(Entity entity) {
 		if (entity instanceof FlyingBasinEntity basin) {
-			return basinBox(basin, position, partialTick, true);
+			return basinShell(basin).bounds();
 		}
-		if (entity instanceof PhysicsBody prop) {
+		if (entity instanceof ISegmentedBody) {
+			return entity.getBoundingBox();
+		}
+
+		return shape(entity, entity.position(), 1.0F, false).bounds();
+	}
+
+	private static OrientedBox shape(Entity entity, Vec3 position, float partialTick, boolean includeParts) {
+		if (entity instanceof FlyingBasinEntity basin) {
+			return basinBox(basin, position, partialTick, includeParts);
+		}
+		if (includeParts && entity instanceof ISegmentedBody segmented) {
+			Vec3 offset = position.subtract(entity.position());
+			var parts = new ArrayList<OrientedBox>(segmented.size());
+			for (int i = 0; i < segmented.size(); i++) {
+				parts.add(segmented.sectionBox(i, partialTick));
+			}
+			return OrientedBox.fromAabb(entity.getBoundingBox()).withParts(parts).move(offset);
+		}
+		if (entity instanceof IPhysicsBody prop) {
 			AABB local = bodyBounds(prop);
 			if (local != null) {
 				Quaternionf rotation = rotation(prop, partialTick);
 				Vec3 halfExtents = new Vec3(local.getXsize(), local.getYsize(), local.getZsize()).scale(0.5);
 				Vec3 center = position.add(0.0, halfExtents.y, 0.0);
-				return orientedBox(center, halfExtents, rotation);
+				OrientedBox body = orientedBox(center, halfExtents, rotation);
+				return includeParts && entity instanceof FirecrackerChainEntity chain ? chainBox(chain, body) : body;
 			}
 		}
-
 		AABB bounds = entity.getBoundingBox().move(position.subtract(entity.position()));
-		if (entity instanceof ThrownSnapCracker snap) {
-			return orientedBox(bounds.getCenter(), new Vec3(bounds.getXsize(), bounds.getYsize(), bounds.getZsize())
-					.scale(0.5), snap.getFlightRotation(partialTick));
-		}
-
 		return OrientedBox.fromAabb(bounds);
 	}
 
-	public static Quaternionf rotation(PhysicsBody prop, float partialTick) {
+	private static OrientedBox chainBox(FirecrackerChainEntity chain, OrientedBox body) {
+		int sections = FirecrackerChainEntity.SECTIONS;
+		int spent = chain.getPoppedCount() / FirecrackerChainEntity.PER_SECTION;
+		Vec3 half = body.halfExtents().multiply(1, 1.0 / sections, 1);
+		List<OrientedBox> parts = new ArrayList<>(sections);
+		for (int i = 0; i < sections; i++) {
+			Vec3 center = body.center().add(body.axisY().scale((2 * i + 1 - sections) * half.y));
+			Vec3 size = i < spent ? new Vec3(0.02, half.y, 0.02) : half;
+			parts.add(new OrientedBox(center, size, body.axisX(), body.axisY(), body.axisZ()));
+		}
+		return body.withParts(parts);
+	}
+
+	public static Quaternionf rotation(IPhysicsBody prop, float partialTick) {
 		return prop.getPhysicsRotation(partialTick);
 	}
 
-	public static double pivotY(PhysicsBody prop) {
+	public static double pivotY(IPhysicsBody prop) {
+		if (prop instanceof ISegmentedBody) {
+			return 0;
+		}
 		if (prop instanceof FlyingBasinEntity basin) {
 			return basinHeight(basin) * basinScale(basin) * MODEL_UNIT * 0.5;
 		}
@@ -92,7 +128,7 @@ public final class EntityContactBoxes {
 		return basin.isBucket() ? YearEchoEntityTypes.BUCKET_WIDTH : YearEchoEntityTypes.BASIN_BODY_WIDTH;
 	}
 
-	// Grain positions are relative to the geometric pivot. BodyMass integrates the actual parts separately.
+	// 颗粒位置以几何枢轴为基准，BodyMass 则对各个实际部件分别积分。
 	public static Vec3 localBodyCenter(FlyingBasinEntity basin) {
 		return new Vec3(0.0, pivotY(basin), basinOffsetZ(basin));
 	}
@@ -106,10 +142,14 @@ public final class EntityContactBoxes {
 	}
 
 	public static Optional<ContactRayHit> clip(OrientedBox shape, Vec3 start, Vec3 end) {
+		return clip(shape, start, end, 0);
+	}
+
+	public static Optional<ContactRayHit> clip(OrientedBox shape, Vec3 start, Vec3 end, double margin) {
 		ContactRayHit nearest = null;
 		double nearestDistance = Double.POSITIVE_INFINITY;
 		for (OrientedBox part : shape.parts()) {
-			Vec3 half = part.halfExtents();
+			Vec3 half = part.halfExtents().add(margin, margin, margin);
 			AABB localBounds = new AABB(-half.x, -half.y, -half.z, half.x, half.y, half.z);
 			Vec3 localStart = toLocal(part, start);
 			Vec3 localEnd = toLocal(part, end);
@@ -127,7 +167,7 @@ public final class EntityContactBoxes {
 			Vec3 normal = faceX <= faceY && faceX <= faceZ ? part.axisX().scale(Math.copySign(1.0, localHit.x))
 					: faceY <= faceZ ? part.axisY().scale(Math.copySign(1.0, localHit.y))
 					: part.axisZ().scale(Math.copySign(1.0, localHit.z));
-			Vec3 worldHit = part.center().add(part.axisX().scale(localHit.x))
+			Vec3 worldHit = localHit == localStart ? start : part.center().add(part.axisX().scale(localHit.x))
 					.add(part.axisY().scale(localHit.y)).add(part.axisZ().scale(localHit.z));
 			nearest = new ContactRayHit(worldHit, normal);
 			nearestDistance = distance;
@@ -166,14 +206,14 @@ public final class EntityContactBoxes {
 				new Vec3(bodyHalf, unit * 0.5, bodyHalf), axisX, axisY, axisZ));
 		addRing(parts, shell, unit * 0.5, bodyHalf, bodyHalf - unit, pivot - unit * 0.5);
 		if (!basin.isBucket()) {
-			// Only the outer pixel of the 14x14 rim is opaque. Keep the opening clear.
+			// 14×14 的边沿只有最外一圈像素不透明，碰撞区域要留出中间的开口。
 			addRing(parts, shell, RIM_CENTER_Y * unit - pivot, outerHalf, bodyHalf, unit * 0.5);
 		}
 		return shell.withParts(parts);
 	}
 
 	private static void addRing(List<OrientedBox> parts, OrientedBox shell, double offsetY,
-			double outerHalf, double innerHalf, double halfHeight) {
+	                            double outerHalf, double innerHalf, double halfHeight) {
 		Vec3 x = shell.axisX(), y = shell.axisY(), z = shell.axisZ();
 		Vec3 center = shell.center().add(y.scale(offsetY));
 		double offset = (outerHalf + innerHalf) * 0.5;
@@ -186,11 +226,11 @@ public final class EntityContactBoxes {
 		parts.add(new OrientedBox(center.add(x.scale(offset)), side, x, y, z));
 	}
 
-	public static <Body extends Entity & PhysicsBody> Vec3 localToWorldPosition(Body prop, Vec3 local, float partialTick) {
+	public static <Body extends Entity & IPhysicsBody> Vec3 localToWorldPosition(Body prop, Vec3 local, float partialTick) {
 		return transformPosition(local, position(prop, partialTick), pivotY(prop), rotation(prop, partialTick));
 	}
 
-	public static Vec3 localToWorldVector(PhysicsBody prop, Vec3 local, float partialTick) {
+	public static Vec3 localToWorldVector(IPhysicsBody prop, Vec3 local, float partialTick) {
 		return axis(rotation(prop, partialTick), new Vector3f((float) local.x, (float) local.y, (float) local.z));
 	}
 
@@ -203,18 +243,28 @@ public final class EntityContactBoxes {
 		return new Vec3(entity.xo, entity.yo, entity.zo).lerp(entity.position(), partialTick);
 	}
 
-	private static AABB bodyBounds(PhysicsBody prop) {
-		return switch (prop) {
-			case ThrownFirecracker thrown -> thrown.isLarge() ? YearEchoEntityTypes.BIG_FIRECRACKER_BOUNDS
+	private static AABB bodyBounds(IPhysicsBody prop) {
+		if (prop instanceof ThrownFirecracker thrown) {
+			return thrown.isLarge() ? YearEchoEntityTypes.BIG_FIRECRACKER_BOUNDS
 					: YearEchoEntityTypes.FIRECRACKER_NORMAL_BOUNDS;
-			case FirecrackerChainEntity firework -> firework.localContactBounds();
-			case FireworkTubeEntity carrier -> carrier.isLongTube() ? YearEchoEntityTypes.FIREWORK_TUBE_LONG_BOUNDS : carrier.isRocket()
-					? YearEchoEntityTypes.FIREWORK_ROCKET_BOUNDS : YearEchoEntityTypes.FIREWORK_TUBE_NORMAL_BOUNDS;
-			case TwoStageFirecrackerEntity ignored -> YearEchoEntityTypes.FIRECRACKER_TWO_STAGE_BOUNDS;
-			case LargeFireworkTubeEntity ignored -> YearEchoEntityTypes.FIREWORK_TUBE_LARGE_BOUNDS;
-			case PhysicsItemEntity ignored -> YearEchoEntityTypes.PHYSICS_ITEM_BOUNDS;
-			default -> null;
-		};
+		}
+		if (prop instanceof FirecrackerChainEntity firework) {
+			return firework.localContactBounds();
+		}
+		if (prop instanceof FireworkTubeEntity carrier) {
+			return carrier.isLongTube() ? YearEchoEntityTypes.FIREWORK_TUBE_LONG_BOUNDS : carrier.isRocket()
+							? YearEchoEntityTypes.FIREWORK_ROCKET_BOUNDS : YearEchoEntityTypes.FIREWORK_TUBE_NORMAL_BOUNDS;
+		}
+		if (prop instanceof TwoStageFirecrackerEntity ignored) {
+			return YearEchoEntityTypes.FIRECRACKER_TWO_STAGE_BOUNDS;
+		}
+		if (prop instanceof LargeFireworkTubeEntity ignored) {
+			return YearEchoEntityTypes.FIREWORK_TUBE_LARGE_BOUNDS;
+		}
+		if (prop instanceof PhysicsItemEntity ignored) {
+			return YearEchoEntityTypes.PHYSICS_ITEM_BOUNDS;
+		}
+		return null;
 	}
 
 	private static OrientedBox orientedBox(Vec3 center, Vec3 halfExtents, Quaternionf rotation) {
@@ -227,7 +277,7 @@ public final class EntityContactBoxes {
 		return new Vec3(axis.x, axis.y, axis.z);
 	}
 
-	public static final class ContactRayHit {
+	public static class ContactRayHit {
 		private final Vec3 position;
 		private final Vec3 normal;
 

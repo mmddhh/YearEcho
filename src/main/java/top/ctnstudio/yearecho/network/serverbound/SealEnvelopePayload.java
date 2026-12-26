@@ -4,12 +4,11 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import top.ctnstudio.yearecho.YearEcho;
-import top.ctnstudio.yearecho.common.inventory.RedEnvelopeMenu;
+import top.ctnstudio.yearecho.world.menu.RedEnvelopeMenu;
 
-public final class SealEnvelopePayload implements CustomPacketPayload {
+public class SealEnvelopePayload implements CustomPacketPayload {
 	private static final Type<SealEnvelopePayload> TYPE = new Type<>(YearEcho.id("seal_envelope"));
 	private static final StreamCodec<ByteBuf, SealEnvelopePayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.INT, packet -> packet.menuId,
@@ -23,10 +22,8 @@ public final class SealEnvelopePayload implements CustomPacketPayload {
 	}
 
 	public static void register(RegisterPayloadHandlersEvent event) {
-		event.registrar("1").playToServer(TYPE, CODEC, (packet, context) -> {
-			if (context.player() instanceof ServerPlayer player && player.containerMenu instanceof RedEnvelopeMenu menu
-					&& menu.containerId == packet.menuId) menu.seal(player, packet.wish);
-		});
+		event.registrar("1").playToServer(TYPE, CODEC, (packet, context) ->
+			ServerActions.seal(context.player(), packet.menuId, packet.wish));
 	}
 
 	@Override

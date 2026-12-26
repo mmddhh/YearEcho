@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
-public final class YearEchoCriteriaTriggers {
+public class YearEchoCriteriaTriggers {
 	public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
 			DeferredRegister.create(Registries.TRIGGER_TYPE, YearEcho.MOD_ID);
 
@@ -67,11 +67,11 @@ public final class YearEchoCriteriaTriggers {
 		registerFestival("hopper_or_gui_chest_prank");
 		registerFestival("chain_container_blast");
 		registerFestival("rain_snow_dud");
-		registerFestival("sparkler_relight");
 		registerFestival("flame_bow_auto_ignite");
 		registerFestival("long_range_snap_hit");
 		registerFestival("safe_viewing_distance");
 		registerFestival("open_air_safe_launch");
+		registerFestival("wan_hu_firework");
 		registerFestival("splash_water_extinguish");
 		registerFestival("hand_blast_warning");
 		registerFestival("basin_self_hazard_warning");

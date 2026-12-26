@@ -1,12 +1,12 @@
 package top.ctnstudio.yearecho.mixin.container;
 
-import net.minecraft.world.level.block.DecoratedPotBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.DecoratedPotBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,11 +30,9 @@ public abstract class FirecrackerContainerMixin {
 		if (!(block instanceof DecoratedPotBlock || block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof HopperBlock)) {
 			return;
 		}
-
 		if (!(level instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread()) {
 			return;
 		}
-
 		LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
 		if (chunk != null) {
 			BlockEntity blockEntity = chunk.getBlockEntities().get(pos);

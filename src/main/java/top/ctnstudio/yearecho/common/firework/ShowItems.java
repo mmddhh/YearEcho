@@ -1,42 +1,48 @@
 package top.ctnstudio.yearecho.common.firework;
 
-import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
-import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.core.BlockPos;
-import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
-import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
-import net.minecraft.world.InteractionHand;
-import org.jetbrains.annotations.Nullable;
-import java.util.ArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram.Shot;
+import top.ctnstudio.yearecho.world.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 
+import java.util.ArrayList;
 import java.util.List;
 
-public final class ShowItems {
+public class ShowItems {
 	public static int count(ItemStack stack) {
-		if (stack.is(Items.FIREWORK_ROCKET)) return 1;
-		if (stack.is(YearEchoItems.FIREWORK_TUBE_NORMAL.get())) return 4;
-		if (stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) return 8;
+		if (stack.is(Items.FIREWORK_ROCKET)) {
+			return 1;
+		}
+		if (stack.is(YearEchoItems.FIREWORK_TUBE_NORMAL.get())) {
+			return 4;
+		}
+		if (stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get())) {
+			return 8;
+		}
 		return stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()) ? 6 : 0;
 	}
 
 	public static String data(ItemStack stack) {
-		return stack.getOrDefault(YearEchoDataComponents.SHOW.get(), "");
+		return stack.getOrDefault(YearEchoDataComponents.FIREWORK_SHOW.get(), "");
 	}
 
 	public static Fireworks inherited(ItemStack stack) {
@@ -44,10 +50,20 @@ public final class ShowItems {
 	}
 
 	public static int progress(ItemStack stack) {
-		int fired = stack.getOrDefault(YearEchoDataComponents.SALVO_INDEX.get(), 0);
-		if (fired <= 0) return 0;
+		int fired = stack.getOrDefault(YearEchoDataComponents.FIREWORK_SALVO_INDEX.get(), 0);
+		if (fired <= 0) {
+			return 0;
+		}
 		int capacity = count(stack);
 		return capacity > 1 ? Math.min(capacity, fired) : 0;
+	}
+
+	public static void progress(ItemStack stack, int index) {
+		if (index == 0) {
+			stack.remove(YearEchoDataComponents.FIREWORK_SALVO_INDEX.get());
+		} else {
+			stack.set(YearEchoDataComponents.FIREWORK_SALVO_INDEX.get(), index);
+		}
 	}
 
 	public static boolean isSpentTube(ItemStack stack) {
@@ -55,14 +71,12 @@ public final class ShowItems {
 		return fired > 0 && fired == count(stack);
 	}
 
-	public static void progress(ItemStack stack, int index) {
-		if (index == 0) stack.remove(YearEchoDataComponents.SALVO_INDEX.get());
-		else stack.set(YearEchoDataComponents.SALVO_INDEX.get(), index);
-	}
-
 	public static void write(ItemStack stack, String data) {
-		if (data == null || data.isEmpty()) stack.remove(YearEchoDataComponents.SHOW.get());
-		else stack.set(YearEchoDataComponents.SHOW.get(), data);
+		if (data == null || data.isEmpty()) {
+			stack.remove(YearEchoDataComponents.FIREWORK_SHOW.get());
+		} else {
+			stack.set(YearEchoDataComponents.FIREWORK_SHOW.get(), data);
+		}
 	}
 
 	public static Fireworks effects(Shot shot) {
@@ -90,7 +104,9 @@ public final class ShowItems {
 
 	public static Shot initial(ItemStack stack) {
 		var fireworks = inherited(stack);
-		if (fireworks == null) return Shot.festival();
+		if (fireworks == null) {
+			return Shot.festival();
+		}
 		if (fireworks.explosions().isEmpty()) {
 			Shot fallback = Shot.festival();
 			return new Shot(fallback.shape(), fallback.primary(), fallback.secondary(), fallback.fade(), fallback.trail(),
@@ -121,26 +137,39 @@ public final class ShowItems {
 	public static boolean launch(ServerLevel level, Entity owner, Vec3 origin, Vec3 axis, Fireworks inherited,
 	                             FireworkProgram program, int index, @Nullable InteractionHand heldHand,
 	                             @Nullable FireworkCarrierEntity tube, boolean last) {
-		var payload = new ItemStack(Items.FIREWORK_ROCKET);
-		if (program != null) {
-			apply(payload, new FireworkProgram(1, program.interval(), List.of(program.shot(index))), inherited);
-		} else {
-			payload.set(DataComponents.FIREWORKS, inherited == null ? effects(Shot.festival()) : inherited);
+		var rocket = spawnRocket(level, owner, origin, axis, inherited, program, index);
+		if (rocket == null) {
+			return false;
 		}
-		payload.set(YearEchoDataComponents.TUBE_LAUNCH.get(), true);
-		var rocket = new FireworkRocketEntity(level, payload, origin.x, origin.y, origin.z, true);
-		if (owner != null) rocket.setOwner(owner);
-		rocket.setDeltaMovement(axis.normalize().scale(program == null ? 1.0 : program.shot(index).speed() / 10.0));
-		if (!level.addFreshEntity(rocket)) return false;
-		if (tube != null) PyroProgress.launched(level, rocket, tube, last);
+		if (tube != null) {
+			PyroProgress.launched(level, rocket, tube, last);
+		}
 		if (heldHand != null && owner != null) {
 			PyroProgress.heldShot(level, rocket, owner);
-			PacketDistributor.sendToPlayersTrackingChunk(level, owner.chunkPosition(),
+			PacketDistributor.sendToPlayersTrackingEntityAndSelf(owner,
 					new HeldTubeLaunchPayload(owner.getId(), heldHand == InteractionHand.OFF_HAND));
 		} else {
 			PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(origin)),
 					new FirecrackerBurstPayload(origin, FirecrackerBurstPayload.Style.TUBE_LAUNCH));
 		}
 		return true;
+	}
+
+	public static @Nullable FireworkRocketEntity spawnRocket(ServerLevel level, @Nullable Entity owner, Vec3 origin,
+	                                                  Vec3 axis, @Nullable Fireworks inherited,
+	                                                  @Nullable FireworkProgram program, int index) {
+		var payload = new ItemStack(Items.FIREWORK_ROCKET);
+		if (program != null) {
+			apply(payload, new FireworkProgram(1, program.interval(), List.of(program.shot(index))), inherited);
+		} else {
+			payload.set(DataComponents.FIREWORKS, inherited == null ? effects(Shot.festival()) : inherited);
+		}
+		payload.set(YearEchoDataComponents.FIREWORK_TUBE_LAUNCH.get(), true);
+		var rocket = new FireworkRocketEntity(level, payload, origin.x, origin.y, origin.z, true);
+		if (owner != null) {
+			rocket.setOwner(owner);
+		}
+		rocket.setDeltaMovement(axis.normalize().scale(program == null ? 1.0 : program.shot(index).speed() / 10.0));
+		return level.addFreshEntity(rocket) && !rocket.isRemoved() ? rocket : null;
 	}
 }

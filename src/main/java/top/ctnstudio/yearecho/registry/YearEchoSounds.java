@@ -1,13 +1,13 @@
 package top.ctnstudio.yearecho.registry;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.yearecho.YearEcho;
 
@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-public final class YearEchoSounds {
+public class YearEchoSounds {
 	public static final DeferredRegister<SoundEvent> SOUNDS =
 			DeferredRegister.create(Registries.SOUND_EVENT, YearEcho.MOD_ID);
 	public static final Supplier<SoundEvent> IGNITE = register("ignite");
@@ -40,6 +40,16 @@ public final class YearEchoSounds {
 		}
 		return List.copyOf(samples);
 	}
+	public static final Supplier<SoundEvent> FIRECRACKER_POP = registerFixed("firecracker_pop", 30.0F);
+	public static final Supplier<SoundEvent> FIRECRACKER_LARGE_BLAST = registerFixed("firecracker_large_blast", 30.0F);
+	public static final Supplier<SoundEvent> FIRECRACKER_SNAP = registerFixed("firecracker_snap", 30.0F);
+	public static final Supplier<SoundEvent> FIRECRACKER_STRING_POP = registerFixed("firecracker_string_pop", 30.0F);
+	public static final Supplier<SoundEvent> FIREWORK_LAUNCH = registerFixed("firework_launch", 30.0F);
+	public static final Supplier<SoundEvent> FIREWORK_BURST = registerFixed("firework_burst", 30.0F);
+	public static final Supplier<SoundEvent> ROCKET_CHAIR_IGNITION = registerFixed("rocket_chair_ignition", 40.0F);
+	public static final Supplier<SoundEvent> ROCKET_CHAIR_THRUST = register("rocket_chair_thrust");
+	public static final Supplier<SoundEvent> ROCKET_CHAIR_BOOST = registerFixed("rocket_chair_boost", 40.0F);
+	public static final Supplier<SoundEvent> ROCKET_CHAIR_OVERHEAT = register("rocket_chair_overheat");
 
 	public static void ignite(ServerLevel level, Entity entity) {
 		SoundSource channel = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.BLOCKS;
@@ -56,5 +66,9 @@ public final class YearEchoSounds {
 
 	private static Supplier<SoundEvent> register(String name) {
 		return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(YearEcho.id(name)));
+	}
+
+	private static Supplier<SoundEvent> registerFixed(String name, float distance) {
+		return SOUNDS.register(name, () -> SoundEvent.createFixedRangeEvent(YearEcho.id(name), distance));
 	}
 }

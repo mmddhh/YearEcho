@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
-final class PileVertices implements PileUv.Vertex {
+class PileVertices implements PileUv.Vertex {
 	private final PoseStack.Pose pose;
 	private final VertexConsumer vertices;
 	private final TextureAtlasSprite sprite;

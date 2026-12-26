@@ -12,7 +12,7 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.YearEcho;
 
-public final class WorldWaxingCategory extends AbstractRecipeCategory<WorldWaxingRecipe> {
+public class WorldWaxingCategory extends AbstractRecipeCategory<WorldWaxingRecipe> {
 	public static final RecipeType<WorldWaxingRecipe> RECIPE_TYPE =
 			RecipeType.create(YearEcho.MOD_ID, "world_waxing", WorldWaxingRecipe.class);
 	public static final String TITLE_KEY = "jei.yearecho.world_waxing";

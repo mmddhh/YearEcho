@@ -1,19 +1,19 @@
 package top.ctnstudio.yearecho.data.client.lang;
 
-import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.api.creative.CreativeTabLayout;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.world.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.data.server.advancement.ModAdvancementProvider;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoCreativeModeTabs;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
-public final class EnUsLanguageProvider extends LanguageProvider {
+public class EnUsLanguageProvider extends LanguageProvider {
 	public EnUsLanguageProvider(PackOutput output) {
 		super(output, YearEcho.MOD_ID, "en_us");
 	}
@@ -95,6 +95,16 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("ensemble.yearecho.fill_on", "Missing parts: Auto");
 		add("ensemble.yearecho.fill_off", "Missing parts: Mute");
 		add("ensemble.yearecho.beat", "Ready · %s");
+		addConfigurationAndGrains();
+		addItemsAndEntities();
+		addAdvancements();
+		addFestivalGuideAndTools();
+		addOperationHints();
+		addFireworkWorkbench();
+		addCreativeTabsAndMessages();
+	}
+
+	private void addConfigurationAndGrains() {
 		add("yearecho.configuration.title", "YearEcho Configuration");
 		add("yearecho.configuration.section.yearecho.client.toml", "Client Settings");
 		add("yearecho.configuration.section.yearecho.client.toml.title", "YearEcho Client Settings");
@@ -111,21 +121,22 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("yearecho.configuration.range.tooltip", "Range of precise collision tests. Distant grains use simplified contacts or pause. Set to 0 for automatic range.");
 		add("yearecho.configuration.adaptive", "Adaptive Detail");
 		add("yearecho.configuration.adaptive.tooltip", "Shorten the detailed collision range during sustained slow frames and restore it as performance improves.");
-		add(YearEchoBlocks.FIREWORK_TUBE_LARGE.get(), "Grand Aerial Salute");
-		add(YearEchoBlocks.FIRECRACKER_BIG_RED.get(), "Big Red Firecrackers");
+		add(YearEchoItems.FIREWORK_TUBE_LARGE.get(), "Grand Aerial Salute");
+		add(YearEchoItems.BIG_RED_FIRECRACKER.get(), "Big Red Firecrackers");
+		add(YearEchoEntityTypes.BIG_RED_FIRECRACKER.get(), "Big Red Firecrackers");
 		add(YearEchoBlocks.CAISHEN_PRINT.get(), "Caishen Door Print");
 		add(YearEchoBlocks.CAISHEN_STATUE.get(), "Caishen Statue");
 		add(YearEchoBlocks.COUPLET_BANNER.get(), "Horizontal Couplet");
 		add(YearEchoBlocks.VERTICAL_COUPLET.get(), "Vertical Couplet");
 		add(YearEchoBlocks.YELLOW_FUSE.get(), "Yellow Fuse");
-		add(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get(), "Aerial Salute");
+		add(YearEchoItems.FIREWORK_TUBE_NORMAL.get(), "Aerial Salute");
 		add(YearEchoBlocks.FESTIVAL_LANTERN.get(), "Lantern");
 		add(YearEchoBlocks.MEDIUM_RED_LANTERN.get(), "Medium Lantern");
 		add(YearEchoBlocks.LARGE_RED_LANTERN.get(), "Large Lantern");
 		add(YearEchoBlocks.MEDIUM_FESTIVAL_LANTERN.get(), "Medium Lantern");
 		add(YearEchoBlocks.LARGE_FESTIVAL_LANTERN.get(), "Large Lantern");
-		add(YearEchoBlocks.FIRECRACKER_NORMAL.get(), "Firecracker");
-		add(YearEchoBlocks.FIRECRACKER_CHAIN.get(), "Hanging Firecrackers");
+		add(YearEchoItems.FIRECRACKER_NORMAL.get(), "Firecracker");
+		add(YearEchoItems.FIRECRACKER_CHAIN.get(), "Hanging Firecrackers");
 		add(YearEchoBlocks.FU.get(), "Fu");
 		add(YearEchoBlocks.GREEN_FUSE.get(), "Green Fuse");
 		add(YearEchoBlocks.GUZHENG_STAND.get(), "Guzheng Stand");
@@ -136,22 +147,18 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoItems.DUSTPAN.get(), "Dustpan");
 		add(YearEchoBlocks.DUSTPAN.get(), "Dustpan");
 		add(YearEchoBlocks.TRASH_BIN.get(), "Trash Bin");
-		add("grain.yearecho.help.broom", "Use to sweep, sneak to gather. Hold a dustpan offhand. Ctrl + scroll adjusts reach.");
-		add("grain.yearecho.help.grain_shovel", "Hold snow, sand, gravel or concrete powder in your offhand. Hold use to sprinkle, sneak for less, attack to toss. Ctrl + scroll adjusts flow.");
-		add("grain.yearecho.help.dustpan", "Hold to tip, sneak to place. Use with an empty hand to pick up. Carry offhand with a broom.");
-		add("grain.yearecho.help.iron_basin", "Use to place an empty basin, sneak to invert. When filled, hold to pour or sneak to place upright. Pick up with an empty hand.");
 		add("grain.yearecho.radius", "Radius %s blocks");
 		add("grain.yearecho.rate", "%s grains per use");
-		add("grain.yearecho.space", "%s loaded · %s space left");
 		add("grain.yearecho.clear.all", "Cleared loose grains and paper scraps in this dimension.");
 		add("grain.yearecho.clear.snow", "Cleared loose snow and snow stuck to walls in this dimension.");
 		add("grain.yearecho.clear.sand", "Cleared sand, gravel and concrete powder in this dimension.");
 		add("grain.yearecho.clear.paper", "Cleared firecracker scraps in this dimension.");
-		add("grain.yearecho.paper", "Firecracker scraps");
-		add("grain.yearecho.share", "%s × %s (%s%%)");
 		add("grain.yearecho.sample", "Hold snow, sand, gravel or concrete powder in your offhand. The sample is reusable.");
+	}
+
+	private void addItemsAndEntities() {
 		add(YearEchoItems.LIGHTER.get(), "Lighter");
-		add(YearEchoBlocks.FIRECRACKER_MATCH.get(), "Match Cracker");
+		add(YearEchoItems.FIRECRACKER_MATCH.get(), "Match Cracker");
 		add(YearEchoBlocks.PAPER_CUT.get(), "Paper Window Cutout");
 		add(YearEchoBlocks.POON_CHOI.get(), "Poon Choi");
 		add(YearEchoBlocks.QIN_QIONG_PRINT.get(), "Qin Qiong Door Print");
@@ -159,7 +166,8 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.RICE_CAKE.get(), "Rice Cake");
 		add(YearEchoBlocks.RED_FUSE.get(), "Red Fuse");
 		add(YearEchoBlocks.WHITE_FUSE.get(), "White Fuse");
-		add(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get(), "Two-Stage Firecracker");
+		add(YearEchoItems.FIRECRACKER_TWO_STAGE.get(), "Two-Stage Firecracker");
+		add(YearEchoBlocks.PORCELAIN_PLATE.get(), "Blue and White Porcelain Plate");
 		add(YearEchoBlocks.WHOLE_FISH.get(), "Whole Fish");
 		add(YearEchoBlocks.YUCHI_GONG_PRINT.get(), "Yuchi Gong Door Print");
 		add(YearEchoBlocks.ZHONG_KUI_PRINT.get(), "Zhong Kui Door Print");
@@ -223,7 +231,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), "Grand Aerial Salute");
 		add(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), "Snap Cracker");
 		add(YearEchoEntityTypes.FIRECRACKER_TWO_STAGE.get(), "Two-Stage Firecracker");
+	}
 
+	private void addAdvancements() {
 		add(ModAdvancementProvider.titleKey("lantern_and_couplet"), "Deck the Halls");
 		add(ModAdvancementProvider.descriptionKey("lantern_and_couplet"), "Hang a red lantern and put up a matching set of spring couplets and a Fu sign");
 		add(ModAdvancementProvider.titleKey("door_god_ward"), "Guardians of the Gate");
@@ -275,9 +285,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.titleKey("chain_container_blast"), "Domino Effect");
 		add(ModAdvancementProvider.descriptionKey("chain_container_blast"), "Chain explosions through three containers of fireworks");
 		add(ModAdvancementProvider.titleKey("rain_snow_dud"), "Damp Squib");
-		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "Let rain or snow put out an unwaxed cracker");
-		add(ModAdvancementProvider.titleKey("sparkler_relight"), "Rekindled");
-		add(ModAdvancementProvider.descriptionKey("sparkler_relight"), "Relight a sparkler that went out in water");
+		add(ModAdvancementProvider.descriptionKey("rain_snow_dud"), "Let rain or a powder snow block put out an unwaxed firecracker");
 		add(ModAdvancementProvider.titleKey("flame_bow_auto_ignite"), "Flaming Arrow");
 		add(ModAdvancementProvider.descriptionKey("flame_bow_auto_ignite"), "Shoot an unlit regular cracker with a Flame bow and ignite it automatically");
 		add(ModAdvancementProvider.titleKey("long_range_snap_hit"), "Long Shot");
@@ -304,6 +312,58 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("upside_down_fu"), "Turn a Fu sign upside down. In Chinese, upside down sounds like arriving.");
 		add(ModAdvancementProvider.titleKey("brush_write_couplet"), "Ink and Tradition");
 		add(ModAdvancementProvider.descriptionKey("brush_write_couplet"), "Use a brush to create and save your own artwork on a red paper decoration");
+	}
+
+	private void addOperationHints() {
+		add("tooltip.yearecho.controls.aim", "Sneak + empty hand %1$s to aim toward you");
+		add("tooltip.yearecho.controls.amount", "Ctrl + scroll to adjust flow");
+		add("tooltip.yearecho.controls.basin", "%2$s + %1$s to invert over a nearby cracker");
+		add("tooltip.yearecho.controls.bench", "%1$s with a firework in your main hand to edit");
+		add("tooltip.yearecho.controls.broom", "%1$s to sweep · %2$s to gather");
+		add("tooltip.yearecho.controls.brush", "%1$s on placed paper to edit it");
+		add("tooltip.yearecho.controls.bucket", "Sneak + %1$s to invert · Empty hand %1$s to right");
+		add("tooltip.yearecho.controls.burner", "%1$s with incense to insert it");
+		add("tooltip.yearecho.controls.burning", "Lit · Hold %1$s and release to throw");
+		add("tooltip.yearecho.controls.chain", "Hang overhead or attach with a slimeball in offhand");
+		add("tooltip.yearecho.controls.envelope", "%1$s to add a gift and a wish");
+		add("tooltip.yearecho.controls.exit", "%2$s to exit · Sneak + empty hand %1$s to collect");
+		add("tooltip.yearecho.controls.fuel", "Fuel: gunpowder, blaze powder or firework rockets");
+		add("tooltip.yearecho.controls.heat", "Heat boosts speed · Overheating or bailing out loses control");
+		add("tooltip.yearecho.controls.ignite", "%1$s with an igniter in your offhand to light");
+		add("tooltip.yearecho.controls.incense", "Light crackers with burning incense or place it in a burner");
+		add("tooltip.yearecho.controls.light_place", "Offhand igniter to light · Sneak to place");
+		add("tooltip.yearecho.controls.lighter", "Keep in offhand to light crackers in your main hand");
+		add("tooltip.yearecho.controls.lit", "Lit");
+		add("tooltip.yearecho.controls.match", "%1$s to strike · Hold and release to throw");
+		add("tooltip.yearecho.controls.match_ground", "On ground: empty hand %1$s to strike · Sneak to collect");
+		add("tooltip.yearecho.controls.more", "Hold %s for controls");
+		add("tooltip.yearecho.controls.offer", "%1$s on a smoker to make an offering");
+		add("tooltip.yearecho.controls.open", "%1$s to open");
+		add("tooltip.yearecho.controls.pan", "Grains and scraps vanish inside");
+		add("tooltip.yearecho.controls.pan_use", "Offhand with broom · Sneak to place · Empty hand to collect");
+		add("tooltip.yearecho.controls.paper", "Place first, then %1$s with a writing brush to edit");
+		add("tooltip.yearecho.controls.pin", "Offhand slimeball anchors it to a wall");
+		add("tooltip.yearecho.controls.place", "%2$s + %1$s to place");
+		add("tooltip.yearecho.controls.power", "Ignite by hand or with redstone");
+		add("tooltip.yearecho.controls.pull", "%1$s to start · Walk to unroll · %1$s to finish");
+		add("tooltip.yearecho.controls.rack", "%1$s to mount · Empty hand + %1$s to unload");
+		add("tooltip.yearecho.controls.radius", "Ctrl + scroll to adjust range");
+		add("tooltip.yearecho.controls.riddle", "%1$s to cycle answers · %2$s + %1$s to submit");
+		add("tooltip.yearecho.controls.ride", "%1$s to ride · %4$s to launch · Look to steer");
+		add("tooltip.yearecho.controls.rocket", "%2$s + %1$s to place loose · Use a rack to secure");
+		add("tooltip.yearecho.controls.sample", "Offhand: snow, sand, gravel or concrete powder");
+		add("tooltip.yearecho.controls.shots", "%s/%s shots left · Fits a firework rack");
+		add("tooltip.yearecho.controls.shovel", "%1$s to scatter · %2$s for finer flow · %3$s to toss");
+		add("tooltip.yearecho.controls.sky", "%1$s to launch · Targets a nearby rising Nian");
+		add("tooltip.yearecho.controls.snap", "%1$s to throw · Pops on impact");
+		add("tooltip.yearecho.controls.split", "%3$s to split · Empty hand %1$s to collect");
+		add("tooltip.yearecho.controls.stage", "Lights in two stages: lift-off, then burst");
+		add("tooltip.yearecho.controls.throw", "Offhand igniter + %1$s to light · Hold to throw");
+		add("tooltip.yearecho.controls.upright", "Empty hand: %1$s to right · Sneak to collect");
+		add("tooltip.yearecho.controls.wire", "Light with an igniter to pass the flame along the fuse");
+	}
+
+	private void addFestivalGuideAndTools() {
 		add("item.yearecho.sky_monkey", "Sky Monkey");
 		add("item.yearecho.lantern_riddle", "Lantern Riddle");
 		add("item.yearecho.iron_flower", "Iron Flower Show");
@@ -353,6 +413,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.help", "Draw LMB · Erase RMB · Pan MMB · Zoom wheel · Ctrl+Z/Y");
 		add("screen.yearecho.paper.paint", "Draw");
 		add("screen.yearecho.paper.text", "Text");
+		add("screen.yearecho.paper.horizontal", "Horiz");
+		add("screen.yearecho.paper.vertical", "Vert");
+		add("screen.yearecho.paper.auto_wrap", "Wrap");
 		add("screen.yearecho.paper.text_help", "Enter: newline · Drag: move · Drag corners: rotate · Wheel: size");
 		add("screen.yearecho.paper.input", "Enter text");
 		add("screen.yearecho.paper.local_font", "Choose local font...");
@@ -362,6 +425,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("screen.yearecho.paper.limit", "Limit: 256 characters, 24 lines");
 
 		add("tooltip.yearecho.drawn", "Painted");
+		add("message.yearecho.big_red_firecracker_length", "%s  (%s/%s) crackers left");
+		add("tooltip.yearecho.big_red", "%s/%s sections");
+		add("tooltip.yearecho.firecracker_chain", "%s/%s pops");
 		add("tooltip.yearecho.empty_tube", "Empty");
 		add(YearEchoItems.FIRECRACKER_LARGE.get(), "Large Firecracker");
 		add(YearEchoEntityTypes.FIRECRACKER_LARGE.get(), "Large Firecracker");
@@ -372,12 +438,22 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("tooltip.yearecho.incense_lit", "Lit");
 		add(CreativeTabLayout.ALL_TITLE_KEY, "All");
 		add(CreativeTabLayout.SELECT_CATEGORY_KEY, "Select Category");
+		add(YearEchoItems.OAK_ROCKET_CHAIR.get(), "Oak Rocket Chair");
+		add(YearEchoItems.BAMBOO_ROCKET_CHAIR.get(), "Bamboo Rocket Chair");
+		add(YearEchoEntityTypes.ROCKET_CHAIR.get(), "Rocket Chair");
+		add("tooltip.yearecho.rocket_chair.fuel", "Fuel: %s/%s s");
+		add("key.categories.yearecho", "Year Echo");
+		add(ModAdvancementProvider.titleKey("wan_hu_firework"), "Wan Hu's Firework");
+		add(ModAdvancementProvider.descriptionKey("wan_hu_firework"), "Let yourself bloom in brilliance");
 		add(YearEchoItems.FIREWORK_TUBE_LONG.get(), "Roman Candle");
 		add(YearEchoEntityTypes.FIREWORK_TUBE_LONG.get(), "Roman Candle");
 		add(YearEchoBlocks.FIREWORK_RACK.get(), "Firework Rack");
 		add(YearEchoBlocks.FIREWORK_WORKBENCH.get(), "Firework Workbench");
+	}
+
+	private void addFireworkWorkbench() {
 		add("show.yearecho.hold", "Hold a firework or rocket in your main hand");
-		add("show.yearecho.mount", "Load a firework, then sneak-use empty handed to aim");
+		add("show.yearecho.mount", "Use a firework on the rack to mount it");
 		add("show.yearecho.page0", "Shape");
 		add("show.yearecho.page1", "Colors");
 		add("show.yearecho.page2", "Settings");
@@ -448,15 +524,13 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("show.yearecho.shape.heart", "Heart");
 		add("show.yearecho.shape.smile", "Smile");
 		add("show.yearecho.shape.custom", "Custom");
-		add("creative.yearecho.group.fireworks", "Fireworks");
-		add("creative.yearecho.group.lanterns", "Lanterns");
-		add("creative.yearecho.group.firecrackers", "Firecrackers");
-		add("creative.yearecho.group.tubes", "Aerial Salutes");
-		add("creative.yearecho.filter.fireworks", "Fireworks");
-		add("creative.yearecho.filter.food", "Food");
-		add("creative.yearecho.filter.decoration", "Decor");
-		add("creative.yearecho.filter.next_page", "Next filters");
-		add("creative.yearecho.filter.previous_page", "Previous filters");
+	}
+
+	private void addCreativeTabsAndMessages() {
+		add("creative.yearecho.banner.fireworks", "Fireworks & Firecrackers");
+		add("creative.yearecho.banner.decoration", "Decorations");
+		add("creative.yearecho.banner.food", "Food");
+		add("creative.yearecho.banner.other", "Other");
 		add(CreativeTabLayout.OTHER_TITLE_KEY, "Other");
 		add(YearEchoCreativeModeTabs.TITLE_KEY, "YearEcho");
 
@@ -479,7 +553,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("message.yearecho.riddle.correct", "Correct! The answer is %s.");
 		add("message.yearecho.riddle.retry", "%s is incorrect. Use to choose another answer.");
 		add(FirecrackerAdhesion.NAME, "Sticky Firecracker");
-		add(FirecrackerWaterproof.COATING_HINT, "Waxable");
-		add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
+		add(FirecrackerWaterproof.COATING_HINT, "Wax with honeycomb to waterproof");
+		add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed · Remove with an axe");
 	}
 }

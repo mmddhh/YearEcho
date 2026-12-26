@@ -3,14 +3,14 @@ package top.ctnstudio.yearecho.util.client.creative;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.util.Mth;
 
-public final class CreativeTabBannerUtil {
+public class CreativeTabBannerUtil {
 	public static final int COLUMNS = 9;
 	public static final int VISIBLE_ROWS = 5;
 	public static final int ROW_HEIGHT = 18;
 	public static final int WIDTH = COLUMNS * ROW_HEIGHT;
 	public static final int VISIBLE_SLOTS = COLUMNS * VISIBLE_ROWS;
-	private static final int GRID_LEFT = 8;
-	private static final int GRID_TOP = 17;
+	public static final int GRID_LEFT = 8;
+	public static final int GRID_TOP = 17;
 
 	public static int left(CreativeModeInventoryScreen screen) {
 		return screen.getGuiLeft() + GRID_LEFT;
@@ -26,7 +26,6 @@ public final class CreativeTabBannerUtil {
 		if (x < 0 || x >= WIDTH || y < 0 || y >= VISIBLE_ROWS * ROW_HEIGHT) {
 			return -1;
 		}
-
 		return (int) y / ROW_HEIGHT * COLUMNS + (int) x / ROW_HEIGHT;
 	}
 

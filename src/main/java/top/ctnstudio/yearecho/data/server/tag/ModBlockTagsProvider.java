@@ -12,7 +12,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 
 import java.util.concurrent.CompletableFuture;
 
-public final class ModBlockTagsProvider extends BlockTagsProvider {
+public class ModBlockTagsProvider extends BlockTagsProvider {
 	public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, ExistingFileHelper files) {
 		super(output, registries, YearEcho.MOD_ID, files);
 	}
@@ -32,11 +32,6 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
 
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
-		tag(YearEchoBlockTags.FIRECRACKERS).add(
-				YearEchoBlocks.FIRECRACKER_NORMAL.get(), YearEchoBlocks.FIRECRACKER_MATCH.get(), YearEchoBlocks.FIRECRACKER_BIG_RED.get(),
-				YearEchoBlocks.FIRECRACKER_TWO_STAGE.get(), YearEchoBlocks.FIRECRACKER_CHAIN.get());
-		tag(YearEchoBlockTags.FIREWORKS).addTag(YearEchoBlockTags.FIRECRACKERS).add(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get(), YearEchoBlocks.FIREWORK_TUBE_LARGE.get());
-		tag(YearEchoBlockTags.PYROTECHNICS).addTag(YearEchoBlockTags.FIREWORKS);
 		tag(YearEchoBlockTags.FUSES).add(fuses());
 		tag(YearEchoBlockTags.MULTIBLOCK_LANTERNS).add(multiblockLanterns());
 		tag(YearEchoBlockTags.LANTERNS).addTag(YearEchoBlockTags.MULTIBLOCK_LANTERNS)

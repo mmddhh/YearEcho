@@ -9,9 +9,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import top.ctnstudio.yearecho.client.render.geo.SimpleGeoModel;
-import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.world.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.resource.ModGeoResources;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
@@ -23,8 +24,9 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 	}
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context, boolean large) {
-		super(context, large ? new SimpleGeoModel<>("firecracker_large") : new ThrownFirecrackerGeoModel());
+		super(context, new ThrownFirecrackerGeoModel(large));
 		this.shadowRadius = 0.15F;
+		addRenderLayer(new PyroGlowLayer<>(this));
 	}
 
 	@SuppressWarnings("UnstableApiUsage")
@@ -58,9 +60,16 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 		poseStack.translate(0.0, -pivotY, 0.0);
 	}
 
-	private static final class ThrownFirecrackerGeoModel extends SimpleGeoModel<ThrownFirecracker> {
-		private ThrownFirecrackerGeoModel() {
-			super("firecracker_normal");
+	private static class ThrownFirecrackerGeoModel extends SimpleGeoModel<ThrownFirecracker> {
+		private ThrownFirecrackerGeoModel(boolean large) {
+			super(large ? "firecracker_large" : "firecracker_normal");
+		}
+
+		@Override
+		public void setCustomAnimations(ThrownFirecracker entity, long instanceId, AnimationState<ThrownFirecracker> state) {
+			var fuse = getBone("fuse").orElseThrow();
+			fuse.setHidden(entity.shouldHideFuse());
+			fuse.setScaleY(entity.fuseRemainingRatio(state.getPartialTick()));
 		}
 
 		@Override

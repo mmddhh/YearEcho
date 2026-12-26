@@ -12,17 +12,19 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
-public final class FestivalTrade {
+public class FestivalTrade {
 	public static final String DISCOUNT_UNTIL = "yearecho_visit_until";
 	private static final int EXCHANGE_RATE = 8;
 
 	public static void open(ServerPlayer player) {
-		if (player.isSpectator() || !player.isAlive()) return;
-		// MerchantMenu casts its merchant to Entity on shift-click. Keep this vendor local to the menu.
+		if (player.isSpectator() || !player.isAlive()) {
+			return;
+		}
+		// 按住 Shift 点击时，MerchantMenu 会将商人强转为 Entity，因此这个商人只在本菜单中使用。
 		Villager merchant = new Villager(EntityType.VILLAGER, player.level()) {
 			@Override
 			public void notifyTrade(MerchantOffer offer) {
-				// Reversible currency exchange must not award villager XP or trigger villager trades.
+				// 货币可以来回兑换，不能借此获得村民经验或触发村民交易事件。
 				offer.increaseUses();
 			}
 
@@ -55,7 +57,9 @@ public final class FestivalTrade {
 
 	private static void offer(MerchantOffers offers, Item currency, int price, Item item, int count, boolean discount) {
 		MerchantOffer offer = new MerchantOffer(new ItemCost(currency, price), new ItemStack(item, count), 64, 0, 0);
-		if (discount) offer.setSpecialPriceDiff(-1);
+		if (discount) {
+			offer.setSpecialPriceDiff(-1);
+		}
 		offers.add(offer);
 	}
 }

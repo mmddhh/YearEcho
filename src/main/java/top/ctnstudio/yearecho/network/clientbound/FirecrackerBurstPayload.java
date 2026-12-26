@@ -39,7 +39,6 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 		event.registrar("1").optional().playToClient(PRIME_TYPE, STREAM_CODEC, handler);
 	}
 
-
 	@Override
 	public @NotNull Type<FirecrackerBurstPayload> type() {
 		return style.isPriming() ? PRIME_TYPE : TYPE;
@@ -61,18 +60,7 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 		return "FirecrackerBurstPayload[position=" + position + ", style=" + style + "]";
 	}
 
-	// Client debris radius in blocks and speed in blocks per tick.
-	public enum Blast {
-		DEFAULT(3, .42), SNAP(3, .43), MATCH(3.4, .48), STANDARD(3.75, .55), LARGE(3.75, 1.10);
-
-		public final double radius, speed;
-
-		Blast(double radius, double speed) {
-			this.radius = radius;
-			this.speed = speed;
-		}
-	}
-
+	// 客户端纸屑的扩散半径以格计，速度以格每刻计。
 	public enum Style {
 		STANDARD,
 		WATER,
@@ -85,25 +73,20 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 		PRIME,
 		TWO_STAGE_PRIME,
 		INSTANT,
-		LARGE;
-
-		public Blast blast() {
-			return switch (this) {
-				case SNAP, STRING_POP, STRING_FINALE -> Blast.SNAP;
-				case MATCH -> Blast.MATCH;
-				case STANDARD, INSTANT, WATER -> Blast.STANDARD;
-				case LARGE -> Blast.LARGE;
-				default -> Blast.DEFAULT;
-			};
-		}
-
-		public boolean isPriming() {
-			return this == PRIME || this == TWO_STAGE_PRIME;
-		}
+		LARGE,
+		FIREWORK;
 
 		public static Style fromId(int id) {
 			Style[] values = values();
 			return id >= 0 && id < values.length ? values[id] : STANDARD;
+		}
+
+		public BlastProfile blast() {
+			return BlastProfile.forStyle(this);
+		}
+
+		public boolean isPriming() {
+			return this == PRIME || this == TWO_STAGE_PRIME;
 		}
 	}
 }

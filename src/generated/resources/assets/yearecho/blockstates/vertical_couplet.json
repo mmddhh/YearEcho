@@ -1,52 +1,52 @@
 {
   "variants": {
     "special=false,facing=east,part=0": {
-      "model": "yearecho:block/vertical_couplet_0",
+      "model": "yearecho:block/decoration/vertical_couplet_0",
       "y": 270
     },
     "special=false,facing=east,part=1": {
-      "model": "yearecho:block/vertical_couplet_1",
+      "model": "yearecho:block/decoration/vertical_couplet_1",
       "y": 270
     },
     "special=false,facing=east,part=2": {
-      "model": "yearecho:block/vertical_couplet_2",
+      "model": "yearecho:block/decoration/vertical_couplet_2",
       "y": 270
     },
     "special=false,facing=north,part=0": {
-      "model": "yearecho:block/vertical_couplet_0",
+      "model": "yearecho:block/decoration/vertical_couplet_0",
       "y": 180
     },
     "special=false,facing=north,part=1": {
-      "model": "yearecho:block/vertical_couplet_1",
+      "model": "yearecho:block/decoration/vertical_couplet_1",
       "y": 180
     },
     "special=false,facing=north,part=2": {
-      "model": "yearecho:block/vertical_couplet_2",
+      "model": "yearecho:block/decoration/vertical_couplet_2",
       "y": 180
     },
     "special=false,facing=south,part=0": {
-      "model": "yearecho:block/vertical_couplet_0"
+      "model": "yearecho:block/decoration/vertical_couplet_0"
     },
     "special=false,facing=south,part=1": {
-      "model": "yearecho:block/vertical_couplet_1"
+      "model": "yearecho:block/decoration/vertical_couplet_1"
     },
     "special=false,facing=south,part=2": {
-      "model": "yearecho:block/vertical_couplet_2"
+      "model": "yearecho:block/decoration/vertical_couplet_2"
     },
     "special=false,facing=west,part=0": {
-      "model": "yearecho:block/vertical_couplet_0",
+      "model": "yearecho:block/decoration/vertical_couplet_0",
       "y": 90
     },
     "special=false,facing=west,part=1": {
-      "model": "yearecho:block/vertical_couplet_1",
+      "model": "yearecho:block/decoration/vertical_couplet_1",
       "y": 90
     },
     "special=false,facing=west,part=2": {
-      "model": "yearecho:block/vertical_couplet_2",
+      "model": "yearecho:block/decoration/vertical_couplet_2",
       "y": 90
     },
     "special=true": {
-      "model": "yearecho:block/vertical_couplet_special"
+      "model": "yearecho:block/decoration/vertical_couplet_special"
     }
   }
 }

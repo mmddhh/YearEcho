@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "yearecho:item/kitchen_god_altar"
+    "layer0": "yearecho:item/decoration/kitchen_god_altar"
   }
 }
