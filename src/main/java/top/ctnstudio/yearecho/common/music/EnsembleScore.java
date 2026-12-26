@@ -7,8 +7,12 @@ import net.minecraft.nbt.Tag;
 import java.util.ArrayList;
 import java.util.List;
 
-public record EnsembleScore(int bpm, int beatsPerBar, List<Track> tracks) {
-	public static final int MAX_TRACKS = 4;
+public record EnsembleScore(int bpm, int beatsPerBar, boolean gMajor, List<Track> tracks) {
+	public static final int MAX_TRACKS = 8;
+
+	public EnsembleScore(int bpm, int beatsPerBar, List<Track> tracks) {
+		this(bpm, beatsPerBar, false, tracks);
+	}
 	public static final int MAX_OFFSET = 128;
 	public static final long MAX_TIME = 600_000;
 	public record Track(String title, int offset, MusicSequence sequence) {
@@ -26,6 +30,7 @@ public record EnsembleScore(int bpm, int beatsPerBar, List<Track> tracks) {
 		CompoundTag tag = new CompoundTag();
 		tag.putInt("bpm", bpm);
 		tag.putInt("meter", beatsPerBar);
+		if (gMajor) tag.putBoolean("g_major", true);
 		ListTag parts = new ListTag();
 		for (Track track : tracks) {
 			CompoundTag part = new CompoundTag();
@@ -54,7 +59,7 @@ public record EnsembleScore(int bpm, int beatsPerBar, List<Track> tracks) {
 			if (!validSequence(score) || (offset + score.getTotalDurationMillis() / 500.0) * 60_000.0 / bpm > MAX_TIME) return null;
 			tracks.add(new Track(title, offset, score));
 		}
-		return new EnsembleScore(bpm, meter, List.copyOf(tracks));
+		return new EnsembleScore(bpm, meter, tag.getBoolean("g_major"), List.copyOf(tracks));
 	}
 
 	public static boolean validSequence(MusicSequence sequence) {

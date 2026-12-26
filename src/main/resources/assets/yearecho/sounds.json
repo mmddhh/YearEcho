@@ -118,5 +118,556 @@
     "sounds": [
       "yearecho:guzheng/b4"
     ]
+  },
+  "erhu_sus.c3": {
+    "sounds": [
+      "yearecho:erhu_sus/c3"
+    ]
+  },
+  "erhu_sus.d3": {
+    "sounds": [
+      "yearecho:erhu_sus/d3"
+    ]
+  },
+  "erhu_sus.e3": {
+    "sounds": [
+      "yearecho:erhu_sus/e3"
+    ]
+  },
+  "erhu_sus.f3": {
+    "sounds": [
+      "yearecho:erhu_sus/f3"
+    ]
+  },
+  "erhu_sus.g3": {
+    "sounds": [
+      "yearecho:erhu_sus/g3"
+    ]
+  },
+  "erhu_sus.a3": {
+    "sounds": [
+      "yearecho:erhu_sus/a3"
+    ]
+  },
+  "erhu_sus.b3": {
+    "sounds": [
+      "yearecho:erhu_sus/b3"
+    ]
+  },
+  "erhu_sus.c4": {
+    "sounds": [
+      "yearecho:erhu_sus/c4"
+    ]
+  },
+  "erhu_sus.d4": {
+    "sounds": [
+      "yearecho:erhu_sus/d4"
+    ]
+  },
+  "erhu_sus.e4": {
+    "sounds": [
+      "yearecho:erhu_sus/e4"
+    ]
+  },
+  "erhu_sus.f4": {
+    "sounds": [
+      "yearecho:erhu_sus/f4"
+    ]
+  },
+  "erhu_sus.g4": {
+    "sounds": [
+      "yearecho:erhu_sus/g4"
+    ]
+  },
+  "erhu_sus.a4": {
+    "sounds": [
+      "yearecho:erhu_sus/a4"
+    ]
+  },
+  "erhu_sus.b4": {
+    "sounds": [
+      "yearecho:erhu_sus/b4"
+    ]
+  },
+  "erhu_sus.c5": {
+    "sounds": [
+      "yearecho:erhu_sus/c5"
+    ]
+  },
+  "erhu_sus.d5": {
+    "sounds": [
+      "yearecho:erhu_sus/d5"
+    ]
+  },
+  "erhu_sus.e5": {
+    "sounds": [
+      "yearecho:erhu_sus/e5"
+    ]
+  },
+  "erhu_sus.f5": {
+    "sounds": [
+      "yearecho:erhu_sus/f5"
+    ]
+  },
+  "erhu_sus.g5": {
+    "sounds": [
+      "yearecho:erhu_sus/g5"
+    ]
+  },
+  "erhu_sus.a5": {
+    "sounds": [
+      "yearecho:erhu_sus/a5"
+    ]
+  },
+  "erhu_sus.b5": {
+    "sounds": [
+      "yearecho:erhu_sus/b5"
+    ]
+  },
+  "erhu_stac.c3": {
+    "sounds": [
+      "yearecho:erhu_stac/c3"
+    ]
+  },
+  "erhu_stac.d3": {
+    "sounds": [
+      "yearecho:erhu_stac/d3"
+    ]
+  },
+  "erhu_stac.e3": {
+    "sounds": [
+      "yearecho:erhu_stac/e3"
+    ]
+  },
+  "erhu_stac.f3": {
+    "sounds": [
+      "yearecho:erhu_stac/f3"
+    ]
+  },
+  "erhu_stac.g3": {
+    "sounds": [
+      "yearecho:erhu_stac/g3"
+    ]
+  },
+  "erhu_stac.a3": {
+    "sounds": [
+      "yearecho:erhu_stac/a3"
+    ]
+  },
+  "erhu_stac.b3": {
+    "sounds": [
+      "yearecho:erhu_stac/b3"
+    ]
+  },
+  "erhu_stac.c4": {
+    "sounds": [
+      "yearecho:erhu_stac/c4"
+    ]
+  },
+  "erhu_stac.d4": {
+    "sounds": [
+      "yearecho:erhu_stac/d4"
+    ]
+  },
+  "erhu_stac.e4": {
+    "sounds": [
+      "yearecho:erhu_stac/e4"
+    ]
+  },
+  "erhu_stac.f4": {
+    "sounds": [
+      "yearecho:erhu_stac/f4"
+    ]
+  },
+  "erhu_stac.g4": {
+    "sounds": [
+      "yearecho:erhu_stac/g4"
+    ]
+  },
+  "erhu_stac.a4": {
+    "sounds": [
+      "yearecho:erhu_stac/a4"
+    ]
+  },
+  "erhu_stac.b4": {
+    "sounds": [
+      "yearecho:erhu_stac/b4"
+    ]
+  },
+  "erhu_stac.c5": {
+    "sounds": [
+      "yearecho:erhu_stac/c5"
+    ]
+  },
+  "erhu_stac.d5": {
+    "sounds": [
+      "yearecho:erhu_stac/d5"
+    ]
+  },
+  "erhu_stac.e5": {
+    "sounds": [
+      "yearecho:erhu_stac/e5"
+    ]
+  },
+  "erhu_stac.f5": {
+    "sounds": [
+      "yearecho:erhu_stac/f5"
+    ]
+  },
+  "erhu_stac.g5": {
+    "sounds": [
+      "yearecho:erhu_stac/g5"
+    ]
+  },
+  "erhu_stac.a5": {
+    "sounds": [
+      "yearecho:erhu_stac/a5"
+    ]
+  },
+  "erhu_stac.b5": {
+    "sounds": [
+      "yearecho:erhu_stac/b5"
+    ]
+  },
+  "dizi.c4": {
+    "sounds": [
+      "yearecho:dizi/c4"
+    ]
+  },
+  "dizi.d4": {
+    "sounds": [
+      "yearecho:dizi/d4"
+    ]
+  },
+  "dizi.e4": {
+    "sounds": [
+      "yearecho:dizi/e4"
+    ]
+  },
+  "dizi.f4": {
+    "sounds": [
+      "yearecho:dizi/f4"
+    ]
+  },
+  "dizi.g4": {
+    "sounds": [
+      "yearecho:dizi/g4"
+    ]
+  },
+  "dizi.a4": {
+    "sounds": [
+      "yearecho:dizi/a4"
+    ]
+  },
+  "dizi.b4": {
+    "sounds": [
+      "yearecho:dizi/b4"
+    ]
+  },
+  "dizi.c5": {
+    "sounds": [
+      "yearecho:dizi/c5"
+    ]
+  },
+  "dizi.d5": {
+    "sounds": [
+      "yearecho:dizi/d5"
+    ]
+  },
+  "dizi.e5": {
+    "sounds": [
+      "yearecho:dizi/e5"
+    ]
+  },
+  "dizi.f5": {
+    "sounds": [
+      "yearecho:dizi/f5"
+    ]
+  },
+  "dizi.g5": {
+    "sounds": [
+      "yearecho:dizi/g5"
+    ]
+  },
+  "dizi.a5": {
+    "sounds": [
+      "yearecho:dizi/a5"
+    ]
+  },
+  "dizi.b5": {
+    "sounds": [
+      "yearecho:dizi/b5"
+    ]
+  },
+  "dizi.c6": {
+    "sounds": [
+      "yearecho:dizi/c6"
+    ]
+  },
+  "dizi.d6": {
+    "sounds": [
+      "yearecho:dizi/d6"
+    ]
+  },
+  "dizi.e6": {
+    "sounds": [
+      "yearecho:dizi/e6"
+    ]
+  },
+  "dizi.f6": {
+    "sounds": [
+      "yearecho:dizi/f6"
+    ]
+  },
+  "dizi.g6": {
+    "sounds": [
+      "yearecho:dizi/g6"
+    ]
+  },
+  "dizi.a6": {
+    "sounds": [
+      "yearecho:dizi/a6"
+    ]
+  },
+  "dizi.b6": {
+    "sounds": [
+      "yearecho:dizi/b6"
+    ]
+  },
+  "dizi_fast.c4": {
+    "sounds": [
+      "yearecho:dizi_fast/c4"
+    ]
+  },
+  "dizi_fast.d4": {
+    "sounds": [
+      "yearecho:dizi_fast/d4"
+    ]
+  },
+  "dizi_fast.e4": {
+    "sounds": [
+      "yearecho:dizi_fast/e4"
+    ]
+  },
+  "dizi_fast.f4": {
+    "sounds": [
+      "yearecho:dizi_fast/f4"
+    ]
+  },
+  "dizi_fast.g4": {
+    "sounds": [
+      "yearecho:dizi_fast/g4"
+    ]
+  },
+  "dizi_fast.a4": {
+    "sounds": [
+      "yearecho:dizi_fast/a4"
+    ]
+  },
+  "dizi_fast.b4": {
+    "sounds": [
+      "yearecho:dizi_fast/b4"
+    ]
+  },
+  "dizi_fast.c5": {
+    "sounds": [
+      "yearecho:dizi_fast/c5"
+    ]
+  },
+  "dizi_fast.d5": {
+    "sounds": [
+      "yearecho:dizi_fast/d5"
+    ]
+  },
+  "dizi_fast.e5": {
+    "sounds": [
+      "yearecho:dizi_fast/e5"
+    ]
+  },
+  "dizi_fast.f5": {
+    "sounds": [
+      "yearecho:dizi_fast/f5"
+    ]
+  },
+  "dizi_fast.g5": {
+    "sounds": [
+      "yearecho:dizi_fast/g5"
+    ]
+  },
+  "dizi_fast.a5": {
+    "sounds": [
+      "yearecho:dizi_fast/a5"
+    ]
+  },
+  "dizi_fast.b5": {
+    "sounds": [
+      "yearecho:dizi_fast/b5"
+    ]
+  },
+  "dizi_fast.c6": {
+    "sounds": [
+      "yearecho:dizi_fast/c6"
+    ]
+  },
+  "dizi_fast.d6": {
+    "sounds": [
+      "yearecho:dizi_fast/d6"
+    ]
+  },
+  "dizi_fast.e6": {
+    "sounds": [
+      "yearecho:dizi_fast/e6"
+    ]
+  },
+  "dizi_fast.f6": {
+    "sounds": [
+      "yearecho:dizi_fast/f6"
+    ]
+  },
+  "dizi_fast.g6": {
+    "sounds": [
+      "yearecho:dizi_fast/g6"
+    ]
+  },
+  "dizi_fast.a6": {
+    "sounds": [
+      "yearecho:dizi_fast/a6"
+    ]
+  },
+  "dizi_fast.b6": {
+    "sounds": [
+      "yearecho:dizi_fast/b6"
+    ]
+  },
+  "suona.c4": {
+    "sounds": [
+      "yearecho:suona/c4"
+    ]
+  },
+  "suona.d4": {
+    "sounds": [
+      "yearecho:suona/d4"
+    ]
+  },
+  "suona.e4": {
+    "sounds": [
+      "yearecho:suona/e4"
+    ]
+  },
+  "suona.f4": {
+    "sounds": [
+      "yearecho:suona/f4"
+    ]
+  },
+  "suona.g4": {
+    "sounds": [
+      "yearecho:suona/g4"
+    ]
+  },
+  "suona.a4": {
+    "sounds": [
+      "yearecho:suona/a4"
+    ]
+  },
+  "suona.b4": {
+    "sounds": [
+      "yearecho:suona/b4"
+    ]
+  },
+  "suona.c5": {
+    "sounds": [
+      "yearecho:suona/c5"
+    ]
+  },
+  "suona.d5": {
+    "sounds": [
+      "yearecho:suona/d5"
+    ]
+  },
+  "suona.e5": {
+    "sounds": [
+      "yearecho:suona/e5"
+    ]
+  },
+  "suona.f5": {
+    "sounds": [
+      "yearecho:suona/f5"
+    ]
+  },
+  "suona.g5": {
+    "sounds": [
+      "yearecho:suona/g5"
+    ]
+  },
+  "suona.a5": {
+    "sounds": [
+      "yearecho:suona/a5"
+    ]
+  },
+  "suona.b5": {
+    "sounds": [
+      "yearecho:suona/b5"
+    ]
+  },
+  "daluo.hit": {
+    "sounds": [
+      "yearecho:daluo/daluo_44",
+      "yearecho:daluo/daluo_45"
+    ]
+  },
+  "xiaoluo.low": {
+    "sounds": [
+      "yearecho:xiaoluo/xiaoluo_26"
+    ]
+  },
+  "xiaoluo.high": {
+    "sounds": [
+      "yearecho:xiaoluo/xiaoluo_62"
+    ]
+  },
+  "naobo.low": {
+    "sounds": [
+      "yearecho:naobo/naobo_24"
+    ]
+  },
+  "naobo.high": {
+    "sounds": [
+      "yearecho:naobo/naobo_57"
+    ]
+  },
+  "suona.c6": {
+    "sounds": [
+      "yearecho:suona/c6"
+    ]
+  },
+  "suona.d6": {
+    "sounds": [
+      "yearecho:suona/d6"
+    ]
+  },
+  "suona.e6": {
+    "sounds": [
+      "yearecho:suona/e6"
+    ]
+  },
+  "suona.f6": {
+    "sounds": [
+      "yearecho:suona/f6"
+    ]
+  },
+  "suona.g6": {
+    "sounds": [
+      "yearecho:suona/g6"
+    ]
+  },
+  "suona.a6": {
+    "sounds": [
+      "yearecho:suona/a6"
+    ]
+  },
+  "suona.b6": {
+    "sounds": [
+      "yearecho:suona/b6"
+    ]
   }
 }

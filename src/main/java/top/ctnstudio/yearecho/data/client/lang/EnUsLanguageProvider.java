@@ -20,6 +20,11 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 
 	@Override
 	protected void addTranslations() {
+		add("item.yearecho.erhu", "Erhu");
+		add("item.yearecho.xiaoluo", "Xiaoluo");
+		add("key.yearecho.bow", "Toggle erhu bow stroke");
+		add("message.yearecho.bow_long", "Long bow (%s to switch)");
+		add("message.yearecho.bow_short", "Short bow (%s to switch)");
 		add("item.yearecho.dizi", "Dizi");
 		add("item.yearecho.suona", "Suona");
 		add("item.yearecho.daluo", "Daluo");
@@ -31,7 +36,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("message.yearecho.saved", "Submitted sheet music with %s notes");
 		add("message.yearecho.score_notes", "%s notes");
 		add("key.categories.yearecho", "Xinchun Instruments");
-		add("key.yearecho.performance", "Start performance");
+		add("key.yearecho.performance", "Start/stop performance");
 		add("key.yearecho.record", "Record or save sheet music");
 		add("key.yearecho.octave_up", "High octave (hold)");
 		add("key.yearecho.octave_down", "Low octave (hold)");
@@ -56,6 +61,8 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("editor.yearecho.invalid", "Adjust the red notes for this instrument.");
 		add("editor.yearecho.changed", "The sheet changed. Open it again.");
 		add("editor.yearecho.duration", "Length: %s beats");
+		add("item.yearecho.golden_snake_score", "Golden Snake Dance – Ensemble Score");
+		add("ensemble.yearecho.too_large", "Score too large. Shorten the parts to save.");
 		add("item.yearecho.ensemble_score", "Ensemble Score");
 		add("key.yearecho.ensemble", "Open ensemble lobby");
 		add("ensemble.yearecho.summary", "%s parts · %s BPM");

@@ -20,6 +20,11 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 
 	@Override
 	protected void addTranslations() {
+		add("item.yearecho.erhu", "二胡");
+		add("item.yearecho.xiaoluo", "小锣");
+		add("key.yearecho.bow", "二胡切换长短弓");
+		add("message.yearecho.bow_long", "长弓（%s 切换）");
+		add("message.yearecho.bow_short", "短弓（%s 切换）");
 		add("item.yearecho.dizi", "竹笛");
 		add("item.yearecho.suona", "唢呐");
 		add("item.yearecho.daluo", "大锣");
@@ -31,7 +36,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("message.yearecho.saved", "已提交乐谱，包含 %s 个音符");
 		add("message.yearecho.score_notes", "%s 个音符");
 		add("key.categories.yearecho", "新春乐器");
-		add("key.yearecho.performance", "开始演奏");
+		add("key.yearecho.performance", "开始/停止演奏");
 		add("key.yearecho.record", "录制或保存乐谱");
 		add("key.yearecho.octave_up", "高音区（按住）");
 		add("key.yearecho.octave_down", "低音区（按住）");
@@ -56,6 +61,8 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("editor.yearecho.invalid", "请调整红色音符，当前乐器无法演奏。");
 		add("editor.yearecho.changed", "乐谱物品已变动，请重新打开。");
 		add("editor.yearecho.duration", "时值 %s 拍");
+		add("item.yearecho.golden_snake_score", "《金蛇狂舞》合奏谱");
+		add("ensemble.yearecho.too_large", "乐谱数据过大，请缩短声部后保存");
 		add("item.yearecho.ensemble_score", "合奏谱");
 		add("key.yearecho.ensemble", "打开合奏大厅");
 		add("ensemble.yearecho.summary", "%s 个声部 · %s BPM");

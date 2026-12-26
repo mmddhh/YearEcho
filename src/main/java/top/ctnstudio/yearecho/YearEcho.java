@@ -28,6 +28,7 @@ public final class YearEcho {
 		modBus.addListener(FestivalChildAttributes::register);
 		modBus.addListener(SealEnvelopePayload::register);
 		modBus.addListener(ModNetwork::register);
+		NeoForge.EVENT_BUS.addListener(VillagerInstruments::interactAt);
 		NeoForge.EVENT_BUS.addListener(VillagerInstruments::interact);
 		NeoForge.EVENT_BUS.addListener(EnsembleSession::tick);
 		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> EnsembleSession.clear(event.getServer()));

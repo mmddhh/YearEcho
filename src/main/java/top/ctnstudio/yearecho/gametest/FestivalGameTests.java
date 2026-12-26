@@ -1,6 +1,8 @@
 package top.ctnstudio.yearecho.gametest;
 
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.item.instrument.EnsembleScoreItem;
+import top.ctnstudio.yearecho.common.music.EnsembleScore;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
@@ -22,6 +24,9 @@ import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.behavior.ShowTradesToPlayer;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
@@ -62,6 +67,45 @@ import java.util.List;
 @GameTestHolder()
 @PrefixGameTestTemplate(false)
 public final class FestivalGameTests {
+	@GameTest(template = "bastion/mobs/empty", batch = "festival")
+	public static void goldenSnakeScore(GameTestHelper helper) {
+		var item = new ItemStack(YearEchoItems.GOLDEN_SNAKE_SCORE.get());
+		var preset = EnsembleScoreItem.read(item);
+		var score = EnsembleScore.read(preset.write());
+		helper.assertTrue(score != null && score.tracks().size() == 8 && score.gMajor()
+				&& score.bpm() == 132 && score.beatsPerBar() == 2, "Invalid ensemble preset");
+		for (var track : score.tracks()) {
+			helper.assertTrue(track.sequence().getTotalDurationMillis() == 123_000L
+					&& score.time(track, 123_000L) == 111_818L, "Mismatched ending for " + track.title());
+		}
+		var legacy = new EnsembleScore(120, 4, score.tracks().subList(0, 4));
+		item.set(YearEchoDataComponents.ENSEMBLE_DATA.get(), legacy.write());
+		helper.assertTrue(!EnsembleScoreItem.read(item).gMajor() && EnsembleScoreItem.read(item).tracks().size() == 4
+				&& EnsembleScoreItem.read(new ItemStack(YearEchoItems.GOLDEN_SNAKE_SCORE.get())).tracks().size() == 8,
+				"Edited score changed the preset or lost legacy tuning");
+		helper.succeed();
+	}
+
+	@GameTest(template = "bastion/mobs/empty", batch = "festival")
+	public static void villagerInstrument(GameTestHelper helper) {
+		var player = helper.makeMockPlayer(GameType.SURVIVAL);
+		var villager = helper.spawn(EntityType.VILLAGER, new BlockPos(0, 2, 0));
+		var hand = InteractionHand.MAIN_HAND;
+		var erhu = YearEchoItems.ERHU.get();
+		player.setItemInHand(hand, new ItemStack(erhu));
+		var hit = new EntityHitResult(villager, villager.position());
+		var result = CommonHooks.onInteractEntityAt(player, villager, hit, hand);
+		helper.assertTrue(result != null && result.consumesAction() && player.getMainHandItem().isEmpty()
+				&& villager.getMainHandItem().is(erhu), "Villager did not receive the erhu");
+		new ShowTradesToPlayer(400, 1600).stop(helper.getLevel(), villager, 0L);
+		helper.assertTrue(villager.getMainHandItem().is(erhu), "Trade preview cleared the instrument");
+		player.setShiftKeyDown(true);
+		player.interactOn(villager, hand);
+		helper.assertTrue(villager.getMainHandItem().isEmpty() && player.getInventory().countItem(erhu) == 1,
+				"Expected exactly one returned erhu");
+		helper.succeed();
+	}
+
 	@GameTest(template = "bastion/mobs/empty", batch = "festival")
 	public static void festivalSettlement(GameTestHelper helper) {
 		var level = helper.getLevel();

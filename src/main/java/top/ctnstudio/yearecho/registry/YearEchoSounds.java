@@ -21,13 +21,21 @@ public final class YearEchoSounds {
 	public static final Supplier<SoundEvent> IGNITE = register("ignite");
 	public static final Supplier<SoundEvent> BURN = register("burn");
 	public static final Supplier<SoundEvent> FIREWORK_SPARKLER = register("sparkler");
-	public static final List<Supplier<SoundEvent>> GUZHENG = registerGuzheng();
+	public static final List<Supplier<SoundEvent>> GUZHENG = registerScale("guzheng", 2, 3);
+	public static final List<Supplier<SoundEvent>> DIZI = registerScale("dizi", 4, 3);
+	public static final List<Supplier<SoundEvent>> DIZI_FAST = registerScale("dizi_fast", 4, 3);
+	public static final List<Supplier<SoundEvent>> SUONA = registerScale("suona", 4, 3);
+	public static final List<Supplier<SoundEvent>> ERHU_LONG = registerScale("erhu_sus", 3, 3);
+	public static final List<Supplier<SoundEvent>> ERHU_SHORT = registerScale("erhu_stac", 3, 3);
+	public static final Supplier<SoundEvent> DALUO = register("daluo.hit");
+	public static final List<Supplier<SoundEvent>> XIAOLUO = List.of(register("xiaoluo.low"), register("xiaoluo.high"));
+	public static final List<Supplier<SoundEvent>> NAOBO = List.of(register("naobo.low"), register("naobo.high"));
 
-	private static List<Supplier<SoundEvent>> registerGuzheng() {
+	private static List<Supplier<SoundEvent>> registerScale(String name, int first, int count) {
 		List<Supplier<SoundEvent>> samples = new ArrayList<>();
-		for (int octave = 2; octave <= 4; octave++) {
+		for (int octave = first; octave < first + count; octave++) {
 			for (char note : "cdefgab".toCharArray()) {
-				samples.add(register("guzheng." + note + octave));
+				samples.add(register(name + "." + note + octave));
 			}
 		}
 		return List.copyOf(samples);

@@ -38,6 +38,9 @@ public final class EnsembleScreen extends Screen {
 	private Component status = Component.empty();
 	private int bpm = 120;
 	private int meter = 4;
+	private static final int PAGE_SIZE = 4;
+	private int page;
+	private boolean gMajor;
 	private int selected = -1;
 	private boolean dirty;
 	private int polls;
@@ -49,13 +52,14 @@ public final class EnsembleScreen extends Screen {
 	private int cursor;
 
 	private EnsembleScreen(InteractionHand hand, ItemStack item, int slot) {
-		super(text(hand == null ? "lobby" : "title"));
+		super(item == null ? text("lobby") : item.getHoverName());
 		this.hand = hand;
 		this.item = item;
 		this.slot = slot;
 		if (item != null) {
 			EnsembleScore score = EnsembleScoreItem.read(item);
 			bpm = score.bpm();
+			gMajor = score.gMajor();
 			meter = score.beatsPerBar();
 			tracks.addAll(score.tracks());
 			if (!tracks.isEmpty()) selected = 0;
@@ -96,10 +100,11 @@ public final class EnsembleScreen extends Screen {
 			lobbyButtons();
 			return;
 		}
-		for (int i = 0; i < tracks.size(); i++) {
+		pageButtons(tracks.size());
+		for (int i = firstRow(); i < lastRow(tracks.size()); i++) {
 			int index = i;
 			var track = tracks.get(i);
-			button(15, 41 + i * 21, 266, Component.literal((selected == i ? "> " : "") + track.title()
+			button(15, 41 + (i - firstRow()) * 21, 266, Component.literal((selected == i ? "> " : "") + track.title()
 					+ " · " + track.instrument().displayName().getString() + " · "
 					+ (track.offset() / meter + 1) + "." + (track.offset() % meter + 1)),
 					() -> { selected = index; refresh(); }, true);
@@ -113,6 +118,10 @@ public final class EnsembleScreen extends Screen {
 		button(172, 22, 55, text(preview.isEmpty() ? "preview" : "stop"), this::preview, !tracks.isEmpty());
 		button(232, 22, 49, text("host"), this::host, !dirty && !tracks.isEmpty());
 
+		button(151, 148, 60, Component.literal(gMajor ? "1 = G" : "1 = C"), () -> {
+			gMajor = !gMajor;
+			changed();
+		}, true);
 		boolean hasTrack = selected >= 0;
 		button(15, 128, 60, text("import"), this::importTrack, tracks.size() < EnsembleScore.MAX_TRACKS);
 		button(80, 128, 45, text("edit"), this::editTrack, hasTrack);
@@ -122,10 +131,30 @@ public final class EnsembleScreen extends Screen {
 		button(231, 128, 50, text("save"), this::save, dirty);
 	}
 
+	private int firstRow() { return page * PAGE_SIZE; }
+	private int lastRow(int size) { return Math.min(size, firstRow() + PAGE_SIZE); }
+
+	private void pageButtons(int size) {
+		int pages = Math.max(1, Math.ceilDiv(size, PAGE_SIZE));
+		page = Math.min(page, pages - 1);
+		if (pages == 1) return;
+		button(15, 148, 57, Component.literal("<"), () -> changePage(-1), page > 0);
+		button(77, 148, 57, Component.literal(">"), () -> changePage(1), page + 1 < pages);
+	}
+
+	private void changePage(int delta) {
+		page += delta;
+		if (hand != null) selected = firstRow();
+		refresh();
+	}
+
+	boolean gMajor() { return gMajor; }
+
 	private void lobbyButtons() {
 		var parts = lobby.getList("tracks", Tag.TAG_COMPOUND);
 		boolean playing = lobby.getBoolean("playing");
-		for (int i = 0; i < parts.size(); i++) {
+		pageButtons(parts.size());
+		for (int i = firstRow(); i < lastRow(parts.size()); i++) {
 			int index = i;
 			CompoundTag part = parts.getCompound(i);
 			InstrumentType type = InstrumentType.byPerformanceId(part.getInt("instrument"));
@@ -133,7 +162,7 @@ public final class EnsembleScreen extends Screen {
 			String player = part.getString("player");
 			Component caption = Component.literal(part.getString("title") + " · " + type.displayName().getString()
 					+ (player.isEmpty() ? "" : " · " + player + (part.getBoolean("ready") ? " ✓" : "")));
-			button(15, 42 + i * 21, 266, caption, () -> action("claim", index), !playing && player.isEmpty());
+			button(15, 42 + (i - firstRow()) * 21, 266, caption, () -> action("claim", index), !playing && player.isEmpty());
 		}
 		boolean own = parts.stream().anyMatch(part -> ((CompoundTag) part).getBoolean("own"));
 		button(15, 128, 57, text("ready"), () -> action("ready", 0), own && !playing);
@@ -158,6 +187,7 @@ public final class EnsembleScreen extends Screen {
 		String title = sheet.getHoverName().getString();
 		tracks.add(new EnsembleScore.Track(title.substring(0, Math.min(title.length(), 40)), 0, score));
 		selected = tracks.size() - 1;
+		page = selected / PAGE_SIZE;
 		changed();
 	}
 
@@ -200,7 +230,7 @@ public final class EnsembleScreen extends Screen {
 	}
 
 	private EnsembleScore currentScore() {
-		return new EnsembleScore(bpm, meter, List.copyOf(tracks));
+		return new EnsembleScore(bpm, meter, gMajor, List.copyOf(tracks));
 	}
 
 	private boolean valid() {
@@ -214,6 +244,17 @@ public final class EnsembleScreen extends Screen {
 		CompoundTag data = new CompoundTag();
 		data.putInt("slot", slot);
 		data.put("score", currentScore().write());
+		// Serverbound custom payloads have a 32 KiB limit, including the action envelope.
+		try (var bytes = new java.io.ByteArrayOutputStream(); var output = new java.io.DataOutputStream(bytes)) {
+			net.minecraft.nbt.NbtIo.write(data, output);
+			if (bytes.size() > 32768 - 32) {
+				status = text("too_large");
+				return;
+			}
+		} catch (java.io.IOException exception) {
+			status = text("too_large");
+			return;
+		}
 		PacketDistributor.sendToServer(new EnsembleNetwork.Action("save", hand.ordinal(), data));
 		minecraft.setScreen(null);
 	}
@@ -241,7 +282,7 @@ public final class EnsembleScreen extends Screen {
 				voices.add(UUID.randomUUID());
 				for (var event : track.sequence().getEvents()) {
 					if (event.getKey() != 0) preview.add(new Cue(score.time(track, event.getTimestamp()), i,
-							new ModNetwork.Note(event.getInstrumentOrdinal(), event.getOctave(), event.getKey() - 1, event.isStart())));
+							new ModNetwork.Note(event.getInstrumentOrdinal(), event.getOctave(), event.getKey() - 1, event.isStart(), event.isShortBow())));
 				}
 			}
 			preview.sort(Comparator.comparingLong(Cue::time));
@@ -257,7 +298,7 @@ public final class EnsembleScreen extends Screen {
 		long elapsed = (System.nanoTime() - previewStart) / 1_000_000L;
 		while (cursor < preview.size() && preview.get(cursor).time() <= elapsed) {
 			Cue cue = preview.get(cursor++);
-			PerformanceAudio.playAt(voices.get(cue.track()), minecraft.player.position(), null, cue.note());
+			PerformanceAudio.playAt(voices.get(cue.track()), minecraft.player.position(), null, cue.note(), gMajor);
 		}
 		if (cursor == preview.size()) {
 			stopPreview();
@@ -284,11 +325,11 @@ public final class EnsembleScreen extends Screen {
 		if (hand != null && selected >= 0) {
 			int maxBeat = Math.max(meter, tracks.stream().mapToInt(track -> track.offset()
 					+ (int) Math.ceil(track.sequence().getTotalDurationMillis() / 500.0)).max().orElse(meter));
-			for (int i = 0; i < tracks.size(); i++) {
+			for (int i = firstRow(); i < lastRow(tracks.size()); i++) {
 				var track = tracks.get(i);
 				int start = x + 15 + track.offset() * 266 / maxBeat;
 				int end = x + 15 + (int) ((track.offset() + track.sequence().getTotalDurationMillis() / 500.0) * 266 / maxBeat);
-				int line = y + 59 + i * 21;
+				int line = y + 59 + (i - firstRow()) * 21;
 				graphics.fill(x + 15, line, x + 281, line + 2, 0xFF6E3432);
 				graphics.fill(start, line, Math.max(start + 1, end), line + 2, i == selected ? 0xFFF2B95F : 0xFFB5633F);
 			}

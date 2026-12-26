@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MusicSequence {
+	private static final int SHORT_BOW = 1 << 30; // Above the 600,000 ms timestamp range.
 	private final List<NoteEvent> events = new ArrayList<>();
 	private long totalDurationMillis = 0;
 	private int instrumentOrdinal = 0;
@@ -41,7 +42,7 @@ public class MusicSequence {
 		int[] packed = new int[events.size()];
 		for (int i = 0; i < packed.length; i++) {
 			NoteEvent event = events.get(i);
-			packed[i] = (int) event.getTimestamp() << 6 | event.getOctave() << 4
+			packed[i] = (event.isShortBow() ? SHORT_BOW : 0) | (int) event.getTimestamp() << 6 | event.getOctave() << 4
 					| event.getKey() << 1 | (event.isStart() ? 1 : 0);
 		}
 		root.putIntArray("events", packed);
@@ -60,12 +61,14 @@ public class MusicSequence {
 		if (type == null) return null;
 		seq.explicitRests = tag.getBoolean("explicit_rests");
 		for (int event : packed) {
-			int time = event >>> 6;
+			boolean shortBow = (event & SHORT_BOW) != 0;
+			if (shortBow && type != InstrumentType.ERHU) return null;
+			int time = (event & ~SHORT_BOW) >>> 6;
 			int octave = event >>> 4 & 3;
 			int key = event >>> 1 & 7;
 			if (time < seq.totalDurationMillis || time > 600_000 || octave >= type.getOctaveCount()) return null;
 			if (key == 0 ? !seq.explicitRests : !type.isKeyValid(octave, key - 1)) return null;
-			seq.addEvent(new NoteEvent(time, octave, key, (event & 1) != 0, seq.instrumentOrdinal));
+			seq.addEvent(new NoteEvent(time, octave, key, (event & 1) != 0, seq.instrumentOrdinal, shortBow));
 		}
 		return seq;
 	}

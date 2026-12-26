@@ -3,6 +3,7 @@ package top.ctnstudio.yearecho.registry;
 import top.ctnstudio.yearecho.common.item.instrument.InstrumentItem;
 import top.ctnstudio.yearecho.common.item.instrument.SheetMusicItem;
 import top.ctnstudio.yearecho.common.item.instrument.EnsembleScoreItem;
+import top.ctnstudio.yearecho.common.music.GoldenSnakeScore;
 import top.ctnstudio.yearecho.common.music.InstrumentType;
 
 import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
@@ -73,11 +74,15 @@ public final class YearEchoItems {
 	public static final DeferredItem<Item> RED_PAPER = ITEMS.registerSimpleItem("red_paper");
 	public static final DeferredItem<Item> WRITING_BRUSH = ITEMS.registerSimpleItem("writing_brush");
 	public static final DeferredItem<InstrumentItem> GUZHENG = instrument(InstrumentType.GUZHENG);
+	public static final DeferredItem<InstrumentItem> ERHU = instrument(InstrumentType.ERHU);
+	public static final DeferredItem<InstrumentItem> XIAOLUO = instrument(InstrumentType.XIAOLUO);
 	public static final DeferredItem<InstrumentItem> DIZI = instrument(InstrumentType.DIZI);
 	public static final DeferredItem<InstrumentItem> SUONA = instrument(InstrumentType.SUONA);
 	public static final DeferredItem<InstrumentItem> DALUO = instrument(InstrumentType.DALUO);
 	public static final DeferredItem<InstrumentItem> NAOBO = instrument(InstrumentType.NAOBO);
 	public static final DeferredItem<SheetMusicItem> SHEET_MUSIC = ITEMS.register("sheet_music", () -> new SheetMusicItem(new Item.Properties().stacksTo(1)));
+	public static final DeferredItem<EnsembleScoreItem> GOLDEN_SNAKE_SCORE = ITEMS.register("golden_snake_score",
+			() -> new EnsembleScoreItem(new Item.Properties().stacksTo(1), GoldenSnakeScore.create()));
 	public static final DeferredItem<EnsembleScoreItem> ENSEMBLE_SCORE = ITEMS.register("ensemble_score", () -> new EnsembleScoreItem(new Item.Properties().stacksTo(1)));
 
 	private static DeferredItem<InstrumentItem> instrument(InstrumentType type) {

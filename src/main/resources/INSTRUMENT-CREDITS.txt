@@ -1,0 +1,19 @@
+YearEcho instrument sample credits
+
+Fast dizi variants trim the breath attack and add a 4 ms fade-in.
+Dizi Fingering Dataset: Acoustic Impedance and Audio Spectra, with Sound Files
+Hsien Han Ng, Yi Xian Tan, Teck Seng Ng, Jer-Ming Chen
+https://zenodo.org/records/6333932  CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+Beijing Opera Percussion Instrument Dataset (daluo, xiaoluo, naobo)
+Mi Tian, Ajay Srinivasamurthy, Mark Sandler, Xavier Serra
+https://zenodo.org/records/1285212  CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+SoundFont adaptations from Code Band https://github.com/dososo/blcaptain-code-band/releases/tag/soundfonts-v1
+Dizi-SUTD-Membrane-v2 (CC BY 4.0), Jingju-Percussion-CCBY3-v2 (CC BY 3.0 https://creativecommons.org/licenses/by/3.0/)
+
+Aliexpress Erhu (sus and stac) https://github.com/sfzinstruments/aliexpress-erhu (CC0 1.0)
+VSCO 2 Community Edition, Versilian Studios, oboe sustain used for simulated suona (saturation and EQ)
+https://github.com/sgossner/VSCO-2-CE (CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/)
+
+Edits include selection, trimming, mono mixdown, level adjustment, fades, pitch transposition and Ogg Vorbis encoding.

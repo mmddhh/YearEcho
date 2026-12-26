@@ -8,6 +8,8 @@
 		"container.FirecrackerHopperMixin",
 		"entity.EntityMovementCollisionMixin",
 		"entity.ShowRocketMixin",
+		"entity.VillagerTradeDisplayMixin",
+		"entity.VillagerBonemealMixin",
 		"entity.FireworkRocketInvoker",
 		"entity.PhysicsPropTrackingMixin",
 		"entity.ProjectileUtilBasinCollisionMixin",

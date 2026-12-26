@@ -25,7 +25,7 @@ public final class ModNetwork {
 	public static final int MAX_EVENTS = 2048;
 
 	public static void register(RegisterPayloadHandlersEvent event) {
-		var registrar = event.registrar("2");
+		var registrar = event.registrar("3");
 		EnsembleNetwork.register(registrar);
 		registrar.playToServer(StandNote.TYPE, StandNote.CODEC, (message, context) -> {
 			ServerPlayer player = (ServerPlayer) context.player();
@@ -51,6 +51,7 @@ public final class ModNetwork {
 	private static void handleNote(ServerPlayer player, Note note) {
 		if (note.key() != -1) {
 			if (!(player.getMainHandItem().getItem() instanceof InstrumentItem instrument)
+					|| !instrument.canPlayInHand()
 					|| instrument.getType().performanceId() != note.instrument()
 					|| !instrument.getType().isKeyValid(note.octave(), note.key())) {
 				return;
@@ -95,11 +96,15 @@ public final class ModNetwork {
 		@Override public Type<EditScore> type() { return TYPE; }
 	}
 
-	public record Note(int instrument, int octave, int key, boolean start) implements CustomPacketPayload {
+	public record Note(int instrument, int octave, int key, boolean start, boolean shortBow) implements CustomPacketPayload {
+		public Note(int instrument, int octave, int key, boolean start) {
+			this(instrument, octave, key, start, false);
+		}
+
 		public static final Type<Note> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(YearEcho.MOD_ID, "note"));
 		public static final StreamCodec<io.netty.buffer.ByteBuf, Note> CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_INT, Note::instrument, ByteBufCodecs.VAR_INT, Note::octave,
-				ByteBufCodecs.VAR_INT, Note::key, ByteBufCodecs.BOOL, Note::start, Note::new);
+				ByteBufCodecs.VAR_INT, Note::key, ByteBufCodecs.BOOL, Note::start, ByteBufCodecs.BOOL, Note::shortBow, Note::new);
 		@Override public Type<Note> type() { return TYPE; }
 	}
 

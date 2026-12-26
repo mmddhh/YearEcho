@@ -30,6 +30,7 @@ public final class EnsemblePlayback {
 
 	private static final List<Part> parts = new ArrayList<>();
 	private static long startTick;
+	private static boolean gMajor;
 	private static net.minecraft.client.multiplayer.ClientLevel activeLevel;
 
 	public static void receive(CompoundTag tag) {
@@ -48,6 +49,7 @@ public final class EnsemblePlayback {
 		}
 		clear();
 		startTick = tag.getLong("start");
+		gMajor = tag.getBoolean("g_major");
 		activeLevel = Minecraft.getInstance().level;
 		var tracks = tag.getList("parts", Tag.TAG_COMPOUND);
 		for (int i = 0; i < tracks.size(); i++) parts.add(new Part(tracks.getCompound(i)));
@@ -80,11 +82,11 @@ public final class EnsemblePlayback {
 				int index = part.cursor;
 				part.cursor += 4;
 				var note = new ModNetwork.Note(part.instrument, part.events[index + 1],
-						part.events[index + 2], part.events[index + 3] != 0);
+						part.events[index + 2], (part.events[index + 3] & 1) != 0, (part.events[index + 3] & 2) != 0);
 				if (part.fixed) {
-					PerformanceAudio.playAt(part.voice, part.position, null, note);
+					PerformanceAudio.playAt(part.voice, part.position, null, note, gMajor);
 				} else if (level.getPlayerByUUID(part.voice) instanceof net.minecraft.world.entity.player.Player player) {
-					PerformanceAudio.play(player, note);
+					PerformanceAudio.playAt(part.voice, player.position(), part.voice, note, gMajor);
 				}
 			}
 			if (part.cursor == part.events.length) PerformanceAudio.stop(part.voice);

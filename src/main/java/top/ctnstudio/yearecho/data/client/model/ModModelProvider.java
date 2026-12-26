@@ -141,8 +141,11 @@ public final class ModModelProvider extends BlockStateProvider {
 			}
 			String path = item.getId().getPath();
 			if (item == YearEchoItems.GUZHENG || item == YearEchoItems.DIZI || item == YearEchoItems.SUONA
-					|| item == YearEchoItems.DALUO || item == YearEchoItems.NAOBO) {
+					|| item == YearEchoItems.DALUO || item == YearEchoItems.NAOBO
+					|| item == YearEchoItems.XIAOLUO || item == YearEchoItems.ERHU) {
 				itemModels().withExistingParent(path, modLoc("festival/instrument/" + path));
+			} else if (item == YearEchoItems.GOLDEN_SNAKE_SCORE) {
+				itemModels().withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc("item/ensemble_score"));
 			} else if (item == YearEchoItems.RED_ENVELOPE) {
 				var sealed = itemModels().withExistingParent("red_envelope_sealed", mcLoc("item/generated"))
 						.texture("layer0", modLoc("item/red_envelope_sealed"));

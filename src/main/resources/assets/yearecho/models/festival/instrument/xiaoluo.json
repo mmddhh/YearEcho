@@ -1,0 +1,54 @@
+{
+  "parent": "yearecho:festival/instrument/daluo",
+  "display": {
+    "gui": {
+      "scale": [
+        0.666,
+        0.666,
+        0.666
+      ]
+    },
+    "ground": {
+      "scale": [
+        0.388,
+        0.388,
+        0.388
+      ]
+    },
+    "fixed": {
+      "scale": [
+        0.646,
+        0.646,
+        0.646
+      ]
+    },
+    "thirdperson_righthand": {
+      "scale": [
+        0.496,
+        0.496,
+        0.496
+      ]
+    },
+    "thirdperson_lefthand": {
+      "scale": [
+        0.496,
+        0.496,
+        0.496
+      ]
+    },
+    "firstperson_righthand": {
+      "scale": [
+        0.585,
+        0.585,
+        0.585
+      ]
+    },
+    "firstperson_lefthand": {
+      "scale": [
+        0.585,
+        0.585,
+        0.585
+      ]
+    }
+  }
+}

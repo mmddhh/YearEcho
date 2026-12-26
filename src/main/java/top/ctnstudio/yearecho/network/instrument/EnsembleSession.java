@@ -72,7 +72,8 @@ public final class EnsembleSession {
 		if (!(player.getOffhandItem().getItem() instanceof EnsembleScoreItem)) { quickEnded(player); return; }
 		InstrumentType instrument = stand != null && GuzhengStandBlock.playable(level, stand, player)
 				? InstrumentType.GUZHENG
-				: stand == null && player.getMainHandItem().getItem() instanceof InstrumentItem held ? held.getType() : null;
+				: stand == null && player.getMainHandItem().getItem() instanceof InstrumentItem held
+						&& held.canPlayInHand() ? held.getType() : null;
 		if (instrument == null) { quickEnded(player); return; }
 		EnsembleScore score = EnsembleScoreItem.read(player.getOffhandItem());
 		if (score.tracks().isEmpty() || SESSIONS.containsKey(level)) {
@@ -145,7 +146,7 @@ public final class EnsembleSession {
 
 	private boolean holdsTrack(ServerPlayer player, int track) {
 		return player.getMainHandItem().getItem() instanceof InstrumentItem item
-				&& item.getType() == score.tracks().get(track).instrument();
+				&& item.canPlayInHand() && item.getType() == score.tracks().get(track).instrument();
 	}
 
 	private void apply(ServerPlayer player, String action, int track) {
@@ -194,6 +195,7 @@ public final class EnsembleSession {
 		startTick = level.getGameTime() + Math.round(4 * 1200.0 / score.bpm());
 		CompoundTag schedule = new CompoundTag();
 		schedule.putLong("start", startTick);
+		schedule.putBoolean("g_major", score.gMajor());
 		ListTag parts = new ListTag();
 		for (int index = 0; index < score.tracks().size(); index++) {
 			Seat seat = seats.get(index);
@@ -216,7 +218,7 @@ public final class EnsembleSession {
 				events.add((int) score.time(track, event.getTimestamp()));
 				events.add(event.getOctave());
 				events.add(event.getKey() - 1);
-				events.add(event.isStart() ? 1 : 0);
+				events.add((event.isStart() ? 1 : 0) | (event.isShortBow() ? 2 : 0));
 			}
 			part.putIntArray("events", events);
 			parts.add(part);

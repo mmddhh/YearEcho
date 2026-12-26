@@ -3,6 +3,7 @@ package top.ctnstudio.yearecho.client.instrument;
 import top.ctnstudio.yearecho.common.music.InstrumentType;
 import top.ctnstudio.yearecho.network.instrument.ModNetwork;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 
@@ -11,7 +12,8 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class PerformanceAudio {
-	private record Voice(ModNetwork.Note note, InstrumentSoundInstance sound, UUID tracking) {}
+	private static final long FAST_DIZI_INTERVAL_MS = 400;
+	private record Voice(ModNetwork.Note note, InstrumentSoundInstance sound, UUID tracking, long startedAt) {}
 	private static final Map<UUID, Voice> VOICES = new HashMap<>();
 
 	public static void hear(ModNetwork.HeardNote message) {
@@ -28,6 +30,15 @@ public final class PerformanceAudio {
 	}
 
 	public static void playAt(UUID id, net.minecraft.world.phys.Vec3 position, UUID tracking, ModNetwork.Note note) {
+		playAt(id, position, tracking, note, false, false);
+	}
+
+	public static void playAt(UUID id, net.minecraft.world.phys.Vec3 position, UUID tracking, ModNetwork.Note note, boolean gMajor) {
+		playAt(id, position, tracking, note, gMajor, true);
+	}
+
+	public static void playAt(UUID id, net.minecraft.world.phys.Vec3 position, UUID tracking, ModNetwork.Note note,
+			boolean gMajor, boolean ensemble) {
 		if (note.key() == -1) {
 			stop(id);
 			return;
@@ -42,14 +53,30 @@ public final class PerformanceAudio {
 					&& voice.note().octave() == note.octave() && voice.note().key() == note.key()) stop(id);
 			return;
 		}
+		long now = Util.getMillis();
+		Voice previous = VOICES.get(id);
+		// Sheet playback requests a clean attack even on the first note of a phrase.
+		boolean fastDizi = type == InstrumentType.DIZI && (ensemble || tracking == null || note.shortBow()
+				|| (previous != null && previous.note().instrument() == note.instrument()
+						&& now - previous.startedAt() <= FAST_DIZI_INTERVAL_MS));
 		if (type.isSustained()) stop(id);
-		boolean guzheng = type == InstrumentType.GUZHENG;
-		var event = guzheng ? YearEchoSounds.GUZHENG.get(note.octave() * 7 + note.key()).get() : type.placeholder();
-		float pitch = guzheng ? 1.0F : type.pitch(note.octave(), note.key());
-		var sound = new InstrumentSoundInstance(event, position, type.isSustained(),
-				tracking, type.volume(note.key()), pitch);
+		int index = note.octave() * 7 + note.key();
+		boolean shortBow = type == InstrumentType.ERHU && note.shortBow();
+		var event = switch (type) {
+			case GUZHENG -> YearEchoSounds.GUZHENG.get(index);
+			case DIZI -> (fastDizi ? YearEchoSounds.DIZI_FAST : YearEchoSounds.DIZI).get(index);
+			case SUONA -> YearEchoSounds.SUONA.get(index);
+			case ERHU -> (shortBow ? YearEchoSounds.ERHU_SHORT : YearEchoSounds.ERHU_LONG).get(index);
+			case DALUO -> YearEchoSounds.DALUO;
+			case XIAOLUO -> YearEchoSounds.XIAOLUO.get(note.key());
+			case NAOBO -> YearEchoSounds.NAOBO.get(note.key());
+		};
+		boolean sustain = type.isSustained() && !shortBow;
+		// Lower C by a perfect fourth to keep the G arrangement in the sampled register.
+		float pitch = gMajor && type.getOctaveCount() > 1 ? (float) Math.pow(2, -5.0 / 12) : 1.0F;
+		var sound = new InstrumentSoundInstance(event.get(), position, sustain, tracking, type.volume(note.key(), ensemble), pitch);
 		Minecraft.getInstance().getSoundManager().play(sound);
-		if (type.isSustained()) VOICES.put(id, new Voice(note, sound, tracking));
+		if (sustain) VOICES.put(id, new Voice(note, sound, tracking, now));
 	}
 
 	public static void stop(UUID id) {

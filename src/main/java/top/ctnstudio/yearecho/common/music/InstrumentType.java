@@ -1,31 +1,28 @@
 package top.ctnstudio.yearecho.common.music;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 
 import java.util.Locale;
-import java.util.function.Supplier;
 
 public enum InstrumentType {
-	GUZHENG(0, new int[]{0, 2, 4, 5, 7, 9, 11}, 3, false, () -> SoundEvents.NOTE_BLOCK_HARP.value()),
-	DIZI(1, new int[]{0, 2, 4, 5, 7, 9, 11}, 3, true, () -> SoundEvents.NOTE_BLOCK_FLUTE.value()),
-	SUONA(3, new int[]{0, 2, 4, 5, 7, 9, 11}, 2, true, () -> SoundEvents.NOTE_BLOCK_BIT.value()),
-	DALUO(4, new int[]{0, 0}, 1, false, () -> SoundEvents.NOTE_BLOCK_BELL.value()),
-	NAOBO(5, new int[]{0, 0}, 1, false, () -> SoundEvents.NOTE_BLOCK_HAT.value());
+	GUZHENG(0, new int[]{0, 2, 4, 5, 7, 9, 11}, 3, false),
+	DIZI(1, new int[]{0, 2, 4, 5, 7, 9, 11}, 3, true),
+	SUONA(3, new int[]{0, 2, 4, 5, 7, 9, 11}, 3, true),
+	DALUO(4, new int[]{0, 0}, 1, false),
+	NAOBO(5, new int[]{0, 0}, 1, false),
+	ERHU(6, new int[]{0, 2, 4, 5, 7, 9, 11}, 3, true),
+	XIAOLUO(7, new int[]{0, 0}, 1, false);
 
 	private final int performanceId;
 	private final int[] semitones;
 	private final int octaves;
 	private final boolean sustained;
-	private final Supplier<SoundEvent> placeholder;
 
-	InstrumentType(int performanceId, int[] semitones, int octaves, boolean sustained, Supplier<SoundEvent> placeholder) {
+	InstrumentType(int performanceId, int[] semitones, int octaves, boolean sustained) {
 		this.performanceId = performanceId;
 		this.semitones = semitones;
 		this.octaves = octaves;
 		this.sustained = sustained;
-		this.placeholder = placeholder;
 	}
 
 	// These IDs are stored in sheet music and sent over the network. ID 2 was retired.
@@ -51,17 +48,30 @@ public enum InstrumentType {
 				&& keyIndex < semitones.length && semitones[keyIndex] >= 0;
 	}
 
-	public int getOctaveCount() { return octaves; }
-	public boolean isSustained() { return sustained; }
-	public SoundEvent placeholder() { return placeholder.get(); }
-
-	public float pitch(int octave, int keyIndex) {
-		if (octaves == 1) return 1.0F;
-		int offset = semitones[keyIndex] + 12 * octave - (octaves == 3 ? 17 : 12);
-		return (float) Math.pow(2, offset / 12.0);
+	public int playbackOctave(int octave) {
+		return octaves == 1 ? 0 : octave;
 	}
 
-	public float volume(int keyIndex) {
-		return octaves == 1 && keyIndex == 0 ? 0.55F : 1.0F;
+	// Percussion uses two strikes. Keep rests and existing strike numbers intact.
+	public int playbackKey(int key) {
+		if (octaves != 1 || key <= 2) return key;
+		return key <= 4 ? 1 : 2;
+	}
+
+	public int getOctaveCount() { return octaves; }
+	public boolean isSustained() { return sustained; }
+	public boolean holdsUntilNextNote() { return this == DIZI || this == SUONA; }
+
+	public float volume(int keyIndex, boolean ensemble) {
+		// Melodic samples have 1.19x gain baked in to avoid the client volume cap.
+		if (octaves > 1) return ensemble ? 1.0F : 1.0F / 1.19F;
+		float strike = keyIndex == 0 ? 0.55F : 1.0F;
+		if (!ensemble) return strike;
+		return strike * switch (this) {
+			case DALUO -> 0.55F;
+			case XIAOLUO -> 0.45F;
+			case NAOBO -> 0.40F;
+			default -> 1.0F;
+		};
 	}
 }

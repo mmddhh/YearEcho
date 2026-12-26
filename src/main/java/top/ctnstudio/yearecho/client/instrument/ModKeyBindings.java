@@ -12,6 +12,8 @@ import org.lwjgl.glfw.GLFW;
 public class ModKeyBindings {
 	public static final KeyMapping PERFORMANCE_MODE = new KeyMapping(
 			"key.yearecho.performance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.yearecho");
+	public static final KeyMapping BOW = new KeyMapping(
+			"key.yearecho.bow", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.yearecho");
 	public static final KeyMapping RECORD = new KeyMapping(
 			"key.yearecho.record", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L, "key.categories.yearecho");
 
@@ -36,6 +38,7 @@ public class ModKeyBindings {
 		event.register(PERFORMANCE_MODE);
 		event.register(ENSEMBLE_LOBBY);
 		event.register(RECORD);
+		event.register(BOW);
 		event.register(KEY_1);
 		event.register(KEY_2);
 		event.register(KEY_3);

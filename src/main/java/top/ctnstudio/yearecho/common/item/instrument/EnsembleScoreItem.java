@@ -15,10 +15,21 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 public final class EnsembleScoreItem extends Item {
-	public EnsembleScoreItem(Properties properties) { super(properties); }
+	private final EnsembleScore preset;
+
+	public EnsembleScoreItem(Properties properties) {
+		this(properties, null);
+	}
+
+	public EnsembleScoreItem(Properties properties, EnsembleScore preset) {
+		super(properties);
+		this.preset = preset;
+	}
 
 	public static EnsembleScore read(ItemStack stack) {
-		var score = EnsembleScore.read(stack.get(YearEchoDataComponents.ENSEMBLE_DATA.get()));
+		var data = stack.get(YearEchoDataComponents.ENSEMBLE_DATA.get());
+		if (data == null && stack.getItem() instanceof EnsembleScoreItem item && item.preset != null) return item.preset;
+		var score = EnsembleScore.read(data);
 		return score == null ? EnsembleScore.read(null) : score;
 	}
 

@@ -31,6 +31,7 @@ public final class ClientEventHandler {
 		ModKeyBindings.KEY_1, ModKeyBindings.KEY_2, ModKeyBindings.KEY_3, ModKeyBindings.KEY_4,
 		ModKeyBindings.KEY_5, ModKeyBindings.KEY_6, ModKeyBindings.KEY_7
 	};
+	private static boolean shortBow;
 	private static final int[] activeOctaves = new int[NOTES.length];
 	private static InstrumentType instrument;
 	private static ItemStack heldInstrument;
@@ -55,20 +56,22 @@ public final class ClientEventHandler {
 			return;
 		}
 		if (mc.screen != null) return;
+		if (pressed && ModKeyBindings.PERFORMANCE_MODE.matches(key, event.getScanCode())) {
+			togglePerformance(player);
+			return;
+		}
 		if (pressed && key == ModKeyBindings.ENSEMBLE_LOBBY.getKey().getValue()) {
 			EnsembleScreen.openLobby();
 			return;
 		}
 
-		if (pressed && key == ModKeyBindings.PERFORMANCE_MODE.getKey().getValue()) {
-			if (instrument == null && !EnsemblePlayback.isPlaying(player.getUUID())
-					&& player.getMainHandItem().getItem() instanceof InstrumentItem held) {
-				heldInstrument = player.getMainHandItem();
-				start(player, held.getType());
-			}
+		if (instrument == null || quickEnsemble || !validInstrument(player)) return;
+		if (pressed && instrument == InstrumentType.ERHU && playback == null
+				&& ModKeyBindings.BOW.matches(key, event.getScanCode())) {
+			shortBow = !shortBow;
+			show(player, shortBow ? "bow_short" : "bow_long", ModKeyBindings.BOW.getTranslatedKeyMessage());
 			return;
 		}
-		if (instrument == null || quickEnsemble || !validInstrument(player)) return;
 		if (pressed && key == ModKeyBindings.RECORD.getKey().getValue()) {
 			if (recording != null) {
 				saveRecording(player);
@@ -84,11 +87,11 @@ public final class ClientEventHandler {
 		}
 		if (playback != null || quickEnsemble || EnsemblePlayback.isPlaying(player.getUUID())) return;
 		for (int index = 0; index < NOTES.length; index++) {
-			if (key != NOTES[index].getKey().getValue()) continue;
+			if (!NOTES[index].matches(key, event.getScanCode())) continue;
 			if (pressed) {
 				int octave = selectedOctave();
 				if (!instrument.isKeyValid(octave, index)) return;
-				activeOctaves[index] = octave;
+				if (!instrument.holdsUntilNextNote()) activeOctaves[index] = octave;
 				play(player, octave, index, true);
 			} else if (event.getAction() == GLFW.GLFW_RELEASE && activeOctaves[index] >= 0) {
 				play(player, activeOctaves[index], index, false);
@@ -101,10 +104,18 @@ public final class ClientEventHandler {
 	@SubscribeEvent
 	public static void onMouseButton(InputEvent.MouseButton.Pre event) {
 		var mc = Minecraft.getInstance();
-		if (mc.screen == null && mc.player != null && event.getAction() == GLFW.GLFW_PRESS
-				&& mc.options.keyUse.matchesMouse(event.getButton()) && stopByInput(mc.player)) {
+		if (mc.screen != null || mc.player == null || event.getAction() != GLFW.GLFW_PRESS) return;
+		if (ModKeyBindings.PERFORMANCE_MODE.matchesMouse(event.getButton())) {
+			if (togglePerformance(mc.player)) event.setCanceled(true);
+		} else if (mc.options.keyUse.matchesMouse(event.getButton()) && stopByInput(mc.player)) {
 			event.setCanceled(true);
 		}
+	}
+
+	private static boolean togglePerformance(LocalPlayer player) {
+		if (stopByInput(player)) return true;
+		startHeldInstrument();
+		return isPerforming();
 	}
 
 	@SubscribeEvent
@@ -150,8 +161,12 @@ public final class ClientEventHandler {
 		var events = playback.getEvents();
 		while (playIndex < events.size() && events.get(playIndex).getTimestamp() <= elapsed) {
 			NoteEvent note = events.get(playIndex++);
-			if (instrument.isKeyValid(note.getOctave(), note.getKey() - 1)) {
-				play(player, note.getOctave(), note.getKey() - 1, note.isStart());
+			int range = instrument.playbackOctave(note.getOctave());
+			int key = instrument.playbackKey(note.getKey()) - 1;
+			if (instrument.isKeyValid(range, key)) {
+				// The articulation bit selects a clean attack for scored dizi notes.
+				boolean staccato = instrument == InstrumentType.DIZI || (instrument == InstrumentType.ERHU && note.isShortBow());
+				send(player, new ModNetwork.Note(instrument.performanceId(), range, key, note.isStart(), staccato));
 			}
 		}
 		if (playIndex >= events.size() && elapsed >= playback.getTotalDurationMillis() + 500) {
@@ -169,7 +184,8 @@ public final class ClientEventHandler {
 
 	public static void startHeldInstrument() {
 		LocalPlayer player = Minecraft.getInstance().player;
-		if (player != null && instrument == null && player.getMainHandItem().getItem() instanceof InstrumentItem item) {
+		if (player != null && instrument == null && player.getMainHandItem().getItem() instanceof InstrumentItem item
+				&& item.canPlayInHand()) {
 			heldInstrument = player.getMainHandItem();
 			start(player, item.getType());
 		}
@@ -185,7 +201,11 @@ public final class ClientEventHandler {
 	private static void start(LocalPlayer player, InstrumentType type) {
 		instrument = type;
 		Arrays.fill(activeOctaves, -1);
-		show(player, "start", instrument.displayName());
+		if (type == InstrumentType.ERHU) {
+			show(player, shortBow ? "bow_short" : "bow_long", ModKeyBindings.BOW.getTranslatedKeyMessage());
+		} else {
+			show(player, "start", instrument.displayName());
+		}
 		if (player.getOffhandItem().getItem() instanceof top.ctnstudio.yearecho.common.item.instrument.EnsembleScoreItem) {
 			quickEnsemble = true;
 			CompoundTag data = new CompoundTag();
@@ -194,7 +214,7 @@ public final class ClientEventHandler {
 			return;
 		}
 		MusicSequence score = SheetMusicItem.read(player.getOffhandItem());
-		if (score != null && score.getInstrumentOrdinal() == instrument.performanceId()) {
+		if (score != null && score.getNoteCount() > 0) {
 			playback = score;
 			playStart = milliseconds();
 			playIndex = 0;
@@ -217,10 +237,16 @@ public final class ClientEventHandler {
 	}
 
 	private static void play(LocalPlayer player, int octave, int key, boolean start) {
-		send(player, new ModNetwork.Note(instrument.performanceId(), octave, key, start));
+		boolean staccato = instrument == InstrumentType.ERHU && shortBow && start;
+		send(player, new ModNetwork.Note(instrument.performanceId(), octave, key, start, staccato));
 		if (recording != null && playback == null) {
-			recording.addEvent(new NoteEvent(Math.min(600_000, milliseconds() - recordStart),
-					octave, key + 1, start, instrument.performanceId()));
+			long time = Math.min(600_000, milliseconds() - recordStart);
+			finishRecordedWindNote(time);
+			if (recording.getEvents().size() >= ModNetwork.MAX_EVENTS) {
+				saveRecording(player);
+				return;
+			}
+			recording.addEvent(new NoteEvent(time, octave, key + 1, start, instrument.performanceId(), staccato));
 			if (recording.getEvents().size() >= ModNetwork.MAX_EVENTS) saveRecording(player);
 		}
 	}
@@ -235,8 +261,17 @@ public final class ClientEventHandler {
 		if (player.connection != null) PacketDistributor.sendToServer(note);
 	}
 
+	private static void finishRecordedWindNote(long time) {
+		if (!instrument.holdsUntilNextNote() || recording.getEvents().isEmpty()) return;
+		NoteEvent last = recording.getEvents().getLast();
+		if (last.isStart()) {
+			recording.addEvent(new NoteEvent(time, last.getOctave(), last.getKey(), false, last.getInstrumentOrdinal()));
+		}
+	}
+
 	private static void saveRecording(LocalPlayer player) {
 		if (recording == null) return;
+		finishRecordedWindNote(Math.min(600_000, milliseconds() - recordStart));
 		if (recording.getNoteCount() > 0 && SheetMusicItem.blank(player.getOffhandItem())) {
 			PacketDistributor.sendToServer(new ModNetwork.SaveScore(recording.writeToNBT()));
 			show(player, "saved", recording.getNoteCount());

@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
 public final class SheetMusicEditorScreen extends Screen {
@@ -37,9 +38,12 @@ public final class SheetMusicEditorScreen extends Screen {
 	private static final int GOLD = 0xFFFFDD9C;
 	private static final int MUTED = 0xFFE7B78D;
 
-	private record Symbol(long start, long duration, int octave, int key) {
+	private record Symbol(long start, long duration, int octave, int key, boolean shortBow) {
+		Symbol(long start, long duration, int octave, int key) {
+			this(start, duration, octave, key, false);
+		}
 		long end() { return start + duration; }
-		Symbol shift(long delta) { return new Symbol(start + delta, duration, octave, key); }
+		Symbol shift(long delta) { return new Symbol(start + delta, duration, octave, key, shortBow); }
 	}
 
 	private final InteractionHand hand;
@@ -58,6 +62,7 @@ public final class SheetMusicEditorScreen extends Screen {
 	private final java.util.function.Predicate<MusicSequence> trackSave;
 
 	private Component status = Component.empty();
+	private final UUID previewVoice = UUID.randomUUID();
 	private MusicSequence preview;
 	private int previewIndex;
 	private long previewStart;
@@ -115,14 +120,14 @@ public final class SheetMusicEditorScreen extends Screen {
 			} else if (!queue.isEmpty()) {
 				NoteEvent start = queue.remove();
 				notes.add(new Symbol(start.getTimestamp(), Math.max(1, event.getTimestamp() - start.getTimestamp()),
-						start.getOctave(), start.getKey()));
+						start.getOctave(), start.getKey(), start.isShortBow()));
 			}
 		}
 		for (var queue : active.values()) {
 			for (NoteEvent event : queue) {
 				notes.add(new Symbol(event.getTimestamp(),
 						Math.max(1, sequence.getTotalDurationMillis() + BEAT - event.getTimestamp()),
-						event.getOctave(), event.getKey()));
+						event.getOctave(), event.getKey(), event.isShortBow()));
 			}
 		}
 		notes.sort(Comparator.comparingLong(Symbol::start));
@@ -241,7 +246,7 @@ public final class SheetMusicEditorScreen extends Screen {
 			select(selection + 1);
 		} else {
 			Symbol prior = symbols.get(selection);
-			symbols.set(selection, new Symbol(prior.start(), prior.duration(), octave, key));
+			symbols.set(selection, new Symbol(prior.start(), prior.duration(), octave, key, prior.shortBow()));
 		}
 		changed();
 	}
@@ -260,7 +265,7 @@ public final class SheetMusicEditorScreen extends Screen {
 		if (!insert && selection < symbols.size()) {
 			Symbol note = symbols.get(selection);
 			if (note.key() != 0 && permitted(note.key(), range) && note.octave() != range) {
-				symbols.set(selection, new Symbol(note.start(), note.duration(), range, note.key()));
+				symbols.set(selection, new Symbol(note.start(), note.duration(), range, note.key(), note.shortBow()));
 				changed();
 				return;
 			}
@@ -282,7 +287,7 @@ public final class SheetMusicEditorScreen extends Screen {
 				status = text("limit");
 				return;
 			}
-			symbols.set(selection, new Symbol(note.start(), duration, note.octave(), note.key()));
+			symbols.set(selection, new Symbol(note.start(), duration, note.octave(), note.key(), note.shortBow()));
 			for (int i = selection + 1; i < symbols.size(); i++) {
 				Symbol following = symbols.get(i);
 				if (following.start() >= note.end()) symbols.set(i, following.shift(delta));
@@ -320,20 +325,23 @@ public final class SheetMusicEditorScreen extends Screen {
 		sequence.setExplicitRests(true);
 		List<NoteEvent> events = new ArrayList<>();
 		for (Symbol symbol : symbols) {
-			events.add(new NoteEvent(symbol.start(), symbol.octave(), symbol.key(), true, id));
-			events.add(new NoteEvent(symbol.end(), symbol.octave(), symbol.key(), false, id));
+			int range = instrument.playbackOctave(symbol.octave());
+			int key = instrument.playbackKey(symbol.key());
+			events.add(new NoteEvent(symbol.start(), range, key, true, id, instrument == InstrumentType.ERHU && symbol.shortBow()));
+			events.add(new NoteEvent(symbol.end(), range, key, false, id));
 		}
 		events.sort(Comparator.comparingLong(NoteEvent::getTimestamp).thenComparing(NoteEvent::isStart));
 		events.forEach(sequence::addEvent);
 		return sequence;
 	}
 
-	private boolean valid() {
+	private boolean valid(boolean previewing) {
 		if (symbols.size() > MAX_NOTES || timelineEnd() > MAX_TIME) {
 			status = text("limit");
 			return false;
 		}
-		if (symbols.stream().anyMatch(note -> !permitted(note.key(), note.octave()))) {
+		if (!(previewing && instrument.getOctaveCount() == 1)
+				&& symbols.stream().anyMatch(note -> !permitted(note.key(), note.octave()))) {
 			status = text("invalid");
 			return false;
 		}
@@ -341,7 +349,7 @@ public final class SheetMusicEditorScreen extends Screen {
 	}
 
 	private void save() {
-		if (!valid() || minecraft.player == null) return;
+		if (!valid(false) || minecraft.player == null) return;
 		if (trackSave != null) {
 			if (trackSave.test(buildSequence())) onClose();
 			else status = text("invalid");
@@ -359,7 +367,7 @@ public final class SheetMusicEditorScreen extends Screen {
 	private void togglePreview() {
 		if (preview != null) {
 			stopPreview();
-		} else if (valid()) {
+		} else if (valid(true)) {
 			preview = buildSequence();
 			previewStart = System.nanoTime();
 			previewIndex = 0;
@@ -368,8 +376,8 @@ public final class SheetMusicEditorScreen extends Screen {
 	}
 
 	private void stopPreview() {
-		if (preview != null && minecraft != null && minecraft.player != null) {
-			PerformanceAudio.stop(minecraft.player.getUUID());
+		if (preview != null) {
+			PerformanceAudio.stop(previewVoice);
 		}
 		preview = null;
 	}
@@ -381,8 +389,9 @@ public final class SheetMusicEditorScreen extends Screen {
 		var events = preview.getEvents();
 		while (previewIndex < events.size() && events.get(previewIndex).getTimestamp() <= elapsed) {
 			NoteEvent event = events.get(previewIndex++);
-			if (event.getKey() != 0) PerformanceAudio.play(minecraft.player, new ModNetwork.Note(
-					event.getInstrumentOrdinal(), event.getOctave(), event.getKey() - 1, event.isStart()));
+			if (event.getKey() != 0) PerformanceAudio.playAt(previewVoice, minecraft.player.position(), null, new ModNetwork.Note(
+					event.getInstrumentOrdinal(), event.getOctave(), event.getKey() - 1, event.isStart(), event.isShortBow()),
+					parent instanceof EnsembleScreen ensemble && ensemble.gMajor(), parent instanceof EnsembleScreen);
 		}
 		if (previewIndex == events.size()) {
 			stopPreview();
@@ -399,6 +408,15 @@ public final class SheetMusicEditorScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(int key, int scancode, int modifiers) {
+		if (!readOnly && instrument == InstrumentType.ERHU && selection < symbols.size()
+				&& ModKeyBindings.BOW.matches(key, scancode)) {
+			Symbol note = symbols.get(selection);
+			if (note.key() != 0) {
+				symbols.set(selection, new Symbol(note.start(), note.duration(), note.octave(), note.key(), !note.shortBow()));
+				changed();
+			}
+			return true;
+		}
 		if (!readOnly && key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_7) {
 			enter(key - GLFW.GLFW_KEY_0);
 			return true;
@@ -416,6 +434,11 @@ public final class SheetMusicEditorScreen extends Screen {
 			Symbol symbol = symbols.get(selection);
 			String beats = String.format(java.util.Locale.ROOT, "%.2f", symbol.duration() / (double) BEAT);
 			details = Component.translatable("editor.yearecho.duration", beats);
+			if (instrument == InstrumentType.ERHU && symbol.key() != 0) {
+				details = details.copy().append(" ? ").append(Component.translatable(
+						symbol.shortBow() ? "message.yearecho.bow_short" : "message.yearecho.bow_long",
+						ModKeyBindings.BOW.getTranslatedKeyMessage()));
+			}
 		}
 		graphics.drawCenteredString(font, details, left + WIDTH / 2, top + 168, MUTED);
 	}
